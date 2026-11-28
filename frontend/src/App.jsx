@@ -119,8 +119,8 @@ const FIELD_GROUPS = [
       ["COUNTY", "County"],
       ["APN", "APN (Parcel Number)"],
       ["TITLE_NUMBER", "Title Number"],
-      ["TRUSTEE", "Trustee (CA only)"],
-      ["TRUSTEE_ADDRESS", "Trustee Address (CA Deed of Trust)"],
+      ["TRUSTEE", "Trustee (CA / TN)"],
+      ["TRUSTEE_ADDRESS", "Trustee Address (Deed of Trust)"],
       ["CITY", "Execution City (CA Note header)"],
       ["INTEREST_COMMENCE", "Interest Commencement Date"],
       ["PROPERTY_TYPE", "Property Type"],
@@ -133,7 +133,7 @@ const FIELD_GROUPS = [
       ["BROKERAGE_REP", "Broker Name (footer)"],
       ["NMLS", "NMLS License Number"],
       ["DRE", "California DRE License Number"],
-      ["BROKERAGE_NAME", "Brokerage Name (Florida & California recording information)"],
+      ["BROKERAGE_NAME", "Brokerage Name (Recording information)"],
       ["BROKERAGE_ADDRESS", "Brokerage Street Address"],
       ["BROKERAGE_CITYSTATEZIP", "Brokerage City, State ZIP"],
       ["BROKERAGE_PHONE", "Brokerage Phone"],
@@ -314,7 +314,7 @@ function dateForNative(value) {
 function monthlyInterestEstimate(fields) {
   const principal = numberValue(fields.LOAN_AMOUNT);
   const rate = numberValue(fields.INTEREST_RATE);
-  return principal > 0 && rate >= 0 && rate <= 100 ? Math.round((principal * rate / 1200 + Number.EPSILON) * 100) / 100 : null;
+  return principal > 0 && rate >= 0 && rate <= 100 ? Math.round((principal * rate / (fields.STATE === "TN" ? 36500/30 : 1200) + Number.EPSILON) * 100) / 100 : null;
 }
 
 function simulateSchedule(fields) {
@@ -327,7 +327,7 @@ function simulateSchedule(fields) {
     return { valid: false, message: "Enter a valid Loan Amount, contractual Interest Rate and First Payment Date.", rows: [], installments: [] };
   }
   const cents = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-  const monthlyInterest = cents(principal * contractualRate / 1200);
+  const monthlyInterest = cents(principal * contractualRate / (fields.STATE === "TN" ? 36500/30 : 1200));
   const installments = [], derivedRows = [], warnings = [];
   let monthOffset = 0, deferredInterest = 0;
   for (let i = 0; i < rows.length; i++) {
@@ -346,7 +346,7 @@ function simulateSchedule(fields) {
     if (manual && (!Number.isFinite(override) || override < 0)) {
       return { valid: false, message: `Row ${i + 1}: payment must be nonnegative.`, rows: [], installments: [] };
     }
-    const tierPayment = manual ? cents(override) : cents(principal * paymentRate / 1200);
+    const tierPayment = manual ? cents(override) : cents(principal * paymentRate / (fields.STATE === "TN" ? 36500/30 : 1200));
     // A legacy last row may contain the balloon as its AMOUNT. Show it separately,
     // rather than treating its payoff amount as a monthly installment.
     const isBalloon = /balloon|payoff|maturity/i.test(description) ||
@@ -600,10 +600,10 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
       newRows.push({ COUNT: String(reducedMonths), START: formatDate(first), DESCRIPTION: "",
         RATE: String(reducedRate), AMOUNT: reducedAmount ? parsedAmount.toFixed(2) : (Math.round(principal * reducedRate / 12) / 100).toFixed(2) });
       newRows.push({ COUNT: String(monthCount - reducedMonths), START: formatDate(nextMonth(first, reducedMonths)), DESCRIPTION: "",
-        RATE: String(rate), AMOUNT: (Math.round(principal * rate / 12) / 100).toFixed(2) });
+        RATE: String(rate), AMOUNT: (Math.round(principal * rate / (fields.STATE === "TN" ? 365/30 : 12)) / 100).toFixed(2) });
     } else {
       newRows.push({ COUNT: String(monthCount), START: formatDate(first), DESCRIPTION: "", RATE: String(rate),
-        AMOUNT: (Math.round(principal * rate / 12) / 100).toFixed(2) });
+        AMOUNT: (Math.round(principal * rate / (fields.STATE === "TN" ? 365/30 : 12)) / 100).toFixed(2) });
     }
     const regular = monthlyInterestEstimate(fields);
     const cents = v => Math.round((v + Number.EPSILON) * 100) / 100;
@@ -611,7 +611,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
     if (!draft.valid) {setWorkspaceError(draft.message); return;}
     const prepaidMonths = structure === "prepaid" ? numberValue(fields.PREPAID_NUMBER_MONTHS) : 0;
     if (!Number.isInteger(prepaidMonths) || prepaidMonths < 0 || prepaidMonths > monthCount || (structure === "prepaid" && prepaidMonths === 0)) {setWorkspaceError("Enter prepaid months between 1 and the number of regular installments."); return;}
-    const includeFinal = window.confirm("Include one full month's final interest in the balloon? OK = principal + final interest + deferred interest; Cancel = principal + deferred interest only. Confirm the Note's maturity terms.");
+    const includeFinal = fields.STATE !== "TN" && window.confirm("Include one full month's final interest in the balloon? OK = principal + final interest + deferred interest; Cancel = principal + deferred interest only. Confirm the Note's maturity terms.");
     const balloon = cents(principal + draft.deferredInterest + (includeFinal ? regular : 0));
     const monthLabel = d => d.toLocaleDateString("en-US", {month:"long",year:"numeric",timeZone:"UTC"});
     const pre = structure === "prepaid" ? {PREPAID_PAYMENTS:cents(regular*prepaidMonths).toFixed(2), FIRST_PREPAID_MONTH:monthLabel(first), LAST_PREPAID_MONTH:monthLabel(nextMonth(first,prepaidMonths-1)), FIRST_PREPAID:monthLabel(first), LAST_PREPAID:monthLabel(nextMonth(first,prepaidMonths-1)), FIRST_PAYMENT_DUE:formatDate(nextMonth(first,prepaidMonths)), FIRST_PAYMENT_DATE:formatDate(nextMonth(first,prepaidMonths))} : {};
@@ -709,7 +709,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   }
 
   function handleChange(name, value) {
-    setFields((prev) => ({ ...prev, [name]: value }));
+    setFields((prev) => ({ ...prev, [name]: value, ...(name === "STATE" && value === "TN" ? {PROPERTY_STATE:"TN", PAYMENT_STRUCTURE:prev.PAYMENT_STRUCTURE === "neg_am" ? "interest_only" : prev.PAYMENT_STRUCTURE} : {}) }));
   }
 
   // ---- Payment schedule rows ----
@@ -842,7 +842,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
       const contentType = (res.headers.get("Content-Type") || "").toLowerCase();
       const isDocx = contentType.includes("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
       const isZip = contentType.includes("application/zip");
-      const isFlorida = String(fields.STATE || "FL").trim().toUpperCase() === "FL";
+      const isFlorida = String(fields.STATE || "FL").trim().toUpperCase() !== "CA";
       a.download = (isDocx || (!isZip && isFlorida))
         ? `Full_Set_Loan_${loanNumber}.docx`
         : `Loan_${loanNumber}_Documents.zip`;
@@ -950,11 +950,11 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
     {name:"Property", fields: FIELD_GROUPS[4].fields.filter(([k])=>!["TRUSTEE","TRUSTEE_ADDRESS"].includes(k))},
     {name:"Borrower", fields: FIELD_GROUPS[6].fields},
     {name:"Lender", fields: FIELD_GROUPS[7].fields, profile:"lender"},
-    {name:"Trustee", states:["CA"], fields: FIELD_GROUPS[4].fields.filter(([k])=>["TRUSTEE","TRUSTEE_ADDRESS"].includes(k)), profile:"trustee"},
-    {name:"Servicer", fields: FIELD_GROUPS[8].fields, profile:"servicer"},
-    {name:"Brokerage", states:["FL","CA"], fields: FIELD_GROUPS[5].fields.filter(([key]) => fields.STATE === "CA" || key !== "DRE"), profile:"brokerage"},
+    {name:"Trustee", states:["CA","TN"], fields: FIELD_GROUPS[4].fields.filter(([k])=>["TRUSTEE","TRUSTEE_ADDRESS"].includes(k)), profile:"trustee"},
+    {name:"Servicer", states:["FL","CA"], fields: FIELD_GROUPS[8].fields, profile:"servicer"},
+    {name:"Brokerage", states:["FL","CA","TN"], fields: FIELD_GROUPS[5].fields.filter(([key]) => fields.STATE === "CA" || key !== "DRE"), profile:"brokerage"},
     {name:"Escrow", fields: FIELD_GROUPS[9].fields.filter(([k])=>["ESCROW_NAME","ESCROW_ADDRESS"].includes(k)), profile:"escrow"},
-    {name:"Disclosures", fields: FIELD_GROUPS[9].fields.filter(([k])=>!["ESCROW_NAME","ESCROW_ADDRESS"].includes(k))}
+    {name:"Disclosures", states:["FL","CA"], fields: FIELD_GROUPS[9].fields.filter(([k])=>!["ESCROW_NAME","ESCROW_ADDRESS"].includes(k))}
   ];
   const visibleGroups = editorGroups.filter(g=>!g.states || g.states.includes(fields.STATE));
   const selectedGroup = visibleGroups.find(g=>g.name===openGroup) || visibleGroups[0];
@@ -965,10 +965,10 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
     const now = new Date();
     const today = new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
     const days = maturity ? Math.round((maturity-today)/86400000) : null;
-    return {...l, number:f.LOAN_NUMBER, borrower:f.VESTING || [f.BORROWER_1,f.BORROWER_2].filter(Boolean).join(" / "), address:f.PROPERTY_ADDRESS, city:f.PROPERTY_CITY, state:state==="CA"||state==="CALIFORNIA"?"California":state==="FL"||state==="FLORIDA"?"Florida":state, maturity, days, amount:numberValue(f.LOAN_AMOUNT), rate:numberValue(f.INTEREST_RATE), position:f.LOAN_POSITION, propertyType:f.PROPERTY_TYPE, lender:f.LENDER_NAME||f.LENDER};
+    return {...l, number:f.LOAN_NUMBER, borrower:f.VESTING || [f.BORROWER_1,f.BORROWER_2].filter(Boolean).join(" / "), address:f.PROPERTY_ADDRESS, city:f.PROPERTY_CITY, state:state==="CA"||state==="CALIFORNIA"?"California":state==="FL"||state==="FLORIDA"?"Florida":state==="TN"||state==="TENNESSEE"?"Tennessee":state, maturity, days, amount:numberValue(f.LOAN_AMOUNT), rate:numberValue(f.INTEREST_RATE), position:f.LOAN_POSITION, propertyType:f.PROPERTY_TYPE, lender:f.LENDER_NAME||f.LENDER};
   });
   const portfolioTabs = [
-    ["all","All loans",()=>true], ["ca","California",r=>r.state==="California"], ["fl","Florida",r=>r.state==="Florida"],
+    ["all","All loans",()=>true], ["ca","California",r=>r.state==="California"], ["fl","Florida",r=>r.state==="Florida"], ["tn","Tennessee",r=>r.state==="Tennessee"],
     ["upcoming","Maturing in 90 days",r=>r.days!==null&&r.days>=0&&r.days<=90], ["past","Past maturity",r=>r.days!==null&&r.days<0], ["missing","No maturity date",r=>!r.maturity]
   ];
   const portfolioColumns = [["number","Loan number"],["label","Loan name"],["borrower","Borrower / vesting"],["address","Property address"],["city","City"],["state","State"],["maturity","Maturity date"],["amount","Loan amount"],["rate","Interest rate"],["position","Lien position"],["propertyType","Property type"],["lender","Lender"]];
@@ -995,7 +995,8 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   const stateMix = [
     {label:"Florida", count:portfolioRows.filter(r=>r.state==="Florida").length,color:"#315cff"},
     {label:"California", count:portfolioRows.filter(r=>r.state==="California").length,color:"#a33ef0"},
-    {label:"Other / unspecified",count:portfolioRows.filter(r=>!['Florida','California'].includes(r.state)).length,color:"#b8c4d8"}
+    {label:"Tennessee",count:portfolioRows.filter(r=>r.state==="Tennessee").length,color:"#0d9488"},
+    {label:"Other / unspecified",count:portfolioRows.filter(r=>!['Florida','California','Tennessee'].includes(r.state)).length,color:"#b8c4d8"}
   ];
   const maturityMix = [
     {label:"Next 30 days",count:portfolioRows.filter(r=>r.days!==null&&r.days>=0&&r.days<=30).length,color:"#f59e0b"},
@@ -1168,7 +1169,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
           </section>}
           {view==="information" && !activeId && <div className="zd-card"><h2>No loan selected</h2><p className="zd-hint">Choose an existing loan or create a new one to enter information.</p><button className="zd-button primary" onClick={()=>setView("loans")}>Browse loans</button></div>}
           {view==="information" && activeId && <>
-            <div className="zd-form-header"><div style={{flex:"1 1 260px"}}><label className="zd-field-label" htmlFor="zd-loan-label">Loan name</label><input className="zd-input" id="zd-loan-label" placeholder="Example: Smith - 1037 Garfield" value={labelInput} onChange={e=>setLabelInput(e.target.value)} /></div><div><label className="zd-field-label">Loan state</label><div className="zd-state"><button className={fields.STATE==="FL"?"active":""} onClick={()=>handleChange("STATE","FL")}>Florida</button><button className={fields.STATE==="CA"?"active":""} onClick={()=>handleChange("STATE","CA")}>California</button></div></div></div>
+            <div className="zd-form-header"><div style={{flex:"1 1 260px"}}><label className="zd-field-label" htmlFor="zd-loan-label">Loan name</label><input className="zd-input" id="zd-loan-label" placeholder="Example: Smith - 1037 Garfield" value={labelInput} onChange={e=>setLabelInput(e.target.value)} /></div><div><label className="zd-field-label">Loan state</label><div className="zd-state"><button className={fields.STATE==="FL"?"active":""} onClick={()=>handleChange("STATE","FL")}>Florida</button><button className={fields.STATE==="CA"?"active":""} onClick={()=>handleChange("STATE","CA")}>California</button><button className={fields.STATE==="TN"?"active":""} onClick={()=>handleChange("STATE","TN")}>Tennessee</button></div></div></div>
             <div className="zd-edit-layout"><nav className="zd-sections" aria-label="Loan information sections">{visibleGroups.map(g=><button key={g.name} className={selectedGroup.name===g.name?"active":""} onClick={()=>setOpenGroup(g.name)}>{g.name}</button>)}</nav>
               <div><section className="zd-card"><h2 className="zd-section-title">{selectedGroup.name}</h2><p className="zd-lead">Enter information once. Saved company profiles are available inside the relevant section.</p>
                 <div className="zd-field-grid">{selectedGroup.fields.filter(([key])=>{
@@ -1184,7 +1185,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
                   return <div className="zd-field" key={key}><label className="zd-field-label" htmlFor={`zd-${key}`}>{label.replace(/ \(e\.g\..*\)/, "")}</label>
                     {key === "NOTE_DATE" ? <input id={`zd-${key}`} type="date" value={dateForNative(fields[key])} onChange={e=>handleChange(key,e.target.value ? formatDate(dateValue(e.target.value)) : "")} />
                     : <input id={`zd-${key}`} autoComplete="off" value={fields[key]||""} onChange={e=>handleChange(key,e.target.value)} placeholder={label.match(/e\.g\.[^)]*/)?.[0]?.replace("e.g.","Example:")||""} />}
-                    {key === "MONTHLY_PAYMENT" && <div style={{marginTop:8,display:"flex",gap:9,alignItems:"center",flexWrap:"wrap"}}><button type="button" className="zd-button" onClick={calculateRegularPayment}>Calculate monthly interest</button><button type="button" className="zd-button" onClick={autoFillSchedule}>Calculate all payments</button><span className="zd-hint">Estimate: {monthlyInterestEstimate(fields) === null ? "Enter amount and rate" : formatMoney(monthlyInterestEstimate(fields))} (principal × annual rate ÷ 12)</span></div>}
+                    {key === "MONTHLY_PAYMENT" && <div style={{marginTop:8,display:"flex",gap:9,alignItems:"center",flexWrap:"wrap"}}><button type="button" className="zd-button" onClick={calculateRegularPayment}>Calculate monthly interest</button><button type="button" className="zd-button" onClick={autoFillSchedule}>Calculate all payments</button><span className="zd-hint">Estimate: {monthlyInterestEstimate(fields) === null ? "Enter amount and rate" : formatMoney(monthlyInterestEstimate(fields))} {fields.STATE === "TN" ? "(30/365 interest basis)" : "(principal × annual rate ÷ 12)"}</span></div>}
                     </div>;
                 })}</div>
                 {selectedGroup.name === "Disclosures" && (
@@ -1208,10 +1209,10 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
                 {selectedGroup.profile && profileControls(selectedGroup.profile)}
                 {selectedGroup.special==="payments" && <div className="zd-pay">
               <fieldset>
-                <legend>Loan Payment Structure</legend>
+                <legend>Loan Payment Structure</legend>{fields.STATE === "TN" && <p className="pay-note">Tennessee uses fixed interest-only payments on a 30/365 basis. Enter principal only in Balloon Payment; accrued interest is separate. Custom payment tiers and deferred interest are not supported by this template.</p>}
                 <p className="pay-note">Choose the Note clause and the way payments are shown. Principal stays unchanged for these interest-only structures; deferred interest is tracked separately.</p>
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                  {[ ["interest_only", "Standard interest-only"], ["prepaid", "Prepaid interest"], ["neg_am", "Deferred interest / negative amortization"] ].map(([value, label]) => (
+                  {[ ["interest_only", "Standard interest-only"], ["prepaid", "Prepaid interest"], ["neg_am", "Deferred interest / negative amortization"] ].filter(([value]) => fields.STATE !== "TN" || value !== "neg_am").map(([value, label]) => (
                     <label key={value} style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                       <input type="radio" name="PAYMENT_STRUCTURE" checked={(fields.PAYMENT_STRUCTURE || "interest_only") === value} onChange={() => handleChange("PAYMENT_STRUCTURE", value)} /> {label}
                     </label>
@@ -1221,7 +1222,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
                   <p className="pay-note" style={{ marginTop: 12 }}>For deferred interest, enter the reduced-payment tier directly in the Payment Schedule below (e.g., 6 payments at 6%), then use Auto-fill to create the remaining payments at the contractual rate. Unpaid interest is tracked separately, not added to principal.</p>
                 )}
                 {fields.PAYMENT_STRUCTURE === "prepaid" && (
-                  <p className="pay-note" style={{ marginTop: 12 }}>Complete the prepaid-month and amount fields under the California Note or Florida Prepayment sections. The generated Note uses the prepaid clause.</p>
+                  <p className="pay-note" style={{ marginTop: 12 }}>Complete the prepaid-month and amount fields under the Payment Terms section. The generated Note uses the prepaid clause.</p>
                 )}
               </fieldset>
               <fieldset>
@@ -1351,7 +1352,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
               <div className="zd-card" onClick={e=>e.stopPropagation()} style={{width:"min(760px,100%)",maxHeight:"90vh",overflowY:"auto",boxShadow:"0 20px 70px rgba(0,0,0,.2)"}}>
                 <div className="zd-toolbar"><div><h2>Document terms preview</h2><p className="zd-hint">Review values before generating. This is a loan-terms preview, not a rendered Word/PDF document.</p></div><button className="zd-button" onClick={()=>setShowDocumentPreview(false)}>Close</button></div>
                 <div className="zd-field-grid" style={{marginTop:16}}>
-                  {[["State",fields.STATE === "FL" ? "Florida — Full Set + standalone disclosures" : "California — existing package"],["Loan number",fields.LOAN_NUMBER],["Borrower",fields.VESTING || fields.BORROWER_1],["Lender",fields.LENDER_NAME || fields.LENDER],["Property",[fields.PROPERTY_ADDRESS,fields.PROPERTY_CITY,fields.PROPERTY_STATE,fields.PROPERTY_ZIP].filter(Boolean).join(", ")],["Principal",formatMoney(numberValue(fields.LOAN_AMOUNT))],["Annual rate",fields.INTEREST_RATE ? `${fields.INTEREST_RATE}%` : ""],["Monthly payment (entered)",formatMoney(numberValue(fields.MONTHLY_PAYMENT))],["Monthly interest estimate",monthlyInterestEstimate(fields)===null ? "—" : formatMoney(monthlyInterestEstimate(fields))],["Note date",fields.NOTE_DATE],["First payment",fields.FIRST_PAYMENT],["Maturity",fields.MATURITY_DATE],["Prepaid months",fields.PREPAID_NUMBER_MONTHS],["Prepaid payments",fields.PREPAID_PAYMENTS ? formatMoney(numberValue(fields.PREPAID_PAYMENTS)) : ""],["Balloon (entered)",formatMoney(numberValue(fields.BALLOON_PAYMENT))],["Payment structure",fields.PAYMENT_STRUCTURE]].map(([name,value])=><div key={name} style={{borderBottom:"1px solid #e2e8f2",paddingBottom:9}}><span className="zd-field-label">{name}</span><strong style={{overflowWrap:"anywhere"}}>{value || "Not entered"}</strong></div>)}
+                  {[["State",fields.STATE === "FL" ? "Florida — Full Set + standalone disclosures" : fields.STATE === "TN" ? "Tennessee — Full Set" : "California — existing package"],["Loan number",fields.LOAN_NUMBER],["Borrower",fields.VESTING || fields.BORROWER_1],["Lender",fields.LENDER_NAME || fields.LENDER],["Property",[fields.PROPERTY_ADDRESS,fields.PROPERTY_CITY,fields.PROPERTY_STATE,fields.PROPERTY_ZIP].filter(Boolean).join(", ")],["Principal",formatMoney(numberValue(fields.LOAN_AMOUNT))],["Annual rate",fields.INTEREST_RATE ? `${fields.INTEREST_RATE}%` : ""],["Monthly payment (entered)",formatMoney(numberValue(fields.MONTHLY_PAYMENT))],["Monthly interest estimate",monthlyInterestEstimate(fields)===null ? "—" : formatMoney(monthlyInterestEstimate(fields))],["Note date",fields.NOTE_DATE],["First payment",fields.FIRST_PAYMENT],["Maturity",fields.MATURITY_DATE],["Prepaid months",fields.PREPAID_NUMBER_MONTHS],["Prepaid payments",fields.PREPAID_PAYMENTS ? formatMoney(numberValue(fields.PREPAID_PAYMENTS)) : ""],["Balloon (entered)",formatMoney(numberValue(fields.BALLOON_PAYMENT))],["Payment structure",fields.PAYMENT_STRUCTURE]].map(([name,value])=><div key={name} style={{borderBottom:"1px solid #e2e8f2",paddingBottom:9}}><span className="zd-field-label">{name}</span><strong style={{overflowWrap:"anywhere"}}>{value || "Not entered"}</strong></div>)}
                 </div>
                 <div style={{marginTop:18}}><strong>Payment schedule</strong>{schedule.valid ? <><p className="zd-hint">{schedule.installments.length} installments; deferred interest estimate {formatMoney(schedule.deferredInterest)}.</p>{schedule.warnings?.map((w,i)=><p key={i} style={{color:"#a33919",fontSize:12}}>⚠ {w}</p>)}</> : <p style={{color:"#a33919",fontSize:12}}>{schedule.message}</p>}</div>
                 <p className="zd-hint">The calculation assumes monthly interest using principal × annual rate ÷ 12. It does not verify daily accrual, payoff fees, prepayment premiums, or legal compliance. Changes must be saved before generation.</p>
@@ -1380,7 +1381,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
                 <p className="zd-hint" style={{flexShrink:0,margin:0}}>Preview only. Final signed documents must be independently reviewed before closing.</p>
               </div>
             </div>}
-            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={!activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating"} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":"Generate Documents"}</button><button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button><button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button></div>
+            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={!activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating"} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":"Generate Documents"}</button>{fields.STATE !== "TN" && <button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button>}{fields.STATE !== "TN" && <button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button>}</div>
             {genStatus==="error"&&<p className="error-msg" role="alert">{errorMsg}</p>}{lenderInstStatus==="error"&&<p className="error-msg" role="alert">{lenderInstErrorMsg}</p>}{disclosureStatus==="error"&&<p className="error-msg" role="alert">{disclosureErrorMsg}</p>}
           </>}
         </div>
@@ -2949,7 +2950,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                   <button className="zl-btn zl-btn-outline" onClick={() => scrollTo("platform")}>Explore the platform</button>
                 </div>
                 <div className="zl-hero-checks">
-                  <span>Florida + California</span>
+                  <span>Florida + California + Tennessee</span>
                   <span>Reusable loan records</span>
                   <span>Word + ZIP outputs</span>
                 </div>
@@ -2995,7 +2996,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
 
               <div className="zl-connect-list">
                 <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Reuse one saved loan record instead of retyping the same terms into every document.</span></div>
-                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Switch between Florida and California document workflows from the same interface.</span></div>
+                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Switch between Florida, California and Tennessee document workflows from the same interface.</span></div>
                 <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Generate a complete package or the lender-facing document you need for the transaction.</span></div>
                 <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Return to a saved deal, update the data, and regenerate documents when terms change.</span></div>
               </div>
@@ -3024,7 +3025,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v17M5 21h14M4 7h16M6 7l-4 8h8L6 7zm12 0-4 8h8l-4-8z"/></svg></div>
                 <span className="zl-process-number">02</span>
                 <h4>Match the state</h4>
-                <p>Choose Florida or California to use the corresponding mortgage or deed of trust workflow.</p>
+                <p>Choose Florida, California or Tennessee to use the corresponding mortgage or deed of trust workflow.</p>
               </li>
               <li className="zl-process-step">
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v14h12M10 8h7M10 12h7M10 15h4"/></svg></div>
@@ -3076,7 +3077,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
               <h2>One loan record. A complete closing package.</h2>
               <p className="zl-section-lead" style={{ marginLeft: 0, marginTop: 22 }}>Prepare state-specific private lending documents from the same transaction data, without starting from scratch for every agreement.</p>
               <div className="zl-dark-list">
-                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Florida and California closing packages.</span></div>
+                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Florida, California and Tennessee closing packages.</span></div>
                 <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Separate servicing agreements and lender disclosures where applicable.</span></div>
               </div>
             </div>

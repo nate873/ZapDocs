@@ -141,6 +141,7 @@ def user_loan(loan_id):
 # =====================
 
 TEMPLATES_BY_STATE = {
+    "TN": {"Full Set": "tennessee_full_set.docx"},
 
     "FL": {
 
@@ -203,6 +204,8 @@ CA_COMBINED_DOCUMENT_ORDER = (
     "Oral Disclosure",
 
 )
+
+FULL_SET_BY_STATE = {"FL": "full_set.docx", "TN": "tennessee_full_set.docx"}
 
 COMMON_TEMPLATES = {
 
@@ -1025,6 +1028,17 @@ def build_payment_schedule_text(fields, payment_rows):
 
     return " ".join(sentences)
 
+def resolve_template_path(template_name):
+    """Find Tennessee templates in webapp or the project root (legacy spelling supported)."""
+    if template_name in ("tennessee_full_set.docx", "tennesse_full_set.docx"):
+        for directory in (BASE_DIR, BASE_DIR.parent):
+            for name in ("tennessee_full_set.docx", "tennesse_full_set.docx"):
+                candidate = directory / name
+                if candidate.is_file():
+                    return candidate
+    return BASE_DIR / template_name
+
+
 def safe_filename_part(value, fallback="file"):
 
     """Make user/template text safe to use in a Windows/macOS/Linux filename."""
@@ -1683,6 +1697,51 @@ def build_agreement_loan_terms(fields, note_rows):
 
     return "\n\n".join(lines)
 
+def validate_tennessee(fields):
+    if str(fields.get("STATE") or "").strip().upper() != "TN":
+        return
+    required = ("LOAN_NUMBER", "LOAN_AMOUNT", "INTEREST_RATE", "MONTHLY_PAYMENT",
+                "BALLOON_PAYMENT", "LOAN_TERM", "NOTE_DATE", "FIRST_PAYMENT",
+                "MATURITY_DATE", "PROPERTY_ADDRESS", "PROPERTY_CITY", "PROPERTY_ZIP",
+                "COUNTY", "APN", "VESTING", "MAILING_ADDRESS", "LENDER", "LENDER_ADDRESS",
+                "TRUSTEE", "TRUSTEE_ADDRESS", "SIGNATURE_FOOTER", "DEFAULT_RATE",
+                "COMMISSION", "BROKERAGE_ADDRESS", "BROKERAGE_CITYSTATEZIP")
+    missing = [k for k in required if not str(fields.get(k, "") or "").strip()]
+    if not (fields.get("BROKERAGE_NAME") or fields.get("BROKERAGE")):
+        missing.append("BROKERAGE_NAME")
+    if missing:
+        raise ValueError("Tennessee requires: " + ", ".join(missing))
+    if str(fields.get("PROPERTY_STATE") or "").strip().upper() not in ("TN", "TENNESSEE"):
+        raise ValueError("Tennessee package requires a Tennessee property.")
+    if payment_structure_for(fields) not in ("interest_only", "prepaid"):
+        raise ValueError("The Tennessee template supports fixed interest-only or prepaid interest, not deferred interest or variable tiers.")
+    principal = _decimal_amount(fields.get("LOAN_AMOUNT"))
+    rate = _decimal_amount(fields.get("INTEREST_RATE"))
+    payment = _decimal_amount(fields.get("MONTHLY_PAYMENT"))
+    balloon = _decimal_amount(fields.get("BALLOON_PAYMENT"))
+    if principal is None or principal <= 0 or rate is None or not 0 <= rate <= 100:
+        raise ValueError("Enter valid Tennessee principal and rate.")
+    expected = (principal * rate * Decimal(30) / Decimal(36500)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if payment != expected or balloon != principal:
+        raise ValueError(f"Tennessee requires a 30/365 monthly payment of {expected:,.2f} and a principal-only balloon field; accrued interest is separate.")
+    for row in clean_payment_rows(fields.get("PAYMENT_ROWS")):
+        if not any(row.values()):
+            continue
+        if (re.search(r"balloon|payoff|maturity", row["DESCRIPTION"], re.I)
+                or (row["RATE"] and _decimal_amount(row["RATE"]) != rate)
+                or (row["AMOUNT"] and _decimal_amount(row["AMOUNT"]) != expected)):
+            raise ValueError("Tennessee template does not support custom payment tiers or balloon rows.")
+    dates = [parse_date(fields.get(k)) for k in ("NOTE_DATE", "FIRST_PAYMENT", "MATURITY_DATE")]
+    if not all(dates) or not dates[0] <= dates[1] < dates[2]:
+        raise ValueError("Enter valid, chronological Tennessee loan dates.")
+    if payment_structure_for(fields) == "prepaid":
+        months = str(fields.get("PREPAID_NUMBER_MONTHS") or "").strip()
+        if (not months.isdigit() or int(months) < 1
+                or _decimal_amount(fields.get("PREPAID_PAYMENTS")) != expected * int(months)
+                or not fields.get("FIRST_PREPAID_MONTH") or not fields.get("LAST_PREPAID_MONTH")):
+            raise ValueError("Complete Tennessee prepaid months, dates and total at the fixed monthly payment.")
+
+
 def build_context(fields):
 
     context = {}
@@ -1927,6 +1986,15 @@ def build_context(fields):
 
         context["SIGNATURE_TITLE_2"] = ""
 
+    if str(fields.get("STATE") or "").strip().upper() == "TN":
+        context["PROPERTY_STATE"] = "Tennessee"
+        for key in CURRENCY_FIELDS:
+            if fields.get(key) not in (None, ""):
+                value = _decimal_amount(fields[key])
+                if value is not None:
+                    context[key] = f"{value:,.2f}"
+        for key in ("INTEREST_RATE", "DEFAULT_RATE"):
+            context[key] = context[key].rstrip("% ")
     return context
 
 # =====================
@@ -2401,13 +2469,13 @@ def preview_document(loan_id):
 
 
 
-        state = "FL"
+        return jsonify({"error": "Unsupported loan state."}), 400
 
     # FL Full Set is a standalone file; CA package is multiple separate documents.
 
 
 
-    available = ({"Full Set": COMMON_TEMPLATES["Full Set"]} if state == "FL"
+    available = ({"Full Set": FULL_SET_BY_STATE[state]} if state in FULL_SET_BY_STATE
 
 
 
@@ -2431,7 +2499,7 @@ def preview_document(loan_id):
 
 
 
-        document_key = "Full Set" if state == "FL" else "Note"
+        document_key = "Full Set" if state in FULL_SET_BY_STATE else "Note"
 
 
 
@@ -2445,7 +2513,7 @@ def preview_document(loan_id):
 
 
 
-    template_path = BASE_DIR / template_name
+    template_path = resolve_template_path(template_name)
 
 
 
@@ -2459,6 +2527,7 @@ def preview_document(loan_id):
 
 
 
+        validate_tennessee(fields)
         context = build_context(fields)
 
 
@@ -2513,6 +2582,8 @@ def preview_document(loan_id):
 
 
 
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
     except Exception as exc:
 
 
@@ -2559,7 +2630,11 @@ def generate(loan_id):
 
     fields = record.get("fields") or {}
 
-    context = build_context(fields)
+    try:
+        validate_tennessee(fields)
+        context = build_context(fields)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     loan_number = context.get("LOAN_NUMBER") or "loan"
 
@@ -2567,7 +2642,7 @@ def generate(loan_id):
 
     if state not in TEMPLATES_BY_STATE:
 
-        state = "FL"
+        return jsonify({"error": "Unsupported loan state."}), 400
 
     if state == "CA":
 
@@ -2582,8 +2657,8 @@ def generate(loan_id):
     else:
 
         # Florida downloads only the existing Full Set template, without an outer ZIP.
-        template_file = COMMON_TEMPLATES["Full Set"]
-        template_path = BASE_DIR / template_file
+        template_file = FULL_SET_BY_STATE[state]
+        template_path = resolve_template_path(template_file)
         try:
             if not template_path.is_file():
                 return jsonify({"error": f"Template file not found: {template_file}"}), 500
@@ -2601,8 +2676,8 @@ def generate(loan_id):
             response.headers["Cache-Control"] = "no-store, private"
             return response
         except Exception:
-            app.logger.exception("Florida Full Set generation failed")
-            return jsonify({"error": "Could not generate the Florida Full Set."}), 500
+            app.logger.exception("%s Full Set generation failed", state)
+            return jsonify({"error": f"Could not generate the {state} Full Set."}), 500
 
     safe_loan_number = safe_filename_part(loan_number, "loan")
 
@@ -2614,7 +2689,7 @@ def generate(loan_id):
 
             for doc_label, template_file in templates_to_render.items():
 
-                template_path = BASE_DIR / template_file
+                template_path = resolve_template_path(template_file)
 
                 if not template_path.is_file():
 
@@ -2685,7 +2760,7 @@ def generate_lender_instructions(loan_id):
 
     if state not in TEMPLATES_BY_STATE:
 
-        state = "FL"
+        return jsonify({"error": "Unsupported loan state."}), 400
 
     doc_key = LENDER_INSTRUCTIONS_DOC_KEY.get(state)
 
@@ -2767,7 +2842,7 @@ def generate_disclosure(loan_id):
 
     if state not in TEMPLATES_BY_STATE:
 
-        state = "FL"
+        return jsonify({"error": "Unsupported loan state."}), 400
 
     doc_key = LENDER_DISCLOSURE_DOC_KEY.get(state)
 
@@ -2833,7 +2908,7 @@ def generate_key_provisions(loan_id):
 
     if str(fields.get("STATE") or "FL").strip().upper() != "CA":
 
-        return jsonify({"error": "Florida only supports Full Set generation."}), 400
+        return jsonify({"error": "Standalone summary generation is only supported for California."}), 400
 
     context = build_context(fields)
 
@@ -2843,7 +2918,7 @@ def generate_key_provisions(loan_id):
 
     if state not in TEMPLATES_BY_STATE:
 
-        state = "FL"
+        return jsonify({"error": "Unsupported loan state."}), 400
 
     doc = build_key_provisions_docx(fields, context, state)
 
