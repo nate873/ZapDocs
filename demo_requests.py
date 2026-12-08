@@ -3,6 +3,7 @@ import json
 import os
 import re
 from html import escape
+from email.utils import parseaddr, formataddr
 from urllib.parse import urlsplit
 from datetime import datetime, timedelta, timezone
 from urllib.request import Request, urlopen
@@ -48,77 +49,127 @@ def _notify(app, db, row):
             app.logger.warning('Unable to update demo notification status.')
 
 
+# ==========================================
+# CUSTOMER EMAIL: EDIT YOUR WORDING HERE
+# ==========================================
+CUSTOMER_EMAIL_SUBJECT = 'ZapDocs | Product Information & Demonstration'
+SIGNATURE_NAME = 'Nate Waldstein'
+SIGNATURE_EMAIL = 'nate@zapdocs.app'
+WEBSITE_URL = 'https://zapdocs.app'
+PRODUCT_POINTS = (
+    'ZapDocs is an online loan document preparation platform designed for business-purpose private lending.',
+    'We support document preparation for California, Florida, and Tennessee.',
+    'Depending on the state and transaction, the platform can generate promissory notes, mortgages, deeds of trust, guaranties, servicing agreements, and supporting loan documents.',
+    'You can save loan information and reuse lender, trustee, and servicing profiles across transactions.',
+    'Our goal is to simplify the document preparation process and reduce the time and cost involved in closing loans.',
+)
+INTRO = ('Thank you for your interest in ZapDocs. I would be happy to provide you with '
+         'some additional information about our platform.')
+ONBOARDING = ('If you are ready to move forward with onboarding, please reply with your company’s '
+              'exact legal name, state of organization, and business mailing address. '
+              'We can then begin preparing your license agreement.')
+
+
+def _safe_https_url(value):
+    value = (value or '').strip()
+    try:
+        parsed = urlsplit(value)
+        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username
+                or parsed.password or any(c.isspace() or ord(c) < 32 for c in value)):
+            return ''
+        return value
+    except ValueError:
+        return ''
+
+
 def _confirm_customer(app, db, row):
-    """Send a fixed, branded acknowledgement (not an appointment confirmation)."""
+    """Send a normal correspondence-style email with a booking link and signature."""
     key = os.getenv('RESEND_API_KEY', '').strip()
-    sender = os.getenv('DEMO_FROM_EMAIL', '').strip()
+    configured_sender = os.getenv('DEMO_FROM_EMAIL', '').strip()
     reply_to = os.getenv('DEMO_NOTIFY_EMAIL', '').strip()
-    if not all((key, sender, reply_to)):
+    if not all((key, configured_sender, reply_to)):
         return
 
-    # Booking link comes only from trusted server configuration, never form input.
-    booking_url = os.getenv('DEMO_BOOKING_URL', '').strip()
-    try:
-        parsed = urlsplit(booking_url)
-        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username
-                or parsed.password or any(c.isspace() or ord(c) < 32 for c in booking_url)):
-            booking_url = ''
-    except ValueError:
-        booking_url = ''
+    # Force the customer-facing display name, while keeping the verified address.
+    _, sender_address = parseaddr(configured_sender)
+    if not EMAIL.fullmatch(sender_address):
+        app.logger.warning('Invalid DEMO_FROM_EMAIL configuration.')
+        return
+    sender = formataddr(('ZapDocs', sender_address))
+    booking_url = _safe_https_url(os.getenv('DEMO_BOOKING_URL', ''))
+    logo_url = _safe_https_url(os.getenv('DEMO_LOGO_URL', '') or WEBSITE_URL + '/zapdocslogo.png')
+    video_url = _safe_https_url(os.getenv('DEMO_VIDEO_URL', ''))
+    pricing_url = _safe_https_url(os.getenv('DEMO_PRICING_URL', '') or WEBSITE_URL + '/pricing')
+
+    # Only a short, name-shaped greeting is echoed from the public form.
+    # Never relay the submitted company, message, or links to the recipient.
+    first_name = (row.get('first_name') or '').strip()
+    if not (1 <= len(first_name) <= 40 and first_name[0].isalpha()
+            and all(c.isalpha() or c in " -'’" for c in first_name)):
+        first_name = 'there'
+
+    resources = [('ZapDocs Pricing', pricing_url)] if pricing_url else []
+    if video_url:
+        resources.append(('Recorded ZapDocs Demonstration', video_url))
     if booking_url:
-        next_step_text = ('Please use the link below to select an available time for your '
-                          'complimentary 30-minute online demonstration:\n' + booking_url)
-        next_step_html = ('<p>Choose an available time for your complimentary 30-minute '
-                          'online demonstration.</p><p style="margin:28px 0;">'
-                          '<a href="' + escape(booking_url, quote=True) + '" '
-                          'style="display:inline-block;background:#302dfb;color:#fff;'
-                          'text-decoration:none;padding:14px 24px;border-radius:8px;'
-                          'font-weight:bold;">Schedule your live demo &rarr;</a></p>'
-                          '<p style="font-size:13px;color:#59627a;">If the button does not work, '
-                          'copy this link into your browser:<br><a style="color:#302dfb;'
-                          'overflow-wrap:anywhere;" href="' + escape(booking_url, quote=True) + '">' + escape(booking_url) + '</a></p>')
+        schedule_intro = ('If you would like to see the platform in action, you can use the link '
+                          'below to select a date and time for a complimentary 30-minute demonstration:')
+        schedule_text = schedule_intro + '\n\nSchedule a Live ZapDocs Demonstration: ' + booking_url
+        schedule_html = ('<p>' + escape(schedule_intro) + '</p><p><a href="'
+                         + escape(booking_url, quote=True) + '" style="color:#1155cc;">'
+                         'Schedule a Live ZapDocs Demonstration</a></p>')
     else:
         app.logger.warning('DEMO_BOOKING_URL missing or invalid; sending manual scheduling instructions.')
-        next_step_text = 'Please reply to this email with your preferred meeting times and time zone.'
-        next_step_html = '<p>Please reply to this email with your preferred meeting times and time zone so we can arrange your demonstration.</p>'
+        schedule_text = 'If you would like a live demonstration, please reply with a few dates and times that work for you.'
+        schedule_html = '<p>' + escape(schedule_text) + '</p>'
 
-    # Never relay arbitrary public form input into outbound confirmation emails.
-    text = (
-        'Thank you for your interest in ZapDocs!\n\n'
-        'ZapDocs is an online loan document preparation platform designed for private lending teams. '
-        'During your demonstration, we can show you how to organize transaction information, '
-        'prepare state-specific document packages, reuse lending profiles and review pricing and beta access.\n\n'
-        + next_step_text + '\n\n'
-        'Your appointment is not booked until a time has been confirmed. '
-        'If you have questions, simply reply to this email.\n\n'
-        'Best,\nThe ZapDocs Team\nhttps://zapdocs.app\n\n'
-        'If you did not request this demonstration, you can disregard this email.'
-    )
-    html = """<!doctype html><html><body style="margin:0;background:#f4f6fb;font-family:Arial,sans-serif;color:#101031;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f6fb;"><tr><td align="center" style="padding:30px 12px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e3e7f2;border-radius:16px;">
-<tr><td style="padding:28px 32px 20px;border-bottom:1px solid #e3e7f2;font-size:26px;font-weight:bold;"><span style="color:#302dfb;">&#9889;</span> ZapDocs</td></tr>
-<tr><td style="padding:32px;line-height:1.65;font-size:15px;">
-<span style="display:inline-block;background:#e8edff;color:#302dfb;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:bold;">LIVE PRODUCT DEMONSTRATION</span>
-<h1 style="font-size:28px;line-height:1.25;margin:18px 0 12px;">Let&rsquo;s show you ZapDocs in action.</h1>
-<p>Thank you for your interest in ZapDocs, an online loan document preparation platform built for private lending teams.</p>
-<p>During your personalized walkthrough, we can show you how to:</p>
-<ul style="padding-left:22px;"><li>Organize loan and transaction information in one workspace.</li><li>Prepare coordinated, state-specific loan document packages.</li><li>Reuse lender, trustee and servicing profiles.</li><li>Explore pricing, beta access and onboarding.</li></ul>
-""" + next_step_html + """
-<p>Your appointment is not booked until a time has been confirmed. If you have questions, simply reply to this email.</p>
-<p>We look forward to learning more about your lending business.</p>
-<p>Best,<br><strong>The ZapDocs Team</strong><br><a href="https://zapdocs.app" style="color:#302dfb;">zapdocs.app</a></p>
-</td></tr><tr><td style="padding:20px 32px;background:#f8f9fd;font-size:12px;color:#59627a;line-height:1.6;">ZapDocs &bull; Private lending document software<br>If you did not request this demonstration, you can disregard this email.</td></tr>
-</table></td></tr></table></body></html>"""
-    body = {'from': sender, 'to': [row['email']],
-            'subject': 'Schedule your personalized ZapDocs demonstration',
+    resource_text = ''
+    resource_html = ''
+    if resources:
+        resource_text = ('You can also find more information here:\n' + '\n'.join(
+            label + ': ' + url for label, url in resources) + '\n\n')
+        resource_html = '<p>You can also find more information here:</p><p>' + '<br>'.join(
+            '<a href="' + escape(url, quote=True) + '" style="color:#1155cc;">' + escape(label) + '</a>'
+            for label, url in resources) + '</p>'
+
+    closing = 'Please feel free to reach out if you have any questions.'
+    text = (f'Hi {first_name},\n\n' + INTRO + '\n\nA few key points about ZapDocs:\n'
+            + '\n'.join('- ' + point for point in PRODUCT_POINTS) + '\n\n'
+            + resource_text + schedule_text + '\n\n' + ONBOARDING + '\n\n' + closing
+            + '\n\nThank you,\n\n' + SIGNATURE_NAME + '\nZapDocs\n' + SIGNATURE_EMAIL
+            + '\n' + WEBSITE_URL + '\n\nThis is an automated response to a demo request. '
+            'If you did not submit one, you can disregard this email.')
+
+    logo_html = ''
+    if logo_url:
+        logo_html = ('<td style="vertical-align:middle;padding:4px 16px 4px 0;">'
+                     '<img src="' + escape(logo_url, quote=True) + '" alt="ZapDocs" '
+                     'width="145" style="display:block;width:145px;max-width:145px;height:auto;border:0;"></td>')
+    signature_style = 'padding-left:14px;border-left:3px solid #302dfb;' if logo_html else ''
+    html = ('<!doctype html><html><body style="margin:0;font-family:Arial,sans-serif;'
+            'font-size:14px;line-height:1.55;color:#222;">'
+            '<p>Hi ' + escape(first_name) + ',</p><p>' + escape(INTRO) + '</p>'
+            '<p>A few key points about ZapDocs:</p><ul>'
+            + ''.join('<li>' + escape(point) + '</li>' for point in PRODUCT_POINTS) + '</ul>'
+            + resource_html + schedule_html + '<p>' + escape(ONBOARDING) + '</p><p>'
+            + escape(closing) + '</p><p>Thank you,</p>'
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+            + logo_html + '<td style="vertical-align:middle;' + signature_style + '">'
+            '<strong style="font-size:15px;">' + escape(SIGNATURE_NAME) + '</strong><br>ZapDocs<br>'
+            '<a style="color:#1155cc;" href="mailto:' + escape(SIGNATURE_EMAIL, quote=True) + '">'
+            + escape(SIGNATURE_EMAIL) + '</a><br><a style="color:#1155cc;" href="' + WEBSITE_URL
+            + '">zapdocs.app</a></td></tr></table>'
+            '<p style="font-size:11px;color:#777;margin-top:22px;">This is an automated response to a demo request. '
+            'If you did not submit one, you can disregard this email.</p></body></html>')
+
+    body = {'from': sender, 'to': [row['email']], 'subject': CUSTOMER_EMAIL_SUBJECT,
             'reply_to': reply_to, 'text': text, 'html': html}
     status = 'failed'
     email_id = None
     try:
         req = Request('https://api.resend.com/emails', data=json.dumps(body).encode(),
                       headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
-                               'User-Agent': 'ZapDocs-Demo/1.1',
+                               'User-Agent': 'ZapDocs-Demo/1.3',
                                'Idempotency-Key': f"demo-confirmation/{row['id']}"}, method='POST')
         with urlopen(req, timeout=8) as response:
             result = json.load(response)
