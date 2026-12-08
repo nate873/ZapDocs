@@ -1,5 +1,7 @@
 """Public demo lead endpoint; register with register_demo_requests(app, _db)."""
 import json
+import base64
+from pathlib import Path
 import os
 import re
 from html import escape
@@ -71,9 +73,27 @@ PRODUCT_POINTS = (
 )
 INTRO = ('Thank you for your interest in ZapDocs. I would be happy to provide you with '
          'some additional information about our platform.')
-ONBOARDING = ('If you are ready to move forward with onboarding, please reply with your company’s '
-              'exact legal name, state of organization, and business mailing address. '
-              'We can then begin preparing your license agreement.')
+INTAKE_FILENAME = 'ZapDocs_New_Client_Intake_Form.pdf'
+INTAKE_PATH = Path(__file__).resolve().parent / INTAKE_FILENAME
+ONBOARDING_WITH_FORM = ('If you are ready to move forward with onboarding, please complete the attached '
+                        'ZapDocs New Client Intake Form. You can fill it out electronically, save the PDF, '
+                        'and return it by replying to this email. We can then begin preparing your license agreement.')
+ONBOARDING_FALLBACK = ('If you are ready to move forward with onboarding, please reply with your company’s '
+                       'exact legal name, state of organization, and business mailing address. '
+                       'We can then begin preparing your license agreement.')
+
+
+def _intake_attachment(app):
+    # Only attach the fixed, blank PDF shipped with this backend, never a user-supplied path.
+    try:
+        data = INTAKE_PATH.read_bytes()
+        if not data.startswith(b'%PDF-') or not 0 < len(data) <= 5 * 1024 * 1024:
+            raise ValueError('Invalid intake form')
+        return {'filename': INTAKE_FILENAME,
+                'content': base64.b64encode(data).decode('ascii')}
+    except (OSError, ValueError):
+        app.logger.warning('ZapDocs intake form unavailable; using reply-based onboarding instructions.')
+        return None
 
 
 def _safe_https_url(value):
@@ -138,10 +158,12 @@ def _confirm_customer(app, db, row):
             '<a href="' + escape(url, quote=True) + '" style="color:#1155cc;">' + escape(label) + '</a>'
             for label, url in resources) + '</p>'
 
+    intake_attachment = _intake_attachment(app)
+    onboarding = ONBOARDING_WITH_FORM if intake_attachment else ONBOARDING_FALLBACK
     closing = 'Please feel free to reach out if you have any questions.'
     text = (f'Hi {first_name},\n\n' + INTRO + '\n\nA few key points about ZapDocs:\n'
             + '\n'.join('- ' + point for point in PRODUCT_POINTS) + '\n\n'
-            + resource_text + schedule_text + '\n\n' + ONBOARDING + '\n\n' + closing
+            + resource_text + schedule_text + '\n\n' + onboarding + '\n\n' + closing
             + '\n\nThank you,\n\n' + '\n'.join((SIGNATURE_NAME, SIGNATURE_TITLE + ' | ' + SIGNATURE_COMPANY,
                 SIGNATURE_ADDRESS, SIGNATURE_CITY, 'Phone: ' + SIGNATURE_PHONE,
                 SIGNATURE_EMAIL, WEBSITE_URL))
@@ -159,7 +181,7 @@ def _confirm_customer(app, db, row):
             '<p>Hi ' + escape(first_name) + ',</p><p>' + escape(INTRO) + '</p>'
             '<p>A few key points about ZapDocs:</p><ul>'
             + ''.join('<li>' + escape(point) + '</li>' for point in PRODUCT_POINTS) + '</ul>'
-            + resource_html + schedule_html + '<p>' + escape(ONBOARDING) + '</p><p>'
+            + resource_html + schedule_html + '<p>' + escape(onboarding) + '</p><p>'
             + escape(closing) + '</p><p>Thank you,</p>'
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
             + logo_html + '<td style="vertical-align:middle;' + signature_style + '">'
@@ -176,12 +198,14 @@ def _confirm_customer(app, db, row):
 
     body = {'from': sender, 'to': [row['email']], 'subject': CUSTOMER_EMAIL_SUBJECT,
             'reply_to': reply_to, 'text': text, 'html': html}
+    if intake_attachment:
+        body['attachments'] = [intake_attachment]
     status = 'failed'
     email_id = None
     try:
         req = Request('https://api.resend.com/emails', data=json.dumps(body).encode(),
                       headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
-                               'User-Agent': 'ZapDocs-Demo/1.4',
+                               'User-Agent': 'ZapDocs-Demo/1.5',
                                'Idempotency-Key': f"demo-confirmation/{row['id']}"}, method='POST')
         with urlopen(req, timeout=8) as response:
             result = json.load(response)
