@@ -1105,6 +1105,43 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
           .zd-side-note{padding:9px 7px;gap:6px;border-radius:8px;margin-bottom:5px}.zd-side-note>svg{width:16px;height:16px;flex:none}.zd-side-note strong{font-size:11px}.zd-side-note small{font-size:10px}
         }
 
+        /* Brand-matched workspace navigation: the original black wordmark and blue
+           document icon sit directly on a white surface, like the public header. */
+        .zd-app { --blue:#302dfb; }
+        .zd-side { background:#fff; color:#101031; border-right:1px solid #e5e8f2; }
+        .zd-brand { color:#101031; padding:4px 5px 17px; justify-content:flex-start; border-bottom:1px solid #eef0f6; margin-bottom:12px; }
+        .zd-workspace-logo { background:transparent; border:0; border-radius:0; }
+        .zd-side-caption { color:#747d94; font-weight:750; }
+        .zd-nav button { color:#34415c; font-weight:600; }
+        .zd-nav button svg { color:#68758f; }
+        .zd-nav button:hover { background:#f3f4ff; color:#302dfb; }
+        .zd-nav button:hover svg { color:#302dfb; }
+        .zd-nav button.active { background:#302dfb; color:#fff; box-shadow:none; }
+        .zd-nav button.active svg { color:#fff; }
+        .zd-side-bottom button { color:#34415c; }
+        .zd-side-bottom button svg { color:#68758f; }
+        .zd-side-bottom button:hover { background:#f3f4ff; color:#302dfb; }
+        .zd-side-bottom button:hover svg { color:#302dfb; }
+        .zd-account { border-top-color:#e5e8f2; }
+        .zd-account-avatar { background:#e9e9ff; color:#302dfb; }
+        .zd-account-copy strong { color:#101031; }
+        .zd-account-copy small { color:#64748b; }
+        .zd-side-note { background:#f5f6ff; border-color:#e5e8f2; color:#302dfb; }
+        .zd-side-note strong { color:#101031; }
+        .zd-side-note small { color:#64748b; }
+        .zd-app .zd-button.primary, .zd-app .zd-state button.active, .zd-app .zd-portfolio-open { background:#302dfb; border-color:#302dfb; color:#fff; }
+        .zd-app .zd-button.primary:hover, .zd-app .zd-portfolio-open:hover { background:#2623d6; border-color:#2623d6; }
+        @media(min-width:781px){
+          .zd-side { padding:18px 10px; }
+          .zd-brand { min-height:62px; }
+          .zd-nav button { min-height:38px; border-radius:7px; }
+        }
+        @media(max-width:780px){
+          .zd-side { border-right:0; border-bottom:1px solid #e5e8f2; }
+          .zd-brand { padding:0 4px 10px; margin-bottom:8px; }
+          .zd-account { border-left-color:#e5e8f2; }
+        }
+
         /* Dashboard-only analytics */
         .zd-dashboard-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:-8px}
         .zd-dashboard .zd-summary-tile{position:relative;overflow:hidden;padding:19px;min-width:0;border:0;background:var(--tile-bg);color:var(--tile-ink)}
@@ -1120,7 +1157,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
         .zd-portfolio{padding:20px;min-width:0}.zd-portfolio h2{font-size:24px;letter-spacing:-.04em;margin:5px 0}.zd-portfolio .zd-toolbar .zd-hint{margin:0}.zd-portfolio-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:22px}.zd-portfolio-tabs button{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:12px 11px;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);font-size:12px;font-weight:700}.zd-portfolio-tabs button.active{border-bottom-color:var(--blue);color:var(--blue)}.zd-portfolio-tabs button span{background:#edf1f7;border-radius:10px;padding:2px 7px;font-size:11px}.zd-portfolio-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:15px 0}.zd-portfolio-tools input{flex:1;min-width:180px}.zd-portfolio-scroll{overflow:auto;max-height:65vh;border:1px solid #dce3ed;border-radius:9px}.zd-portfolio-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1750px;font-size:12px;text-align:left}.zd-portfolio-table th,.zd-portfolio-table td{padding:10px 12px;border-bottom:1px solid #e1e6ee;border-right:1px solid #e1e6ee;vertical-align:middle}.zd-portfolio-table th{position:sticky;top:0;z-index:2;background:#edf1f7;color:#34435d;white-space:nowrap;font-weight:750}.zd-portfolio-table th button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:none;color:inherit;padding:0;text-align:left;font-weight:inherit}.zd-portfolio-table th button span{color:#8391a6}.zd-portfolio-table td{background:white;max-width:240px;overflow-wrap:anywhere}.zd-portfolio-table tr:nth-child(even) td{background:#f3f5f8}.zd-portfolio-table tr:hover td{background:#eaf0ff}.zd-portfolio-table th:first-child,.zd-portfolio-table td:first-child{position:sticky;left:0;white-space:nowrap;z-index:1;box-shadow:2px 0 4px #10204009}.zd-portfolio-table th:first-child{z-index:3}.zd-portfolio-table .numeric{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.zd-portfolio-open{border:0;background:#3159eb;color:white;font-size:11px!important;font-weight:700;padding:6px 10px;border-radius:5px}.zd-portfolio-open:hover{background:#2447c9}.zd-portfolio-state{background:#e8eef8;color:#344c75;padding:4px 7px;border-radius:5px;white-space:nowrap}.zd-portfolio-delete{border:0;background:transparent;color:#a33a36;font-size:11px!important}.zd-portfolio-empty{text-align:center;padding:30px!important}.zd-portfolio-table th:last-child,.zd-portfolio-table td:last-child{border-right:0}.zd-portfolio-table tr:last-child td{border-bottom:0}
       `}</style>
       <aside className="zd-side">
-        <div className="zd-brand"><ZapDocsLogo width={150} height={42} style={{ background: "#fff", borderRadius: 7 }} /></div>
+        <div className="zd-brand"><ZapDocsLogo className="zd-workspace-logo" width={156} height={44} /></div>
         <div className="zd-side-caption">WORKSPACE</div>
         <nav className="zd-nav" aria-label="Workspace navigation">
           {[["dashboard","Dashboard","grid"],["loans","Loans","folder"],["information","Loan Information","file"]].map(([key,label,icon])=><button key={key} type="button" className={view===key?"active":""} aria-current={view===key?"page":undefined} onClick={()=>setView(key)}><WorkspaceIcon name={icon}/><span>{label}</span></button>)}

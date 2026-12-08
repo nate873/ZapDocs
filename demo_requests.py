@@ -54,6 +54,12 @@ def _notify(app, db, row):
 # ==========================================
 CUSTOMER_EMAIL_SUBJECT = 'ZapDocs | Product Information & Demonstration'
 SIGNATURE_NAME = 'Nate Waldstein'
+SIGNATURE_TITLE = 'CEO'
+SIGNATURE_COMPANY = 'ZapDocs'
+SIGNATURE_ADDRESS = '600 Sandtree Dr, #210B'
+SIGNATURE_CITY = 'Palm Beach Gardens, FL'
+SIGNATURE_PHONE = '818-805-6233'
+SIGNATURE_PHONE_TEL = '+18188056233'
 SIGNATURE_EMAIL = 'nate@zapdocs.app'
 WEBSITE_URL = 'https://zapdocs.app'
 PRODUCT_POINTS = (
@@ -136,8 +142,10 @@ def _confirm_customer(app, db, row):
     text = (f'Hi {first_name},\n\n' + INTRO + '\n\nA few key points about ZapDocs:\n'
             + '\n'.join('- ' + point for point in PRODUCT_POINTS) + '\n\n'
             + resource_text + schedule_text + '\n\n' + ONBOARDING + '\n\n' + closing
-            + '\n\nThank you,\n\n' + SIGNATURE_NAME + '\nZapDocs\n' + SIGNATURE_EMAIL
-            + '\n' + WEBSITE_URL + '\n\nThis is an automated response to a demo request. '
+            + '\n\nThank you,\n\n' + '\n'.join((SIGNATURE_NAME, SIGNATURE_TITLE + ' | ' + SIGNATURE_COMPANY,
+                SIGNATURE_ADDRESS, SIGNATURE_CITY, 'Phone: ' + SIGNATURE_PHONE,
+                SIGNATURE_EMAIL, WEBSITE_URL))
+            + '\n\nThis is an automated response to a demo request. '
             'If you did not submit one, you can disregard this email.')
 
     logo_html = ''
@@ -155,7 +163,11 @@ def _confirm_customer(app, db, row):
             + escape(closing) + '</p><p>Thank you,</p>'
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
             + logo_html + '<td style="vertical-align:middle;' + signature_style + '">'
-            '<strong style="font-size:15px;">' + escape(SIGNATURE_NAME) + '</strong><br>ZapDocs<br>'
+            '<strong style="font-size:15px;">' + escape(SIGNATURE_NAME) + '</strong><br>'
+            + escape(SIGNATURE_TITLE + ' | ' + SIGNATURE_COMPANY) + '<br>'
+            + escape(SIGNATURE_ADDRESS) + '<br>' + escape(SIGNATURE_CITY) + '<br>'
+            'Phone: <a style="color:#1155cc;" href="tel:' + escape(SIGNATURE_PHONE_TEL, quote=True) + '">'
+            + escape(SIGNATURE_PHONE) + '</a><br>'
             '<a style="color:#1155cc;" href="mailto:' + escape(SIGNATURE_EMAIL, quote=True) + '">'
             + escape(SIGNATURE_EMAIL) + '</a><br><a style="color:#1155cc;" href="' + WEBSITE_URL
             + '">zapdocs.app</a></td></tr></table>'
@@ -169,7 +181,7 @@ def _confirm_customer(app, db, row):
     try:
         req = Request('https://api.resend.com/emails', data=json.dumps(body).encode(),
                       headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
-                               'User-Agent': 'ZapDocs-Demo/1.3',
+                               'User-Agent': 'ZapDocs-Demo/1.4',
                                'Idempotency-Key': f"demo-confirmation/{row['id']}"}, method='POST')
         with urlopen(req, timeout=8) as response:
             result = json.load(response)
