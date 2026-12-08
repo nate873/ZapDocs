@@ -74,6 +74,10 @@ _auth_client = create_client(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
 
 _db = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 
+# Public demo lead capture endpoint (separate from authenticated loan routes).
+from demo_requests import register_demo_requests
+register_demo_requests(app, _db)
+
 def require_auth(handler):
 
     """Validate an access token before any private loan operation."""
