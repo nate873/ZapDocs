@@ -1,4 +1,4 @@
-import Header from "./Header";
+import Header, { ZapDocsLogo } from "./Header.jsx";
 import Demo from "./Demo";
 import Pricing from "./Pricing";
 import FreeTrial from "./FreeTrial";
@@ -1120,7 +1120,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
         .zd-portfolio{padding:20px;min-width:0}.zd-portfolio h2{font-size:24px;letter-spacing:-.04em;margin:5px 0}.zd-portfolio .zd-toolbar .zd-hint{margin:0}.zd-portfolio-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:22px}.zd-portfolio-tabs button{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:12px 11px;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);font-size:12px;font-weight:700}.zd-portfolio-tabs button.active{border-bottom-color:var(--blue);color:var(--blue)}.zd-portfolio-tabs button span{background:#edf1f7;border-radius:10px;padding:2px 7px;font-size:11px}.zd-portfolio-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:15px 0}.zd-portfolio-tools input{flex:1;min-width:180px}.zd-portfolio-scroll{overflow:auto;max-height:65vh;border:1px solid #dce3ed;border-radius:9px}.zd-portfolio-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1750px;font-size:12px;text-align:left}.zd-portfolio-table th,.zd-portfolio-table td{padding:10px 12px;border-bottom:1px solid #e1e6ee;border-right:1px solid #e1e6ee;vertical-align:middle}.zd-portfolio-table th{position:sticky;top:0;z-index:2;background:#edf1f7;color:#34435d;white-space:nowrap;font-weight:750}.zd-portfolio-table th button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:none;color:inherit;padding:0;text-align:left;font-weight:inherit}.zd-portfolio-table th button span{color:#8391a6}.zd-portfolio-table td{background:white;max-width:240px;overflow-wrap:anywhere}.zd-portfolio-table tr:nth-child(even) td{background:#f3f5f8}.zd-portfolio-table tr:hover td{background:#eaf0ff}.zd-portfolio-table th:first-child,.zd-portfolio-table td:first-child{position:sticky;left:0;white-space:nowrap;z-index:1;box-shadow:2px 0 4px #10204009}.zd-portfolio-table th:first-child{z-index:3}.zd-portfolio-table .numeric{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.zd-portfolio-open{border:0;background:#3159eb;color:white;font-size:11px!important;font-weight:700;padding:6px 10px;border-radius:5px}.zd-portfolio-open:hover{background:#2447c9}.zd-portfolio-state{background:#e8eef8;color:#344c75;padding:4px 7px;border-radius:5px;white-space:nowrap}.zd-portfolio-delete{border:0;background:transparent;color:#a33a36;font-size:11px!important}.zd-portfolio-empty{text-align:center;padding:30px!important}.zd-portfolio-table th:last-child,.zd-portfolio-table td:last-child{border-right:0}.zd-portfolio-table tr:last-child td{border-bottom:0}
       `}</style>
       <aside className="zd-side">
-        <div className="zd-brand"><span className="zd-brand-mark"><WorkspaceIcon name="brand" /></span>ZapDocs</div>
+        <div className="zd-brand"><ZapDocsLogo width={150} height={42} style={{ background: "#fff", borderRadius: 7 }} /></div>
         <div className="zd-side-caption">WORKSPACE</div>
         <nav className="zd-nav" aria-label="Workspace navigation">
           {[["dashboard","Dashboard","grid"],["loans","Loans","folder"],["information","Loan Information","file"]].map(([key,label,icon])=><button key={key} type="button" className={view===key?"active":""} aria-current={view===key?"page":undefined} onClick={()=>setView(key)}><WorkspaceIcon name={icon}/><span>{label}</span></button>)}
@@ -1468,11 +1468,12 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
       <style>{`
         :root {
           --zl-navy: #080d36;
-          --zl-blue: #2f63ff;
-          --zl-blue-2: #2455e8;
-          --zl-green: #43e19a;
-          --zl-green-soft: #d8f7e8;
-          --zl-mint: #d7f7e8;
+          --zl-blue: #302dfb;
+          --zl-blue-2: #2623d6;
+          --zl-accent: #302dfb;
+          --zl-green: var(--zl-accent); /* legacy Header compatibility */
+          --zl-green-soft: #e8edff;
+          --zl-mint: #e0e7ff;
           --zl-ink: #090f38;
           --zl-muted: #59627a;
           --zl-line: #e7e9ef;
@@ -1642,7 +1643,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           border-radius: 999px;
           border: 0;
           background: var(--zl-green);
-          color: var(--zl-navy);
+          color: #fff;
           font-size: 16px;
           font-weight: 850;
           padding: 0 30px;
@@ -1652,8 +1653,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         }
         .zl-nav-cta:hover {
           transform: translateY(-2px);
-          background: #4be9a1;
-          box-shadow: 0 16px 30px rgba(67,225,154,.22);
+          background: #2623d6;
+          box-shadow: 0 16px 30px rgba(48,45,251,.22);
         }
 
         .zl-menu-btn {
@@ -1743,15 +1744,15 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zl-btn-primary {
           border: 2px solid var(--zl-green);
           background: var(--zl-green);
-          color: var(--zl-navy);
+          color: #fff;
         }
-        .zl-btn-primary:hover { box-shadow: 0 14px 30px rgba(67,225,154,.2); }
+        .zl-btn-primary:hover { background: var(--zl-blue-2); border-color: var(--zl-blue-2); box-shadow: 0 14px 30px rgba(48,45,251,.2); }
         .zl-btn-outline {
           border: 2px solid var(--zl-green);
           background: #fff;
-          color: var(--zl-navy);
+          color: var(--zl-blue);
         }
-        .zl-btn-outline:hover { background: #f6fffb; }
+        .zl-btn-outline:hover { background: #f5f7ff; }
 
         .zl-hero-checks {
           display: flex;
@@ -1764,7 +1765,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         }
         .zl-hero-checks span::before {
           content: "✓";
-          color: #1ba969;
+          color: #302dfb;
           font-weight: 900;
           margin-right: 7px;
         }
@@ -1773,7 +1774,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           position: relative;
           min-height: 610px;
           overflow: hidden;
-          background: linear-gradient(180deg, #ddf9ea 0%, #d4f5e4 100%);
+          background: linear-gradient(180deg, #e6edff 0%, #d8e3ff 100%);
           clip-path: polygon(11% 0, 100% 0, 100% 100%, 16% 100%, 0 52%);
         }
 
@@ -1798,7 +1799,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           overflow: hidden;
           background: #fff;
           border: 1px solid rgba(8,13,54,.08);
-          box-shadow: 0 30px 70px rgba(24,50,48,.2);
+          box-shadow: 0 30px 70px rgba(24,36,85,.2);
           transform: translateZ(0);
           animation: zlFloat 6s ease-in-out infinite;
         }
@@ -1936,7 +1937,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           z-index: 3;
           background: white;
           border: 1px solid rgba(8,13,54,.07);
-          box-shadow: 0 20px 50px rgba(26,61,47,.17);
+          box-shadow: 0 20px 50px rgba(26,38,85,.17);
           border-radius: 13px;
         }
         .zl-float-output {
@@ -1975,12 +1976,12 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           border-radius: 999px;
           background: rgba(255,255,255,.92);
           border: 1px solid rgba(8,13,54,.07);
-          box-shadow: 0 12px 30px rgba(25,61,47,.12);
-          color: #1b7651;
+          box-shadow: 0 12px 30px rgba(25,38,85,.12);
+          color: #3026c8;
           font-size: 11px;
           font-weight: 820;
         }
-        .zl-float-badge::before { content: "●"; color: #22bd78; margin-right: 7px; }
+        .zl-float-badge::before { content: "●"; color: #302dfb; margin-right: 7px; }
 
         .zl-trust {
           padding: 48px 0 78px;
@@ -2096,8 +2097,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zl-connect-ready {
           padding: 5px 8px;
           border-radius: 999px;
-          background: #ddf6e9;
-          color: #18754c;
+          background: #e8edff;
+          color: #3026c8;
           font-size: 9px;
           font-weight: 850;
         }
@@ -2166,7 +2167,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           border-radius: 999px;
           padding: 0 28px;
           background: var(--zl-green);
-          color: var(--zl-navy);
+          color: #fff;
           font-size: 15px;
           font-weight: 820;
           cursor: pointer;
@@ -2175,8 +2176,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
 
         .zl-connect-btn:hover {
           transform: translateY(-2px);
-          background: #4be9a1;
-          box-shadow: 0 14px 30px rgba(67,225,154,.2);
+          background: #2623d6;
+          box-shadow: 0 14px 30px rgba(48,45,251,.2);
         }
 
         .zl-section {
@@ -2226,10 +2227,10 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         @keyframes zlProcessReveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
         .zl-process-step { position: relative; padding-top: 26px; min-width: 0; }
         .zl-process-step::before { content: ""; position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--zl-blue); box-shadow: 0 0 0 4px #e1e9ff; z-index: 1; }
-        .zl-process-step:last-child::before { background: #36ce80; box-shadow: 0 0 0 4px #d8f3e5; }
+        .zl-process-step:last-child::before { background: #302dfb; box-shadow: 0 0 0 4px #dfe6ff; }
         .zl-process-icon { width: 46px; height: 46px; border: 1px solid #c5d4ff; background: #edf2ff; color: var(--zl-blue); border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px; transition: transform .2s ease, box-shadow .2s ease; }
         .zl-process-icon svg { width: 24px; height: 24px; }
-        .zl-process-step:last-child .zl-process-icon { background: #e1f7eb; border-color: #b8e8ce; color: #168452; }
+        .zl-process-step:last-child .zl-process-icon { background: #e8edff; border-color: #c4ceff; color: #3026c8; }
         .zl-process-step:hover .zl-process-icon { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(63,109,246,.12); }
         .zl-process-number { color: var(--zl-blue); font-size: 12px; font-weight: 800; letter-spacing: .08em; }
         .zl-process-step h4 { margin: 9px 0 9px; font-size: 19px; line-height: 1.25; letter-spacing: -.025em; color: var(--zl-ink); }
@@ -2288,8 +2289,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zl-mini-tag {
           padding: 4px 6px;
           border-radius: 999px;
-          background: #ddf6e9;
-          color: #18754c;
+          background: #e8edff;
+          color: #3026c8;
           font-weight: 850;
         }
 
@@ -2314,7 +2315,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           display: grid;
           place-items: center;
           background: var(--zl-green);
-          color: var(--zl-navy);
+          color: #fff;
           font-size: 12px;
           font-weight: 900;
         }
@@ -2347,7 +2348,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           min-height: 480px;
           padding: 32px 12px;
           border-radius: 30px;
-          background: #d5f5e8;
+          background: #dce6ff;
           isolation: isolate;
           overflow: hidden;
         }
@@ -2391,7 +2392,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           background: #fff;
           border: 1px solid rgba(8,13,54,.10);
           border-radius: 5px;
-          box-shadow: 0 24px 55px rgba(39,71,59,.20);
+          box-shadow: 0 24px 55px rgba(39,54,95,.20);
           transform: rotate(-2deg);
         }
 
@@ -2411,8 +2412,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           border-radius: 7px;
           display: grid;
           place-items: center;
-          background: rgba(67,225,154,.13);
-          color: var(--zl-green);
+          background: rgba(118,139,255,.18);
+          color: #aebaff;
           font-size: 12px;
           font-weight: 900;
         }
@@ -2450,8 +2451,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zl-ready {
           padding: 5px 8px;
           border-radius: 999px;
-          background: #ddf6e9;
-          color: #18754c;
+          background: #e8edff;
+          color: #3026c8;
           font-size: 9px;
           font-weight: 850;
         }
@@ -2557,18 +2558,18 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           border-radius: 999px;
           padding: 0 32px;
           background: var(--zl-green);
-          color: #071034;
+          color: #fff;
           font-size: 16px;
           font-weight: 850;
           cursor: pointer;
-          box-shadow: 0 14px 34px rgba(67,225,154,.22);
+          box-shadow: 0 14px 34px rgba(48,45,251,.22);
           transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
         }
 
         .zl-trial-btn:hover {
           transform: translateY(-2px);
-          background: #4be9a1;
-          box-shadow: 0 18px 38px rgba(67,225,154,.3);
+          background: #2623d6;
+          box-shadow: 0 18px 38px rgba(48,45,251,.3);
         }
 
         .zl-trial-note {
@@ -2608,7 +2609,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           padding: 0 28px;
           border: 2px solid var(--zl-green);
           background: #fff;
-          color: var(--zl-navy);
+          color: var(--zl-blue);
           font-size: 15px;
           font-weight: 800;
           cursor: pointer;
@@ -2616,7 +2617,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         }
 
         .zl-footer-trial:hover {
-          background: #f3fff9;
+          background: #f5f7ff;
           transform: translateY(-1px);
         }
 
@@ -2863,7 +2864,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zl-nav { position: relative; }
         .zd-mega { gap: clamp(12px, 2vw, 30px); }
         .zd-mega-trigger { position:relative; display:flex; align-items:center; gap:6px; }
-        .zd-mega-trigger::after { content:""; position:absolute; bottom:2px; left:0; right:0; height:3px; border-radius:4px; background:#39db90; transform:scaleX(0); transform-origin:left; transition:transform .22s ease; }
+        .zd-mega-trigger::after { content:""; position:absolute; bottom:2px; left:0; right:0; height:3px; border-radius:4px; background:#302dfb; transform:scaleX(0); transform-origin:left; transition:transform .22s ease; }
         .zd-mega-trigger[aria-expanded="true"]::after,.zd-mega-trigger:hover::after { transform:scaleX(1); }
         .zd-mega-trigger svg { transition:transform .22s ease; }
         .zd-mega-trigger[aria-expanded="true"] svg { transform:rotate(180deg); }
@@ -2878,7 +2879,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zd-mega-icon { width:37px;height:37px;flex:0 0 37px;display:grid;place-items:center;border-radius:10px;background:#edf2ff;color:#315aff;font-size:21px; }
         .zd-mega-link:nth-of-type(2) .zd-mega-icon {background:#f2eaff;color:#9851d5;}
         .zd-mega-link:nth-of-type(3) .zd-mega-icon {background:#fff0eb;color:#df7257;}
-        .zd-mega-link:nth-of-type(4) .zd-mega-icon {background:#e3faf0;color:#19865d;}
+        .zd-mega-link:nth-of-type(4) .zd-mega-icon {background:#e8edff;color:#3026c8;}
         .zd-mega-link strong,.zd-mega-link small {display:block;}
         .zd-mega-link strong {font-size:15px; font-weight:650;}
         .zd-mega-link small {font-size:12px;color:#69758b;margin-top:4px;line-height:1.4;}
@@ -2909,7 +2910,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           min-width: 0;
           border-radius: 15px;
           animation: none;
-          box-shadow: 0 18px 45px rgba(24,50,48,.23);
+          box-shadow: 0 18px 45px rgba(24,36,85,.23);
         }
         .zl-hero-screen-pair .zl-product-window:nth-child(2) {
           align-self: flex-end;
@@ -2933,7 +2934,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         }
 `}</style>
 
-      <Header onLaunch={onLaunch} />
+      <Header onLaunch={onLaunch} onHome={() => onLegal("/")} onPricing={() => onLegal("/pricing")} onDemo={() => onLegal("/demo")} />
 
       <main>
         <section className="zl-hero">
@@ -3120,6 +3121,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
       <footer className="zl-footer">
         <div className="zl-footer-main">
           <div className="zl-footer-cta">
+            <a href="/" aria-label="ZapDocs home"><ZapDocsLogo width={165} height={46} /></a>
             <button className="zl-footer-trial" onClick={() => window.location.assign("/free-trial")}>Start Free Trial</button>
             <div className="zl-footer-cta-note">
               Build your first loan record and see the document workflow in action.
@@ -3261,7 +3263,7 @@ function ZapDocsAuth() {
   return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f6f8fc", padding: 24, fontFamily: "Inter, system-ui, sans-serif" }}>
       <form onSubmit={submit} style={{ width: "100%", maxWidth: 410, background: "white", borderRadius: 18, padding: 32, boxShadow: "0 20px 65px rgba(8,13,54,.10)" }}>
-        <h1 style={{ color: "#080d36", margin: "0 0 8px", fontSize: 30 }}>ZapDocs</h1>
+        <h1 style={{ margin: "0 0 12px" }}><ZapDocsLogo width={190} height={56} /></h1>
         <p style={{ color: "#59627a", margin: "0 0 28px" }}>{mode === "signup" ? "Create your account" : mode === "reset" ? "Reset your password" : "Sign in to your private loan workspace"}</p>
         <label htmlFor="zd-email" style={{ display: "block", marginBottom: 7 }}>Email</label>
         <input id="zd-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} style={{ width: "100%", padding: 12, boxSizing: "border-box", marginBottom: 17, border: "1px solid #cdd4e1", borderRadius: 9 }} />
@@ -3271,10 +3273,10 @@ function ZapDocsAuth() {
         </>}
         {errorMessage && <p role="alert" style={{ color: "#b42318" }}>{errorMessage}</p>}
         {message && <p role="status" style={{ color: "#176b50" }}>{message}</p>}
-        <button type="submit" disabled={pending} style={{ width: "100%", padding: 14, background: "#43e19a", border: 0, borderRadius: 9, color: "#080d36", fontWeight: 800, cursor: "pointer" }}>{pending ? "Please wait…" : mode === "signup" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}</button>
+        <button type="submit" disabled={pending} style={{ width: "100%", padding: 14, background: "#302dfb", border: 0, borderRadius: 9, color: "#fff", fontWeight: 800, cursor: "pointer" }}>{pending ? "Please wait…" : mode === "signup" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}</button>
         <div style={{ display: "flex", gap: 14, marginTop: 20, flexWrap: "wrap" }}>
-          <button type="button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setErrorMessage(""); setMessage(""); }} style={{ border: 0, background: "none", color: "#2455e8", cursor: "pointer" }}>{mode === "signup" ? "Already have an account? Sign in" : "Create an account"}</button>
-          {mode !== "login" ? <button type="button" onClick={() => {setMode("login"); setMessage(""); setErrorMessage("");}} style={{ border: 0, background: "none", color: "#2455e8", cursor: "pointer" }}>Back to sign in</button> : <button type="button" onClick={() => {setMode("reset"); setMessage(""); setErrorMessage("");}} style={{ border: 0, background: "none", color: "#2455e8", cursor: "pointer" }}>Forgot password?</button>}
+          <button type="button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setErrorMessage(""); setMessage(""); }} style={{ border: 0, background: "none", color: "#2623d6", cursor: "pointer" }}>{mode === "signup" ? "Already have an account? Sign in" : "Create an account"}</button>
+          {mode !== "login" ? <button type="button" onClick={() => {setMode("login"); setMessage(""); setErrorMessage("");}} style={{ border: 0, background: "none", color: "#2623d6", cursor: "pointer" }}>Back to sign in</button> : <button type="button" onClick={() => {setMode("reset"); setMessage(""); setErrorMessage("");}} style={{ border: 0, background: "none", color: "#2623d6", cursor: "pointer" }}>Forgot password?</button>}
         </div>
       </form>
     </div>
@@ -3284,7 +3286,7 @@ function ZapDocsAuth() {
 export default function App() {
   // Public landing page is always the first screen on a fresh visit.
   const [screen, setScreen] = useState(() =>
-    (window.location.pathname.replace(/\/$/, "") === "/free-trial" ? "/free-trial" : null) || siteRoute() || (["/demo", "/pricing"].includes(window.location.pathname.replace(/\/$/, "")) ? window.location.pathname.replace(/\/$/, "") : null) || legalRoute() || (window.location.pathname.replace(/\/$/, "") === "/app" ? "app" : "landing")
+    (["/free-trial", "/demo", "/pricing"].includes(window.location.pathname.replace(/\/$/, "")) ? window.location.pathname.replace(/\/$/, "") : null) || (window.location.pathname.replace(/\/$/, "") === "/app" ? "app" : null) || siteRoute() || legalRoute() || "landing"
   );
   const [session, setSession] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -3313,7 +3315,7 @@ export default function App() {
 
   useEffect(() => {
     const syncLocation = () => setScreen(
-      (window.location.pathname.replace(/\/$/, "") === "/free-trial" ? "/free-trial" : null) || siteRoute() || (["/demo", "/pricing"].includes(window.location.pathname.replace(/\/$/, "")) ? window.location.pathname.replace(/\/$/, "") : null) || legalRoute() || (window.location.pathname.replace(/\/$/, "") === "/app" ? "app" : "landing")
+      (["/free-trial", "/demo", "/pricing"].includes(window.location.pathname.replace(/\/$/, "")) ? window.location.pathname.replace(/\/$/, "") : null) || (window.location.pathname.replace(/\/$/, "") === "/app" ? "app" : null) || siteRoute() || legalRoute() || "landing"
     );
     window.addEventListener("hashchange", syncLocation);
     window.addEventListener("popstate", syncLocation);
@@ -3338,10 +3340,10 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   if (screen === "/free-trial") return <FreeTrial supabase={supabase} />;
-  if (siteRoute() === screen) return <SitePages path={screen} />;
-  if (screen === "/demo") return <><Header onLaunch={openApp}/><Demo onHome={goHome} onLaunch={openApp} onPricing={()=>navigateLegal("/pricing")}/></>;
-  if (screen === "/pricing") return <><Header onLaunch={openApp}/><Pricing onHome={goHome} onLaunch={openApp}/></>;
+  if (screen === "/demo") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Demo onHome={goHome} onLaunch={openApp} onPricing={()=>navigateLegal("/pricing")}/></>;
+  if (screen === "/pricing") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Pricing onHome={goHome} onLaunch={openApp}/></>;
   if (["/terms", "/privacy", "/accessibility"].includes(screen)) return <ZapDocsLegal path={screen} onNavigate={navigateLegal} />;
+  if (screen !== "app" && screen !== "landing" && siteRoute() === screen) return <SitePages path={screen} />;
   if (screen !== "app") return <ZapDocsLanding onLaunch={openApp} onLegal={navigateLegal} />;
 
   if (setupError) return <div role="alert" style={{ padding: 32, fontFamily: "system-ui", color: "#b42318" }}><h2>ZapDocs configuration error</h2><p>{setupError}</p><button onClick={goHome}>Back home</button></div>;

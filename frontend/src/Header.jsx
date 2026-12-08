@@ -1,5 +1,16 @@
-
 import { useState, useEffect, useRef } from "react";
+import zapdocsLogo from "./assets/zapdocslogo.png";
+
+// Use the same document-and-lightning logo on every ZapDocs screen.
+// The original PNG has white margins, so the image is cropped inside a fixed logo frame.
+export function ZapDocsLogo({ className, width, height, style, alt = "ZapDocs" } = {}) {
+  return (
+    <span className={className} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0, maxWidth: "100%", width, height, ...style }}>
+      <img src={zapdocsLogo} alt={alt} draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", transform: "scale(3)", transformOrigin: "center" }} />
+    </span>
+  );
+}
+
 
 const menuDetails = {
   "Product overview": ["layers", "Explore the ZapDocs platform", "#315cff"],
@@ -308,9 +319,9 @@ export default function Header({
 
         .zap-nav-wrap {
           --zap-ink: #0e1035;
-          --zap-blue: #315cff;
-          --zap-green: #3cdb87;
-          --zap-green-hover: #2bcb75;
+          --zap-blue: #302dfb;
+          --zap-primary: #302dfb;
+          --zap-primary-hover: #2623d6;
           --zap-line: #e7e9ef;
           --zap-muted: #64748b;
 
@@ -372,19 +383,19 @@ export default function Header({
           cursor: pointer;
         }
 
-        .zap-nav-wrap .zap-brand-mark {
-          width: 45px;
-          height: 45px;
-          display: grid;
-          place-items: center;
+        .zap-nav-wrap .zap-brand {
+          overflow: hidden;
+        }
+
+        .zap-nav-wrap .zap-brand-logo {
+          display: block;
+          width: 180px;
+          height: 52px;
+          object-fit: contain;
+          object-position: center;
           flex-shrink: 0;
         }
 
-        .zap-nav-wrap .zap-brand-mark svg {
-          width: 45px;
-          height: 45px;
-          display: block;
-        }
 
         /* ==============================
            TOP LOGIN
@@ -503,13 +514,13 @@ export default function Header({
 
         .zap-nav-wrap .zap-btn-primary {
           min-width: 182px;
-          background: var(--zap-green);
-          color: var(--zap-ink);
+          background: var(--zap-primary);
+          color: #fff;
           box-shadow: none;
         }
 
         .zap-nav-wrap .zap-btn-primary:hover {
-          background: var(--zap-green-hover);
+          background: var(--zap-primary-hover);
           transform: translateY(-1px);
         }
 
@@ -690,10 +701,9 @@ export default function Header({
             font-size: 24px;
           }
 
-          .zap-nav-wrap .zap-brand-mark,
-          .zap-nav-wrap .zap-brand-mark svg {
-            width: 39px;
-            height: 39px;
+          .zap-nav-wrap .zap-brand-logo {
+            width: 165px;
+            height: 44px;
           }
 
           .zap-nav-wrap .zap-nav-links,
@@ -793,10 +803,9 @@ export default function Header({
             gap: 8px;
           }
 
-          .zap-nav-wrap .zap-brand-mark,
-          .zap-nav-wrap .zap-brand-mark svg {
-            width: 36px;
-            height: 36px;
+          .zap-nav-wrap .zap-brand-logo {
+            width: 150px;
+            height: 40px;
           }
 
           .zap-nav-wrap .zap-nav-actions
@@ -821,24 +830,24 @@ export default function Header({
           font-size: 13px; font-weight: 500; line-height: 1.5;
         }
         .zap-nav-wrap .zap-beta-label {
-          background: #3cdb87; color: #101031; padding: 2px 9px;
+          background: #aebaff; color: #101031; padding: 2px 9px;
           border-radius: 5px; font-size: 10px; font-weight: 800;
           letter-spacing: .08em;
         }
         .zap-nav-wrap .zap-beta-banner button {
           background: transparent; border: 0; padding: 0;
-          color: #3cdb87; font-size: inherit; font-weight: 650;
+          color: #aebaff; font-size: inherit; font-weight: 650;
           cursor: pointer; line-height: inherit;
         }
         .zap-nav-wrap .zap-beta-banner button:hover { text-decoration: underline; }
-        .zap-nav-wrap .zap-beta-banner button:focus-visible { outline-color: #3cdb87; }
+        .zap-nav-wrap .zap-beta-banner button:focus-visible { outline-color: #aebaff; }
         @media (max-width: 600px) {
           .zap-nav-wrap .zap-beta-banner { font-size: 11px; gap: 6px; padding: 8px 12px; }
         }
 
       `}</style>
 
-      <div className="zap-beta-banner">
+      <div className="zap-beta-banner" role="region" aria-label="Beta testing announcement">
         <span className="zap-beta-label">BETA</span>
         <span>ZapDocs beta testing is now open!</span>
         <button type="button" onClick={openDemo}>
@@ -856,25 +865,7 @@ export default function Header({
           onClick={goHome}
           aria-label="ZapDocs home"
         >
-          <span className="zap-brand-mark">
-            <svg
-              width="45"
-              height="45"
-              viewBox="0 0 48 48"
-              aria-hidden="true"
-            >
-              <path
-                fill="#315cff"
-                d="M24 1 47 14v20L24 47 1 34V14Z"
-              />
-              <path
-                fill="#fff"
-                d="M10 14h14l12 6-12 6 10 5v7h-9v-7L10 22Z"
-              />
-            </svg>
-          </span>
-
-          <span>ZapDocs</span>
+          <ZapDocsLogo className="zap-brand-logo" />
         </button>
 
         {/* Upper-right login */}
