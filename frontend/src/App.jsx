@@ -1,3 +1,4 @@
+import Settings from "./settings/Settings.jsx";
 import Header, { ZapDocsLogo } from "./Header.jsx";
 import Demo from "./Demo";
 import Pricing from "./Pricing";
@@ -398,7 +399,7 @@ const PROFILE_CATEGORIES = [
 ];
 
 function WorkspaceIcon({name}) {
-  const paths={brand:<><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m7 8 10 4-5 3v4M7 8v4l5 3"/></>,grid:<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,folder:<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>,file:<><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></>,plus:<path d="M12 5v14M5 12h14"/>,arrow:<path d="M5 12h14m-6-6 6 6-6 6"/>,check:<path d="m5 12 4 4L19 6"/>,shield:<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM9 12l2 2 4-4"/>,home:<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>,logout:<path d="M10 4H4v16h6m4-4 4-4-4-4m-6 4h12"/>,users:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5"/></>};
+  const paths={settings:<><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></>,brand:<><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m7 8 10 4-5 3v4M7 8v4l5 3"/></>,grid:<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,folder:<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>,file:<><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></>,plus:<path d="M12 5v14M5 12h14"/>,arrow:<path d="M5 12h14m-6-6 6 6-6 6"/>,check:<path d="m5 12 4 4L19 6"/>,shield:<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM9 12l2 2 4-4"/>,home:<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>,logout:<path d="M10 4H4v16h6m4-4 4-4-4-4m-6 4h12"/>,users:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5"/></>};
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
@@ -407,7 +408,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   const accountName = String(user?.user_metadata?.full_name || user?.user_metadata?.name || accountEmail.split("@")[0] || "Your account").trim() || "Your account";
   const accountInitials = accountName.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("") || "U";
   const [loans, setLoans] = useState([]); // Always keep this as an array.
-  const [view, setView] = useState("dashboard");
+  const [view, setView] = useState(() => new URLSearchParams(window.location.search).get("settings") === "billing" ? "settings" : "dashboard");
   const [loanSearch, setLoanSearch] = useState("");
   const [portfolioTab, setPortfolioTab] = useState("all");
   const [portfolioSort, setPortfolioSort] = useState({ key: "", direction: 1 });
@@ -416,7 +417,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   const [portfolioMissing, setPortfolioMissing] = useState(0);
   const [portfolioRetry, setPortfolioRetry] = useState(0);
   useEffect(() => {
-    if (view !== "loans" && view !== "dashboard") return;
+    if (view !== "loans" && view !== "dashboard" && view !== "settings") return;
     let cancelled = false;
     setPortfolioDetails({});
     setPortfolioMissing(0);
@@ -509,10 +510,10 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   const categoryProfiles = profiles.filter((p) => p.category === profileType);
 
   const loadProfiles = useCallback(async () => {
-    const { data, error } = await supabase.from("saved_profiles").select("id,category,name,fields").order("name");
+    const { data, error } = await supabase.from("saved_profiles").select("id,category,name,fields").eq("user_id",user.id).order("name");
     if (error) throw error;
     setProfiles(data || []);
-  }, []);
+  }, [user.id]);
   useEffect(() => { loadProfiles().catch((err) => setProfileMessage(`Saved profiles unavailable: ${err.message}. Apply the included SQL migration.`)); }, [loadProfiles]);
 
   async function saveProfile() {
@@ -539,7 +540,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
     if (!selectedProfile || !window.confirm("Delete this reusable profile? Existing loans will not change.")) return;
     setProfilesBusy(true);
     try {
-      const { error } = await supabase.from("saved_profiles").delete().eq("id", selectedProfile);
+      const { error } = await supabase.from("saved_profiles").delete().eq("id", selectedProfile).eq("user_id",user.id);
       if (error) throw error;
       setSelectedProfile(""); await loadProfiles(); setProfileMessage("Profile deleted.");
     } catch (err) { setProfileMessage(err.message); }
@@ -631,7 +632,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
     (async () => {
       try {
         const data = await refreshList();
-        if (data.length > 0) { await openLoan(data[0].id); setView("dashboard"); }
+        if (data.length > 0) { await openLoan(data[0].id); setView(new URLSearchParams(window.location.search).get("settings") === "billing" ? "settings" : "dashboard"); }
       } catch (err) {
         setWorkspaceError(err.message || "Unable to load loans.");
       } finally {
@@ -1162,7 +1163,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
         <nav className="zd-nav" aria-label="Workspace navigation">
           {[["dashboard","Dashboard","grid"],["loans","Loans","folder"],["information","Loan Information","file"]].map(([key,label,icon])=><button key={key} type="button" className={view===key?"active":""} aria-current={view===key?"page":undefined} onClick={()=>setView(key)}><WorkspaceIcon name={icon}/><span>{label}</span></button>)}
         </nav>
-        <div className="zd-side-bottom"><button type="button" onClick={onHome}><WorkspaceIcon name="home"/> Website</button><button type="button" onClick={onSignOut}><WorkspaceIcon name="logout"/> Sign out</button>
+        <div className="zd-side-bottom"><button type="button" className={view==="settings"?"active":""} aria-current={view==="settings"?"page":undefined} onClick={()=>setView("settings")} style={view==="settings"?{color:"#302dfb",background:"#ededff"}:undefined}><WorkspaceIcon name="settings"/> Settings</button><button type="button" onClick={onHome}><WorkspaceIcon name="home"/> Website</button><button type="button" onClick={onSignOut}><WorkspaceIcon name="logout"/> Sign out</button>
           <div className="zd-account" aria-label="Signed-in account" title={accountEmail ? `${accountName} · ${accountEmail}` : accountName}>
             <span className="zd-account-avatar" aria-hidden="true">{accountInitials}</span>
             <div className="zd-account-copy"><strong>{accountName}</strong><small>{accountEmail || "Signed in"}</small></div>
@@ -1171,11 +1172,12 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
       </aside>
       <main className="zd-main">
         <header className="zd-top">
-          <div><h1>{view==="dashboard"?"Dashboard":view==="loans"?"Loans":"Loan Information"}</h1><small>{activeId ? `Current loan: ${labelInput||"New Loan"}` : "Manage and generate your loan documents"}</small></div>
+          <div><h1>{view==="dashboard"?"Dashboard":view==="loans"?"Loans":view==="settings"?"Settings":"Loan Information"}</h1><small>{view==="settings" ? "Manage your account and preferences" : activeId ? `Current loan: ${labelInput||"New Loan"}` : "Manage and generate your loan documents"}</small></div>
           <div className="zd-top-actions"><button className="zd-button" onClick={onHome}>Home</button><button className="zd-button" onClick={onSignOut}>Sign out</button><button className="zd-button primary" onClick={handleAddLoan}>＋ New Loan</button></div>
         </header>
         <div className="zd-content">
           {workspaceError && <div role="alert" className="zd-alert">{workspaceError}</div>}
+          {view==="settings" && <Settings supabase={supabase} user={user} apiJson={apiJson} profiles={profiles} loadProfiles={loadProfiles} profileCategories={PROFILE_CATEGORIES} upcomingLoans={upcomingLoans} />}
           {view==="dashboard" && <div className="zd-dashboard">
             <section className="zd-welcome"><div><div className="zd-eyebrow">YOUR LENDING WORKSPACE</div><h2>Manage loans with confidence.</h2><p>Create loan records, organize transaction details and prepare your closing documents in one place.</p><div className="zd-welcome-actions"><button className="zd-button zd-white" onClick={handleAddLoan}><WorkspaceIcon name="plus"/> New loan</button><button className="zd-button zd-ghost" onClick={()=>setView("loans")}>Browse loans <WorkspaceIcon name="arrow"/></button></div></div><div className="zd-hero-art" aria-hidden="true"><div className="zd-art-sheet back"/><div className="zd-art-sheet front"><WorkspaceIcon name="file"/><i/><i/><i/><span><WorkspaceIcon name="check"/></span></div></div></section>
             <div className="zd-overview-head"><div><div className="zd-eyebrow">AT A GLANCE</div><h2>Loan overview</h2></div><button className="zd-button" onClick={()=>setView("loans")}>View all loans <WorkspaceIcon name="arrow"/></button></div>
@@ -1188,9 +1190,9 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
               {dashboardChart("Maturity breakdown","LOAN TIMELINE",maturityMix,"Based on recorded maturity dates")}
               {dashboardChart("Lien positions","LOAN STRUCTURE",positionMix,"First, second and other positions")}
             </div>
-            <section className="zd-card zd-maturity-card"><div className="zd-toolbar"><div><div className="zd-eyebrow">NEXT 90 DAYS</div><h2>Upcoming maturities</h2><p className="zd-hint">Recorded dates only — not a servicing or payment status.</p></div><button className="zd-button" onClick={()=>{setPortfolioTab("upcoming");setLoanSearch("");setView("loans");}}>View loans <WorkspaceIcon name="arrow"/></button></div>
+            {user.user_metadata?.maturity_alerts !== false && <section className="zd-card zd-maturity-card"><div className="zd-toolbar"><div><div className="zd-eyebrow">NEXT 90 DAYS</div><h2>Upcoming maturities</h2><p className="zd-hint">Recorded dates only — not a servicing or payment status.</p></div><button className="zd-button" onClick={()=>{setPortfolioTab("upcoming");setLoanSearch("");setView("loans");}}>View loans <WorkspaceIcon name="arrow"/></button></div>
               {dashboardBusy?<p className="zd-hint">Loading loan details…</p>:!upcomingLoans.length?<p className="zd-hint">No recorded maturities in the next 90 days.</p>:upcomingLoans.slice(0,5).map(r=><button type="button" className="zd-maturity-row" key={r.id} onClick={()=>openLoan(r.id)}><span><strong>{r.label||"Untitled loan"}</strong><small>{formatDate(r.maturity)} · {r.state||"State unspecified"}</small></span><span className="zd-days">{r.days===0?"Today":`${r.days} days`}</span></button>)}
-            </section>
+            </section>}
             <div className="zd-card zd-account-summary"><span className="zd-metric-icon green"><WorkspaceIcon name="users"/></span><div><strong>{accountName}</strong><small>{accountEmail}</small></div><div><strong>{profiles.length}</strong><small>Reusable profiles</small></div><div><strong>{activeId?labelInput||"New Loan":"None selected"}</strong><small>Current loan</small></div></div>
             <div className="zd-dashboard-grid"><section className="zd-card zd-recent"><div className="zd-toolbar"><div><h2>Recent loans</h2><p className="zd-hint">Continue working on your saved records.</p></div><button className="zd-button" onClick={()=>setView("loans")}>See all <WorkspaceIcon name="arrow"/></button></div>
               {loadingList?<p className="zd-empty">Loading your loans…</p>:loans.length===0?<div className="zd-empty"><WorkspaceIcon name="folder"/><p>No saved loans yet.</p><button className="zd-button primary" onClick={handleAddLoan}>Create your first loan</button></div>:<div className="zd-table-wrap"><table className="zd-table zd-recent-table"><thead><tr><th>Loan name</th><th>Record</th><th>Action</th></tr></thead><tbody>{loans.slice(0,6).map(l=><tr key={l.id}><td><div className="zd-loan-name"><span className="zd-file-icon"><WorkspaceIcon name="file"/></span><strong>{l.label||"Untitled loan"}</strong></div></td><td><span className="zd-record-pill">{l.id===activeId?"Current":"Saved"}</span></td><td><button className="zd-button zd-open" onClick={()=>openLoan(l.id)}>Open <WorkspaceIcon name="arrow"/></button></td></tr>)}</tbody></table></div>}
