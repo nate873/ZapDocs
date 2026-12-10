@@ -129,3 +129,62 @@ def register_billing(app, db, require_auth):
             return jsonify(url=s.url)
         except Exception as exc:
             return failure(exc)
+
+    # Webhook intake is independent of checkout mode. This lets us verify
+    # delivery during free beta without enabling paid checkout.
+    @app.post('/api/billing/webhook')
+    def billing_webhook():
+        secret = os.getenv('STRIPE_WEBHOOK_SECRET', '').strip()
+        webhook_mode = os.getenv('STRIPE_WEBHOOK_MODE', '').strip().lower()
+        if not secret.startswith('whsec_') or webhook_mode not in ('test', 'live'):
+            return jsonify(error='Webhook not configured.'), 503
+
+        payload = request.get_data(cache=True)
+        signature = request.headers.get('Stripe-Signature', '')
+        if not signature:
+            return jsonify(error='Missing Stripe signature.'), 400
+        try:
+            event = stripe.Webhook.construct_event(payload, signature, secret)
+        except (ValueError, stripe.SignatureVerificationError):
+            return jsonify(error='Invalid webhook payload or signature.'), 400
+
+        if event.get('livemode') is not (webhook_mode == 'live'):
+            return jsonify(error='Webhook environment mismatch.'), 400
+
+        supported = {
+            'checkout.session.completed',
+            'checkout.session.async_payment_succeeded',
+            'checkout.session.async_payment_failed',
+            'customer.subscription.created',
+            'customer.subscription.updated',
+            'customer.subscription.deleted',
+            'invoice.paid',
+            'invoice.payment_failed',
+            'charge.refunded',
+            'charge.dispute.created',
+            'charge.dispute.closed',
+        }
+        event_type = event.get('type')
+        if event_type not in supported:
+            return jsonify(received=True, ignored=True), 200
+
+        try:
+            obj = event['data']['object']
+            customer = obj.get('customer')
+            if not isinstance(customer, str):
+                customer = None
+            # Store a minimal receipt, not card details or the entire payload.
+            # This is an audit/intake step; no entitlement is granted here.
+            db.table('billing_webhook_events').upsert({
+                'mode': webhook_mode,
+                'stripe_event_id': event['id'],
+                'event_type': event_type,
+                'stripe_object_id': obj.get('id'),
+                'stripe_customer_id': customer,
+                'stripe_created': event['created'],
+            }, on_conflict='mode,stripe_event_id', ignore_duplicates=True).execute()
+        except Exception as exc:
+            # Non-2xx makes Stripe retry when storage is unavailable.
+            return failure(exc)
+        return jsonify(received=True), 200
+
