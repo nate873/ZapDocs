@@ -947,6 +947,84 @@ function ZapAnimatedOverview() {
   </div>;
 }
 
+function ZapPricingComparison({ onPricing, onDemo }) {
+  const rows = [
+    ["One-time setup fee", "See plan terms", "$495"],
+    ["Annual maintenance fee", "See plan terms", "$495/year*"],
+    ["1–10 loan packages/month", "$99/package", "$500/file"],
+    ["11–30 loan packages/month", "$99/package or subscription", "$350/file"],
+    ["31–100 loan packages/month", "$99/package or subscription", "$250/file"],
+    ["100+ loan packages/month", "$99/package or subscription", "$200/file"],
+    ["Monthly subscription options", "From $399/month", "Volume-based per-file pricing"],
+    ["Basic loan extension", "See available document options", "$100/extension"],
+    ["Transactions that do not close", "See plan terms", "Not billed"],
+  ];
+  const examples = [1, 5, 10];
+  const money = (amount) => amount.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  return (
+    <section className="zap-section zap-compare" id="pricing-comparison" aria-labelledby="zap-compare-title">
+      <style>{`
+        .zap-compare{background:#f1f5ff}
+        .zap-compare .zc-intro{max-width:760px;margin:0 auto 34px;text-align:center}
+        .zap-compare .zc-intro h2{margin:12px 0 16px}
+        .zap-compare .zc-intro p{color:var(--zap-muted);line-height:1.65;font-size:16px;margin:0}
+        .zc-table-wrap{overflow-x:auto;background:#fff;border:1px solid #dbe3f1;border-radius:20px;box-shadow:0 12px 34px #102f4910}
+        .zc-table-wrap:focus-visible{outline:2px solid var(--zap-blue);outline-offset:4px}
+        .zc-table{width:100%;min-width:650px;border-collapse:collapse;text-align:left;font-size:15px;line-height:1.5}
+        .zc-table th,.zc-table td{padding:17px 22px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+        .zc-table thead th{font-size:17px;background:#f8fafc;color:var(--zap-ink);font-weight:800}
+        .zc-table thead th:nth-child(2){background:var(--zap-blue);color:white}
+        .zc-table tbody th{font-weight:650;color:var(--zap-ink);width:38%}
+        .zc-table tbody td:nth-child(2){background:#edf2ff;color:#243fc4;font-weight:750;width:31%}
+        .zc-table tbody td:last-child{color:#48566a}
+        .zc-table tbody tr:last-child>*{border-bottom:0}
+        .zc-examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0}
+        .zc-example{background:#fff;border:1px solid #dbe3f1;border-radius:16px;padding:22px;min-width:0}
+        .zc-example h3{font-size:15px;margin:0 0 10px;color:var(--zap-ink)}
+        .zc-example strong{display:block;font-size:clamp(26px,3vw,40px);letter-spacing:-.045em;color:var(--zap-blue)}
+        .zc-example span{display:block;color:var(--zap-muted);font-size:13px;line-height:1.5;margin-top:5px}
+        .zc-notes{font-size:12px;color:#536478;line-height:1.7;margin:18px 0}
+        .zc-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:26px}
+        @media(max-width:650px){.zc-examples{grid-template-columns:1fr}.zc-table th,.zc-table td{padding:12px 14px}}
+      `}</style>
+      <div className="zap-section-inner">
+        <div className="zc-intro">
+          <div className="zap-eyebrow">Compare pricing</div>
+          <h2 id="zap-compare-title">ZapDocs vs. Lightning Docs</h2>
+          <p>Compare loan document pricing and see how a lower per-package rate could reduce your document preparation costs.</p>
+        </div>
+        <div className="zc-table-wrap" tabIndex={0} role="region" aria-label="Scrollable loan document pricing comparison">
+          <table className="zc-table">
+            <thead><tr><th scope="col">Pricing category</th><th scope="col">ZapDocs</th><th scope="col">Lightning Docs</th></tr></thead>
+            <tbody>{rows.map(([label, zap, lightning]) => (
+              <tr key={label}><th scope="row">{label}</th><td>{zap}</td><td>{lightning}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <div className="zc-examples" aria-label="Illustrative monthly document cost savings">
+          {examples.map(count => (
+            <div className="zc-example" key={count}>
+              <h3>{count} {count === 1 ? "loan package" : "loan packages"} / month</h3>
+              <strong>{money(count * (500 - 99))}</strong>
+              <span>Illustrative monthly savings</span>
+              <span>ZapDocs: {money(count * 99)} · Lightning Docs: {money(count * 500)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="zc-notes">
+          <p>Illustrative comparison uses planned post-beta ZapDocs pay-per-package pricing and Lightning Docs standard per-file pricing from its Loan Documents Pricing &amp; Terms sheet reviewed December 14, 2026. Examples assume all transactions close and exclude setup fees, maintenance fees, subscriptions, taxes, integrations and additional services. Pricing and product capabilities may differ and are subject to change.</p>
+          <p>*Lightning Docs charges additional annual maintenance fees for each additional group of five users beyond the first five. Its Mortgage Automator integration is priced at $300/file regardless of volume. Volume pricing resets monthly; the supplied schedule lists overlapping tiers at 100 files. Confirm exact tier boundaries with the provider.</p>
+          <p>ZapDocs is currently in beta. See the pricing page for plan availability, limits and applicable terms. This comparison is about pricing, not equivalence of document coverage or legal services.</p>
+        </div>
+        <div className="zc-actions">
+          <button type="button" className="zap-btn zap-btn-primary" onClick={onPricing}>View ZapDocs pricing</button>
+          <button type="button" className="zap-btn zap-btn-ghost" onClick={onDemo}>Book a demo</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -2154,6 +2232,8 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
             </div>
           </div>
         </section>
+
+      <ZapPricingComparison onPricing={onPricing} onDemo={onDemo} />
 
       <section className="zap-final">
         <div className="zap-final-box">
