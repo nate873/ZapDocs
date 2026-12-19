@@ -1,0 +1,231 @@
+
+.zseo-page {
+  --blue: #3452fa;
+  --navy: #101a3b;
+  --muted: #596579;
+  --border: #dfe5ef;
+
+  background: #ffffff;
+  color: var(--navy);
+  font-family: Inter, system-ui, sans-serif;
+  line-height: 1.65;
+}
+
+.zseo-page * {
+  box-sizing: border-box;
+}
+
+.zseo-container {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.zseo-breadcrumb {
+  padding: 18px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.zseo-breadcrumb a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.zseo-hero {
+  padding: 96px 0;
+  background: linear-gradient(135deg, #101637, #1d3073);
+  color: white;
+}
+
+.zseo-hero h1 {
+  max-width: 900px;
+  font-size: clamp(36px, 5vw, 62px);
+  line-height: 1.12;
+  letter-spacing: -2px;
+  margin: 0 0 24px;
+  font-weight: 800;
+}
+
+.zseo-hero p {
+  max-width: 760px;
+  font-size: 19px;
+  color: #dce5ff;
+}
+
+.zseo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.zseo-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 14px 24px;
+  border-radius: 8px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.zseo-primary {
+  background: var(--blue);
+  color: white;
+}
+
+.zseo-primary:hover {
+  background: #253ddc;
+  color: white;
+}
+
+.zseo-secondary {
+  border: 1px solid #9aaed8;
+  color: white;
+}
+
+.zseo-secondary:hover {
+  background: #ffffff18;
+}
+
+.zseo-section {
+  padding: 64px 0;
+}
+
+.zseo-section h2 {
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -1px;
+  margin: 0 0 28px;
+}
+
+.zseo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.zseo-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 5px 20px #101a3b06;
+}
+
+.zseo-card h3 {
+  font-size: 19px;
+  line-height: 1.3;
+  margin: 0 0 12px;
+}
+
+.zseo-card p {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0;
+}
+
+.zseo-background {
+  background: #f4f7fc;
+}
+
+.zseo-faq {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  background: white;
+}
+
+.zseo-faq summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 20px;
+}
+
+.zseo-faq p {
+  margin: 0;
+  padding: 0 20px 20px;
+  color: var(--muted);
+}
+
+.zseo-source {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 24px;
+}
+
+.zseo-source a {
+  color: var(--blue);
+}
+
+.zseo-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.zseo-links a {
+  border: 1px solid var(--border);
+  padding: 18px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--blue);
+}
+
+.zseo-links a:hover {
+  background: #eff3ff;
+  border-color: var(--blue);
+}
+
+.zseo-cta {
+  background: var(--navy);
+  border-radius: 16px;
+  padding: 60px 32px;
+  text-align: center;
+  color: white;
+}
+
+.zseo-cta h2 {
+  color: white;
+  margin-bottom: 16px;
+}
+
+.zseo-cta p {
+  color: #cdd8f5;
+  margin-bottom: 28px;
+}
+
+.zseo-disclaimer {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 24px;
+}
+
+.zseo-page a:focus-visible,
+.zseo-page summary:focus-visible {
+  outline: 3px solid #7385ff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 800px) {
+  .zseo-grid,
+  .zseo-links {
+    grid-template-columns: 1fr;
+  }
+
+  .zseo-hero {
+    padding: 60px 0;
+  }
+
+  .zseo-section {
+    padding: 40px 0;
+  }
+
+  .zseo-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

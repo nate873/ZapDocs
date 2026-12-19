@@ -1,7 +1,122 @@
 
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+  <!-- Main Pages -->
   <url>
     <loc>https://zapdocs.app/</loc>
   </url>
+  <url>
+    <loc>https://zapdocs.app/pricing</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/demo</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/about</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/contact</loc>
+  </url>
+
+  <!-- Platform -->
+  <url>
+    <loc>https://zapdocs.app/platform</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/loan-workflow</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/document-generation</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/team-workspace</loc>
+  </url>
+
+  <!-- Lending Solutions -->
+  <url>
+    <loc>https://zapdocs.app/private-lenders</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/loan-originators</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/servicing-teams</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/broker-workflows</loc>
+  </url>
+
+  <!-- Software SEO Pages -->
+  <url>
+    <loc>https://zapdocs.app/loan-document-software</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/hard-money-loan-document-software</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/private-lending-software</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/commercial-loan-document-software</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/business-purpose-loan-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/bridge-loan-document-software</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/fix-and-flip-loan-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/dscr-loan-documents</loc>
+  </url>
+
+  <!-- Competitor Alternatives -->
+  <url>
+    <loc>https://zapdocs.app/lightning-docs-alternative</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/godocs-alternative</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/the-mortgage-office-alternative</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/automate-loan-docs-alternative</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/docmagic-alternative</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/loan-document-software-comparison</loc>
+  </url>
+
+  <!-- Resources -->
+  <url>
+    <loc>https://zapdocs.app/how-it-works</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/document-outputs</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/product-guide</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/getting-started</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/help-center</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/contact-support</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/security</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/updates</loc>
+  </url>
+
 </urlset>

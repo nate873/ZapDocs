@@ -5,6 +5,11 @@ import Pricing from "./Pricing";
 import FreeTrial from "./FreeTrial";
 import SitePages, { siteRoute } from "./SitePages";
 import ZapDocsLegal, { legalRoute } from "./ZapDocsLegal";
+import LightningDocsAlternative from "./LightningDocsAlternative";
+import GoDocsAlternative from "./GoDocsAlternative";
+import TheMortgageOfficeAlternative from "./TheMortageOfficeAlternative";
+import LoanSoftwareComparison from "./LoanSoftwareComparison";
+import LoanSeoPage, { seoRoute } from "./LoanSeoPages";
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
 
@@ -3341,6 +3346,16 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
               <a className="zl-footer-link" href="/document-outputs">Document outputs</a>
               <a className="zl-footer-link" href="/product-guide">Product guide</a>
               <a className="zl-footer-link" href="/getting-started">Getting started</a>
+              <a className="zl-footer-link" href="/loan-document-software-comparison">Compare loan software</a>
+              <a className="zl-footer-link" href="/lightning-docs-alternative">Lightning Docs alternative</a>
+              <a className="zl-footer-link" href="/godocs-alternative">GoDocs alternative</a>
+              <a className="zl-footer-link" href="/the-mortgage-office-alternative">The Mortgage Office alternative</a>
+              <a className="zl-footer-link" href="/loan-document-software">Loan document software</a>
+              <a className="zl-footer-link" href="/hard-money-loan-document-software">Hard money loan software</a>
+              <a className="zl-footer-link" href="/private-lending-software">Private lending software</a>
+              <a className="zl-footer-link" href="/commercial-loan-document-software">Commercial loan document software</a>
+              <a className="zl-footer-link" href="/automate-loan-docs-alternative">Automate Loan Docs alternative</a>
+              <a className="zl-footer-link" href="/docmagic-alternative">DocMagic alternative</a>
             </div>
           </div>
 
@@ -3469,11 +3484,24 @@ function ZapDocsAuth() {
   );
 }
 
+// Public comparison pages use the same pathname-based navigation as the rest of ZapDocs.
+const COMPARISON_ROUTES = Object.freeze({
+  "/lightning-docs-alternative": LightningDocsAlternative,
+  "/godocs-alternative": GoDocsAlternative,
+  "/the-mortgage-office-alternative": TheMortgageOfficeAlternative,
+  "/loan-document-software-comparison": LoanSoftwareComparison,
+});
+
+function screenFromLocation() {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (["/free-trial", "/demo", "/pricing"].includes(path)) return path;
+  if (path === "/app") return "app";
+  if (Object.prototype.hasOwnProperty.call(COMPARISON_ROUTES, path)) return path;
+  return seoRoute() || siteRoute() || legalRoute() || "landing";
+}
+
 export default function App() {
-  // Public landing page is always the first screen on a fresh visit.
-  const [screen, setScreen] = useState(() =>
-    (["/free-trial", "/demo", "/pricing"].includes(window.location.pathname.replace(/\/$/, "")) ? window.location.pathname.replace(/\/$/, "") : null) || (window.location.pathname.replace(/\/$/, "") === "/app" ? "app" : null) || siteRoute() || legalRoute() || "landing"
-  );
+  const [screen, setScreen] = useState(screenFromLocation);
   const [session, setSession] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [setupError, setSetupError] = useState("");
@@ -3500,9 +3528,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const syncLocation = () => setScreen(
-      (["/free-trial", "/demo", "/pricing"].includes(window.location.pathname.replace(/\/$/, "")) ? window.location.pathname.replace(/\/$/, "") : null) || (window.location.pathname.replace(/\/$/, "") === "/app" ? "app" : null) || siteRoute() || legalRoute() || "landing"
-    );
+    const syncLocation = () => setScreen(screenFromLocation());
     window.addEventListener("hashchange", syncLocation);
     window.addEventListener("popstate", syncLocation);
     return () => {
@@ -3529,6 +3555,33 @@ export default function App() {
   if (screen === "/demo") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Demo onHome={goHome} onLaunch={openApp} onPricing={()=>navigateLegal("/pricing")}/></>;
   if (screen === "/pricing") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Pricing onHome={goHome} onLaunch={openApp}/></>;
   if (["/terms", "/privacy", "/accessibility"].includes(screen)) return <ZapDocsLegal path={screen} onNavigate={navigateLegal} />;
+  const Comparison = COMPARISON_ROUTES[screen];
+  if (Comparison) {
+    return (
+      <>
+        <Header
+          onLaunch={openApp}
+          onHome={goHome}
+          onPricing={() => navigateLegal("/pricing")}
+          onDemo={() => navigateLegal("/demo")}
+        />
+        <Comparison contactHref="/demo" pricingHref="/pricing" />
+      </>
+    );
+  }
+  if (seoRoute() === screen) {
+    return (
+      <>
+        <Header
+          onLaunch={openApp}
+          onHome={goHome}
+          onPricing={() => navigateLegal("/pricing")}
+          onDemo={() => navigateLegal("/demo")}
+        />
+        <LoanSeoPage path={screen} />
+      </>
+    );
+  }
   if (screen !== "app" && screen !== "landing" && siteRoute() === screen) return <SitePages path={screen} />;
   if (screen !== "app") return <ZapDocsLanding onLaunch={openApp} onLegal={navigateLegal} />;
 
