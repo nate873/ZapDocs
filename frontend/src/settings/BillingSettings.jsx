@@ -38,6 +38,56 @@ function requestBillingSnapshot(cache, apiJson, packageSession) {
   return promise;
 }
 
+// The authenticated billing API is the source of truth for subscription
+// allowances. Never count local loan records or invent a quota for Beta.
+function monthlyLoanUsage(access) {
+  const limit = access?.monthly_limit;
+  const used = access?.monthly_used;
+  const remaining = access?.monthly_remaining;
+  if (!Number.isSafeInteger(limit) || limit <= 0 ||
+      !Number.isSafeInteger(used) || used < 0 ||
+      !Number.isSafeInteger(remaining) || remaining < 0 ||
+      remaining !== Math.max(0, limit - used)) return null;
+  return { limit, used, remaining };
+}
+
+function LoanUsage({ access, paid, isBeta, packageOnly, loading, verified }) {
+  const usage = paid ? monthlyLoanUsage(access) : null;
+  const periodEnd = access?.period_end ? date(access.period_end) : "";
+  const available = access?.packages_available;
+  const packageCount = Number.isSafeInteger(available) && available >= 0 ? available : null;
+
+  if (!paid && !isBeta && !packageOnly) return null;
+
+  return <section className="zbill-usage" aria-label="Loan usage">
+    <div className="zbill-usage-heading">
+      <h3>{packageOnly ? "Loan package balance" : "Monthly loan usage"}</h3>
+      {loading ? <span className="zbill-usage-status">Updating…</span>
+        : !verified ? <span className="zbill-usage-status">Last loaded balance</span> : null}
+    </div>
+    {paid ? usage ? <>
+      <div className="zbill-usage-numbers">
+        <div>
+          <div className="zbill-usage-count">{usage.remaining}<small> / {usage.limit}</small></div>
+          <p>{usage.remaining === 1 ? "Loan package remaining" : "Loan packages remaining"}</p>
+        </div>
+        <div className="zbill-usage-detail"><strong>{usage.used} used</strong><p>of {usage.limit} included</p></div>
+      </div>
+      <progress className={`zbill-usage-progress${usage.remaining === 0 ? " exhausted" : ""}`}
+        max={usage.limit} value={Math.min(usage.used, usage.limit)}
+        aria-label="Monthly loan packages used" aria-valuetext={`${usage.used} of ${usage.limit} loan packages used`} />
+      <p className="zbill-usage-footer">{usage.remaining === 0 ? "Your included monthly loan packages have been used. " : ""}{periodEnd ? `Current billing period ends ${periodEnd}. Your allowance resets when a new billing period begins.` : "Your allowance follows your Stripe billing period."}</p>
+    </> : <p className="zbill-usage-footer">Monthly usage is unavailable. Refresh billing to check your remaining allowance.</p>
+    : isBeta ? <>
+      <div className="zbill-usage-count zbill-usage-unlimited">No monthly quota</div>
+      <p>Your Beta plan has no monthly subscription allowance configured.</p>
+    </> : <>
+      <div className="zbill-usage-count">{packageCount === null ? "Unavailable" : packageCount}</div>
+      <p>{packageCount === null ? "Refresh billing to check your balance." : "Unassigned loan packages remaining. One-time purchases do not have a monthly reset."}</p>
+    </>}
+  </section>;
+}
+
 export default function BillingSettings({ apiJson, onAccessChange, billingCache, onboarding = false }) {
   const localCache = useRef({ data: null, pending: null });
   const cache = billingCache || localCache.current;
@@ -150,6 +200,23 @@ export default function BillingSettings({ apiJson, onAccessChange, billingCache,
       .zbill-current{border:1px solid #e1e7f0;border-radius:14px;padding:22px;background:linear-gradient(130deg,#fff,#f4f6ff);margin:15px 0 22px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
       .zbill-current small{font-size:11px;color:#64718b;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
       .zbill-current h3{margin:7px 0}
+      .zbill-usage{border:1px solid #dfe5ef;border-radius:14px;background:#fff;padding:22px;margin:0 0 24px}
+      .zbill-usage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:17px}
+      .zbill-usage-status{font-size:12px;color:#64718b}
+      .zbill-usage-numbers{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+      .zbill-usage-count{font-weight:800;font-size:34px;color:#182449;letter-spacing:-.04em;line-height:1.15;margin-bottom:4px;font-variant-numeric:tabular-nums}
+      .zbill-usage-count small{font-size:19px;font-weight:650;color:#64718b;letter-spacing:-.01em}
+      .zbill-usage-unlimited{font-size:24px}
+      .zbill-usage-detail{text-align:right;color:#34415d;font-size:13px}
+      .zbill-usage-progress{display:block;appearance:none;-webkit-appearance:none;width:100%;height:10px;border:0;border-radius:99px;background:#e9edf7;overflow:hidden;accent-color:#3930eb;margin:15px 0 10px}
+      .zbill-usage-progress::-webkit-progress-bar{background:#e9edf7;border-radius:99px}
+      .zbill-usage-progress::-webkit-progress-value{background:#3930eb;border-radius:99px}
+      .zbill-usage-progress::-moz-progress-bar{background:#3930eb;border-radius:99px}
+      .zbill-usage-progress.exhausted{accent-color:#b76b13}
+      .zbill-usage-progress.exhausted::-webkit-progress-value{background:#b76b13}
+      .zbill-usage-progress.exhausted::-moz-progress-bar{background:#b76b13}
+      .zbill-usage-footer{margin-top:6px!important}
+      @media(max-width:600px){.zbill-usage{padding:17px}.zbill-usage-detail{text-align:left}}
       .zbill-badge{display:inline-flex;background:#e5ebff;color:#3044b8;border-radius:99px;padding:5px 10px;font-size:11px;font-weight:750;white-space:nowrap}
       .zbill-badge.good{background:#dff8ed;color:#197150}.zbill-badge.warn{background:#fff1db;color:#935d16}
       .zbill-price{font-size:30px;letter-spacing:-.04em;font-weight:800;line-height:1.1;display:block;color:#182449;margin-top:16px}.zbill-price small{font-size:12px;font-weight:600;letter-spacing:0;color:#68748b}
@@ -194,12 +261,13 @@ export default function BillingSettings({ apiJson, onAccessChange, billingCache,
           {isBeta && <p>$0 / month{hasExistingSub ? " · Existing subscriptions are separate" : ""}</p>}
           {subscriptions.map((s,i)=><p key={i}>{s.plan} · {STATE_LABELS[s.status] || s.status}{s.cancel_at_period_end ? " · Cancels at period end" : ""}</p>)}
           {packageOnly && <p>{access.packages_available} unassigned packages · {access.packages_ready} ready downloads · {access.packages_downloaded} used downloads</p>}
-          {paid && <p>{access.monthly_used} of {access.monthly_limit} new loan packages used · Resets {date(access.period_end)}</p>}
+          {paid && onboarding && monthlyLoanUsage(access) && <p>{access.monthly_remaining} of {access.monthly_limit} loan packages remaining</p>}
           {!isBeta && !paid && !packageOnly && <p>Choose a one-time package or recurring subscription.</p>}
         </div>
         <span className={`zbill-badge ${access.allowed ? "good" : "warn"}`}>{access.allowed ? "Workspace unlocked" : "Workspace locked"}</span>
         {data.has_customer && <button type="button" className="zbill-button" disabled={busy || loading || !verified} onClick={()=>open("/api/billing/portal")}>Manage billing in Stripe</button>}
       </div>
+      {!onboarding && <LoanUsage access={access} paid={paid} isBeta={isBeta} packageOnly={packageOnly} loading={loading} verified={verified} />}
       {!legacy && !hasExistingSub && !paidStatusUnknown && <>
         <h3>{isBeta ? "Upgrade your plan" : "Choose your plan"}</h3>
         {!isBeta && betaOffer && <div className="zbill-note"><strong>Beta · $0/month · Invitation only</strong><p>Already invited? Ask ZapDocs to approve this signed-in account. Registration does not activate free access.</p></div>}
