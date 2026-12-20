@@ -544,6 +544,9 @@ def register_billing(app, db, require_auth):
                     client_reference_id=uid, metadata={'plan':plan['id']},
                     idempotency_key=f'zapdocs-checkout-{m}-{cid}-{token}')
                 if checkout_mode == 'subscription':
+                    # Only subscriptions support discounts; one-time packages retain the exact $99 verification.
+                    params['allow_promotion_codes'] = True
+                    params['payment_method_collection'] = 'if_required'
                     params['subscription_data'] = {'metadata': {'zapdocs_user_id':uid, 'plan':plan['id']}}
                 else:
                     params['payment_intent_data'] = {'metadata': {'zapdocs_user_id':uid, 'plan':PACKAGE_PLAN}}
