@@ -63,16 +63,33 @@ def package_price_id():
     return pid
 
 
+def stripe_data(value):
+    """Normalize Stripe SDK v15+ resources for dictionary-style validation.
+
+    Earlier SDK StripeObjects inherit from dict. Newer SDK resources expose
+    to_dict(), which recursively normalizes nested Stripe objects. Unexpected
+    objects are treated as empty; the explicit eligibility checks fail closed.
+    """
+    if isinstance(value, dict):
+        return value
+    convert = getattr(value, 'to_dict', None)
+    if callable(convert):
+        mapped = convert()
+        if isinstance(mapped, dict):
+            return mapped
+    return {}
+
+
 def object_id(value):
     if isinstance(value, str):
         return value
-    if hasattr(value, 'get'):
-        return value.get('id')
-    return None
+    return stripe_data(value).get('id')
 
 
 def valid_package_payment(session, payment, mode, expected_price, uid, customer_id):
     """Verify current Stripe objects, not client-provided prices or a redirect."""
+    session = stripe_data(session)
+    payment = stripe_data(payment)
     if (not expected_price or session.get('livemode') is not (mode == 'live')
         or session.get('mode') != 'payment' or session.get('status') != 'complete'
         or session.get('payment_status') != 'paid' or session.get('currency') != 'usd'
@@ -124,6 +141,7 @@ def active_beta_grant(row, now=None):
 
 def recognized_plan(subscription, prices):
     """Only a genuine, configured price on this customer's subscription counts."""
+    subscription = stripe_data(subscription)
     items = subscription.get('items') or {}
     for item in items.get('data', []):
         price = item.get('price') or {}
@@ -135,6 +153,7 @@ def recognized_plan(subscription, prices):
 def subscription_grants_access(subscription, prices):
     # No implicit free Stripe trial: beta access has its own admin grant.
     # Active alone is insufficient when the initial/latest invoice is unsettled.
+    subscription = stripe_data(subscription)
     if subscription.get('status') != 'active' or not recognized_plan(subscription, prices):
         return False
     invoice = subscription.get('latest_invoice')
@@ -143,6 +162,7 @@ def subscription_grants_access(subscription, prices):
 
 def subscription_period(subscription, prices, now=None):
     """Support Stripe item-level periods and the older subscription-level fields."""
+    subscription = stripe_data(subscription)
     for item in (subscription.get('items') or {}).get('data',[]):
         pid = object_id(item.get('price'))
         if pid not in prices:
@@ -274,19 +294,19 @@ def register_billing(app, db, require_auth):
     def price_info():
         out = []
         for pid, (code, label) in configured_prices().items():
-            p = stripe.Price.retrieve(pid)
+            p = stripe_data(stripe.Price.retrieve(pid))
             recurring = p.get('recurring') or {}
-            if (not p.active or p.type != 'recurring' or p.currency != 'usd'
+            if (not p.get('active') or p.get('type') != 'recurring' or p.get('currency') != 'usd'
                     or recurring.get('interval') != 'month' or recurring.get('interval_count') != 1
-                    or not isinstance(p.unit_amount, int) or p.unit_amount <= 0 or p.billing_scheme != 'per_unit'
+                    or not isinstance(p.get('unit_amount'), int) or p['unit_amount'] <= 0 or p.get('billing_scheme') != 'per_unit'
                     or recurring.get('usage_type') != 'licensed'):
                 raise ValueError('Configure active, fixed USD monthly Stripe prices.')
-            out.append({'id': code, 'label': label, 'amount': p.unit_amount, 'price_id': pid, 'billing_type': 'subscription', 'monthly_limit': MONTHLY_LIMITS[code]})
+            out.append({'id': code, 'label': label, 'amount': p['unit_amount'], 'price_id': pid, 'billing_type': 'subscription', 'monthly_limit': MONTHLY_LIMITS[code]})
         pid = package_price_id()
         if pid:
-            p = stripe.Price.retrieve(pid)
-            if (not p.active or p.type != 'one_time' or p.currency != 'usd'
-                    or p.unit_amount != PACKAGE_AMOUNT or p.billing_scheme != 'per_unit'):
+            p = stripe_data(stripe.Price.retrieve(pid))
+            if (not p.get('active') or p.get('type') != 'one_time' or p.get('currency') != 'usd'
+                    or p.get('unit_amount') != PACKAGE_AMOUNT or p.get('billing_scheme') != 'per_unit'):
                 raise ValueError('Pay As You Go requires an active, one-time $99 USD Stripe price.')
             out.append({'id': PACKAGE_PLAN, 'label': PACKAGE_LABEL, 'amount': PACKAGE_AMOUNT,
                         'price_id': pid, 'billing_type': 'payment'})
@@ -345,7 +365,7 @@ def register_billing(app, db, require_auth):
         m, _ = setup()
         if m != mode:
             return False
-        session = stripe.checkout.Session.retrieve(session_id, expand=['line_items'])
+        session = stripe_data(stripe.checkout.Session.retrieve(session_id, expand=['line_items']))
         uid = session.get('client_reference_id')
         if not isinstance(uid,str) or (expected_uid is not None and uid != expected_uid):
             return False
@@ -507,7 +527,7 @@ def register_billing(app, db, require_auth):
                 for session in stripe.checkout.Session.list(
                         customer=cid, status='open', limit=100).auto_paging_iter():
                     if session.mode in ('subscription', 'payment') and session.url:
-                        if session.metadata.get('plan') == plan['id']:
+                        if stripe_data(getattr(session, 'metadata', None)).get('plan') == plan['id']:
                             return jsonify(url=session.url)
                         return jsonify(error='Another checkout is open. Complete it or wait for it to expire.'), 409
                 # The lease plus existing-session checks prevent ordinary duplicate
@@ -580,7 +600,7 @@ def register_billing(app, db, require_auth):
         if not signature:
             return jsonify(error='Missing Stripe signature.'), 400
         try:
-            event = stripe.Webhook.construct_event(request.get_data(cache=True), signature, secret)
+            event = stripe_data(stripe.Webhook.construct_event(request.get_data(cache=True), signature, secret))
         except (ValueError, stripe.SignatureVerificationError):
             return jsonify(error='Invalid webhook payload or signature.'), 400
         if event.get('livemode') is not (webhook_mode == 'live'):
@@ -612,7 +632,7 @@ def register_billing(app, db, require_auth):
                 pi = object_id(obj.get('payment_intent'))
                 if not pi and event_type == 'charge.dispute.created' and object_id(obj.get('charge')):
                     setup()
-                    charge = stripe.Charge.retrieve(object_id(obj.get('charge')))
+                    charge = stripe_data(stripe.Charge.retrieve(object_id(obj.get('charge'))))
                     pi = object_id(charge.get('payment_intent'))
                 if pi:
                     db.rpc('reverse_package_credit', {'p_mode':webhook_mode,'p_payment_intent_id':pi}).execute()
