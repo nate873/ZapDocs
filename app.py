@@ -112,6 +112,117 @@ def require_auth(handler):
 
     return protected
 
+# Stripe billing and workspace access. Billing endpoints remain accessible
+# after sign-in even if the user has not subscribed.
+from billing import register_billing
+
+resolve_billing_access = register_billing(app, _db, require_auth)
+
+
+def require_workspace_access(handler):
+    """Protect every paid workspace API; never rely on frontend routing."""
+    @require_auth
+    @wraps(handler)
+    def entitled(*args, **kwargs):
+        try:
+            access = resolve_billing_access(g.user_id)
+        except Exception as exc:
+            app.logger.warning("Workspace entitlement check failed: %s", type(exc).__name__)
+            return jsonify(error="Unable to verify workspace access. Open Settings > Billing and try again."), 503
+        if not access.get("allowed"):
+            return jsonify(error="A subscription or approved beta grant is required. Open Settings > Billing.",
+                           code="subscription_required"), 402
+        g.billing_access = access
+        return handler(*args, **kwargs)
+    return entitled
+
+
+def require_new_loan_access(handler):
+    """Prelim extraction creates a new loan; avoid AI calls without a package."""
+    @require_workspace_access
+    @wraps(handler)
+    def authorized(*args, **kwargs):
+        access = g.billing_access
+        if access.get("access_type") == "package" and not access.get("packages_available"):
+            return jsonify(error="Purchase another loan package before starting a new preliminary import."), 402
+        if access.get("access_type") == "paid" and not access.get("monthly_remaining"):
+            return jsonify(error="Your monthly new-loan allowance has been used."), 402
+        return handler(*args, **kwargs)
+    return authorized
+
+
+def allocate_subscription_loan(loan_id, *, create=False, label="", fields=None):
+    access = g.billing_access
+    return _db.rpc("allocate_subscription_package", {
+        "p_user_id":str(g.user_id), "p_mode":access["mode"], "p_plan":access["plan_id"],
+        "p_period_start":access["period_start"], "p_period_end":access["period_end"],
+        "p_loan_id":str(loan_id), "p_create":create,
+        "p_label":label, "p_fields":fields or {},
+    }).execute().data is True
+
+
+def require_document_access(*, full_package=False):
+    """Grant one final package to Pay As You Go, and meter new monthly loans.
+    Construct the response first: failed rendering must not consume a download.
+    """
+    def decorate(handler):
+        @require_workspace_access
+        @wraps(handler)
+        def protected(loan_id, *args, **kwargs):
+            access = g.billing_access
+            try:
+                uuid.UUID(str(loan_id))
+            except (ValueError,TypeError,AttributeError):
+                return jsonify(error="Loan not found"),404
+            params = {"p_user_id":str(g.user_id), "p_mode":access["mode"], "p_loan_id":str(loan_id)}
+            if access["access_type"] == "package":
+                if not full_package:
+                    return jsonify(error="Pay As You Go includes one standard Full Set/ZIP download. Previews and standalone document downloads are available with subscription or Beta."),402
+                if _db.rpc("package_download_ready", params).execute().data is not True:
+                    return jsonify(error="This loan has no unused package download."),402
+            result = handler(loan_id,*args,**kwargs)
+            # The existing success paths return a Flask send_file response.
+            # A non-200 or (json, error-code) response cannot spend a credit.
+            if getattr(result,"status_code",None) == 200:
+                try:
+                    if access["access_type"] == "package":
+                        permitted = _db.rpc("consume_package_download", params).execute().data is True
+                        error = "This package was already downloaded or its purchase was reversed."
+                    elif access["access_type"] == "paid":
+                        permitted = allocate_subscription_loan(loan_id)
+                        error = "Your monthly new-loan package allowance has been used."
+                    else:
+                        permitted = True
+                    if not permitted:
+                        result.close()
+                        return jsonify(error=error),402
+                except Exception as exc:
+                    result.close()
+                    app.logger.warning("Document entitlement finalization failed: %s",type(exc).__name__)
+                    return jsonify(error="Unable to verify your package allowance."),503
+            return result
+        return protected
+    return decorate
+
+
+# AI preliminary title report extraction. This endpoint uses the same
+# authenticated Supabase session as the private loan endpoints.
+# It remains disabled until PRELIM_ENABLED=1 and OPENAI_API_KEY are configured.
+try:
+    from prelim_import import register_prelim_routes
+except ModuleNotFoundError as exc:
+    if exc.name not in ("prelim_import", "pypdf"):
+        raise
+    app.logger.warning("Prelim extraction is unavailable: install prelim_import.py and pypdf.")
+
+    @app.post("/api/prelim/extract")
+    @require_workspace_access
+    def prelim_dependencies_missing():
+        return jsonify(error="Prelim extraction is not installed on the server. Install the prelim module and its dependencies."), 503
+else:
+    register_prelim_routes(app, require_new_loan_access)
+
+
 def user_loan(loan_id):
 
     """Always scope backend secret-key queries to authenticated ownership."""
@@ -123,6 +234,14 @@ def user_loan(loan_id):
     except (ValueError, AttributeError, TypeError):
 
         return None
+
+    access = getattr(g, "billing_access", {})
+    if access.get("access_type") == "package":
+        allowed = _db.rpc("package_loan_allowed", {
+            "p_user_id": str(g.user_id), "p_mode": access["mode"], "p_loan_id": str(loan_id),
+        }).execute().data
+        if allowed is not True:
+            return None
 
     result = (_db.table("loans")
 
@@ -2283,10 +2402,16 @@ def build_ca_combined_docx(rendered_documents, destination):
 
 @app.route("/api/loans", methods=["GET"])
 
-@require_auth
+@require_workspace_access
 
 def list_loans():
 
+    access = g.billing_access
+    if access.get("access_type") == "package":
+        records = _db.rpc("list_package_loans", {
+            "p_user_id": str(g.user_id), "p_mode": access["mode"],
+        }).execute().data
+        return jsonify(records or [])
     result = (_db.table("loans").select("id,label")
 
               .eq("user_id", g.user_id)
@@ -2297,7 +2422,7 @@ def list_loans():
 
 @app.route("/api/loans", methods=["POST"])
 
-@require_auth
+@require_workspace_access
 
 def create_loan():
 
@@ -2308,6 +2433,22 @@ def create_loan():
     fields = empty_fields()
 
     label = "New Loan"
+
+    access = g.billing_access
+    if access.get("access_type") == "package":
+        created = _db.rpc("create_package_loan", {
+            "p_user_id":str(g.user_id), "p_mode":access["mode"], "p_loan_id":loan_id,
+            "p_label":label, "p_fields":fields,
+        }).execute().data
+        if created is not True:
+            return jsonify(error="All purchased packages have been used. Buy another in Settings → Billing.",
+                           code="package_required"), 402
+        return jsonify(id=loan_id,label=label,fields=fields),201
+
+    if access.get("access_type") == "paid":
+        if not allocate_subscription_loan(loan_id, create=True, label=label, fields=fields):
+            return jsonify(error="Your monthly new-loan package allowance has been used.", code="monthly_limit"),402
+        return jsonify(id=loan_id,label=label,fields=fields),201
 
     result = (_db.table("loans").insert({
 
@@ -2325,7 +2466,7 @@ def create_loan():
 
 @app.route("/api/loans/<loan_id>", methods=["GET"])
 
-@require_auth
+@require_workspace_access
 
 def get_loan(loan_id):
 
@@ -2353,7 +2494,7 @@ def get_loan(loan_id):
 
 @app.route("/api/loans/<loan_id>", methods=["PUT"])
 
-@require_auth
+@require_workspace_access
 
 def update_loan(loan_id):
 
@@ -2411,7 +2552,7 @@ def update_loan(loan_id):
 
 @app.route("/api/loans/<loan_id>", methods=["DELETE"])
 
-@require_auth
+@require_workspace_access
 
 def delete_loan(loan_id):
 
@@ -2443,7 +2584,7 @@ def delete_loan(loan_id):
 
 
 
-@require_auth
+@require_document_access()
 
 
 
@@ -2612,7 +2753,7 @@ def preview_document(loan_id):
 
 @app.route("/api/loans/<loan_id>/generate", methods=["POST"])
 
-@require_auth
+@require_document_access(full_package=True)
 
 def generate(loan_id):
 
@@ -2741,7 +2882,7 @@ def generate(loan_id):
 
 @app.route("/api/loans/<loan_id>/generate-lender-instructions", methods=["POST"])
 
-@require_auth
+@require_document_access()
 
 def generate_lender_instructions(loan_id):
 
@@ -2814,7 +2955,7 @@ def generate_lender_instructions(loan_id):
 
 @app.route("/api/loans/<loan_id>/generate-disclosure", methods=["POST"])
 
-@require_auth
+@require_document_access()
 
 def generate_disclosure(loan_id):
 
@@ -2898,7 +3039,7 @@ def generate_disclosure(loan_id):
 
 @app.route("/api/loans/<loan_id>/generate-key-provisions", methods=["POST"])
 
-@require_auth
+@require_document_access()
 
 def generate_key_provisions(loan_id):
 

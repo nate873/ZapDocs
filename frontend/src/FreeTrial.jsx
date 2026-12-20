@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import Header from "./Header";
 
-export default function FreeTrial({ supabase, onHome, onLaunch, onPricing, onDemo } = {}) {
+export default function FreeTrial({ supabase, beta = false, onHome, onLaunch, onPricing, onDemo } = {}) {
+  const navigate = path => () => window.location.assign(path);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => { document.title = "Start Your Free Trial | ZapDocs"; window.scrollTo(0, 0); }, []);
+  useEffect(() => { document.title = beta ? "Beta enrollment | ZapDocs" : "Create your account | ZapDocs"; window.scrollTo(0, 0); }, [beta]);
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
@@ -16,15 +17,15 @@ export default function FreeTrial({ supabase, onHome, onLaunch, onPricing, onDem
     try {
       const { data, error: signupError } = await supabase.auth.signUp({
         email: String(form.get("email")).trim(), password: String(form.get("password")),
-        options: { emailRedirectTo: window.location.origin + "/app", data: {
+        options: { emailRedirectTo: window.location.origin + "/app?settings=billing", data: {
           first_name: String(form.get("first_name")).trim(), last_name: String(form.get("last_name")).trim(),
           company: String(form.get("company")).trim(), role: form.get("role"), lending_state: form.get("state"),
           terms_acknowledged_at: new Date().toISOString(), terms_source: "/terms"
         }}
       });
       if (signupError) throw signupError;
-      if (data?.session) window.location.assign("/app");
-      else setMessage("Check your inbox for an account confirmation email, if required. Then sign in to ZapDocs.");
+      if (data?.session) window.location.assign("/app?settings=billing");
+      else setMessage(beta ? "Confirm your email, then contact ZapDocs to approve this account for Beta access." : "Confirm your email, then sign in to choose a subscription.");
     } catch (err) { setError(err.message || "Unable to register. Please try again."); }
     finally { setBusy(false); }
   }
@@ -90,25 +91,25 @@ export default function FreeTrial({ supabase, onHome, onLaunch, onPricing, onDem
     @media(max-width:480px){.ztrial .fields{grid-template-columns:1fr}.ztrial .formpanel{padding:10px}.ztrial .formcard{padding:20px}.ztrial h1{font-size:40px}}
     @media(prefers-reduced-motion:reduce){.ztrial .btn{transition:none}}
   `}</style>
-<Header onHome={onHome} onLaunch={onLaunch} onPricing={onPricing} onDemo={onDemo} />
+<Header onHome={onHome || navigate("/")} onLaunch={onLaunch || navigate("/app")} onPricing={onPricing || navigate("/pricing")} onDemo={onDemo || navigate("/demo")} />
   <main>
 <section className="hero">
 <div className="wrap split">
 <div className="hero-copy">
 <div className="eyebrow">EXPERIENCE ZAPDOCS</div>
-<h1>Start your <span>free trial.</span>
+<h1>{beta?"Join the ZapDocs ":"Create your ZapDocs "}<span>{beta?"Beta plan.":"account."}</span>
 </h1>
-<p className="lead">Discover a simpler way to prepare private lending documents. Build your first loan record and explore your document workflow from start to finish.</p>
+<p className="lead">{beta?"Evaluate ZapDocs on the invite-only $0/month Beta plan. No card and no fixed expiration. Your account must be approved before you can use the workspace.":"Prepare private lending documents using your ZapDocs workspace. Register, confirm your email, and choose an available subscription."}</p>
 <ul className="benefits">{["California and Florida loan document workflows","Custom interest-only payments, prepaid interest and balloon amounts","Servicing agreements and lender disclosures","Document previews and reusable loan information"].map(s=>
 <li key={s}>
 <span className="tick" aria-hidden="true">✓</span>{s}</li>)}</ul>
-<p className="small">For private lenders, mortgage brokers and loan professionals. Use fictional loan data while evaluating the platform.</p>
+<p className="small">For private lenders, mortgage brokers and loan professionals. {beta?"Register with the email address you gave ZapDocs. Use fictional or redacted loan data during evaluation.":"Already invited to Beta?"}{!beta&&<> <a href="/beta">Beta enrollment</a>.</>}</p>
 </div>
   <div className="formpanel">
 <div className="formcard">
 <div className="form-label">CREATE YOUR WORKSPACE</div>
-<h2>Create your trial account</h2>
-<p>Enter your business details to get started.</p>
+<h2>{beta?"Create your Beta account":"Create your account"}</h2>
+<p>{beta?"Registration alone does not grant free access. ZapDocs must approve your account.":"Enter your business details, then select a plan in Billing."}</p>
 <form onSubmit={submit}>
 <div className="fields">
 <label className="field">First name<input name="first_name" placeholder="First name" autoComplete="given-name" required maxLength={100}/>
@@ -142,7 +143,7 @@ export default function FreeTrial({ supabase, onHome, onLaunch, onPricing, onDem
 <label className="consent wide">
 <input type="checkbox" name="accept" required/>
 <span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a> and acknowledge the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
-</label>{error&&<p className="alert wide" role="alert">{error}</p>}{message&&<p className="success wide" role="status">{message}</p>}<button className="btn wide" type="submit" disabled={busy}>{busy?"Creating account…":"Start Free Trial"}</button>
+</label>{error&&<p className="alert wide" role="alert">{error}</p>}{message&&<p className="success wide" role="status">{message}</p>}<button className="btn wide" type="submit" disabled={busy}>{busy?"Creating account…":"Create account"}</button>
 <p className="small wide signin">Already have an account? <a href="/app">Sign in</a>.</p>
 </div>
 </form>
@@ -154,7 +155,7 @@ export default function FreeTrial({ supabase, onHome, onLaunch, onPricing, onDem
 <div className="wrap">
 <div className="eyebrow">How it works</div>
 <h2>From loan information to documents in three steps.</h2>
-<div className="three">{[["Create your account","Register and confirm your email if required."],["Build a sample loan","Choose your state and enter fictional borrower, lender, property and payment details."],["Preview and generate","Review the loan terms and explore the available document outputs."]].map(([h,p],i)=>
+<div className="three">{[["Create your account","Register and confirm your email, then activate a paid subscription or obtain Beta approval."],["Build a sample loan","Choose your state and enter fictional borrower, lender, property and payment details."],["Preview and generate","Review the loan terms and explore the available document outputs."]].map(([h,p],i)=>
 <article className="tile" key={h}>
 <div className="step">{i+1}</div>
 <h3>{h}</h3>
@@ -178,7 +179,7 @@ export default function FreeTrial({ supabase, onHome, onLaunch, onPricing, onDem
 </section>
   <section className="section faq">
 <div className="wrap">
-<h2>Frequently asked questions</h2>{[["Do I need a credit card?","This registration form does not collect payment card information."],["Which states are supported?","ZapDocs currently focuses on California and Florida."],["Can I use actual borrower information?","For trial evaluation, use fictional or appropriately redacted records. Review the Privacy Policy and your obligations before submitting real borrower information."],["Can I get help?","Visit the Help Center or Contact Support for assistance." ]].map(([q,a])=>
+<h2>Frequently asked questions</h2>{[["Does registration activate Beta?","No. Free Beta access is invite-only. ZapDocs must approve your confirmed account."],["Do I need a credit card?","Registration is free. Approved Beta members do not need a card and are never automatically upgraded or charged. A paid subscription is activated through Stripe Checkout."],["Which states are supported?","ZapDocs currently focuses on California and Florida."],["Can I use actual borrower information?","For Beta evaluation, use fictional or appropriately redacted records. Review the Privacy Policy and your obligations before submitting real borrower information."],["Can I get help?","Visit the Help Center or Contact Support for assistance." ]].map(([q,a])=>
 <details key={q}>
 <summary>{q}</summary>
 <p>{a}</p>

@@ -1,4 +1,5 @@
 import Settings from "./settings/Settings.jsx";
+import BillingSettings from "./settings/BillingSettings.jsx";
 import Header, { ZapDocsLogo } from "./Header.jsx";
 import Demo from "./Demo";
 import Pricing from "./Pricing";
@@ -10,7 +11,8 @@ import GoDocsAlternative from "./GoDocsAlternative";
 import TheMortgageOfficeAlternative from "./TheMortageOfficeAlternative";
 import LoanSoftwareComparison from "./LoanSoftwareComparison";
 import LoanSeoPage, { seoRoute } from "./LoanSeoPages";
-import { useState, useEffect, useCallback } from "react";
+import PrelimImport from "./PrelimImport.jsx";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 // Validate configuration before constructing the client. An invalid .env value
@@ -45,7 +47,7 @@ async function authFetch(path, options = {}) {
   const response = await fetch(path, {
     ...options,
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...options.headers,
       Authorization: `Bearer ${session.access_token}`,
     },
@@ -408,12 +410,34 @@ function WorkspaceIcon({name}) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
-function LoanWorkspace({ onHome, onSignOut, user }) {
+function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChange }) {
   const accountEmail = String(user?.email || "");
   const accountName = String(user?.user_metadata?.full_name || user?.user_metadata?.name || accountEmail.split("@")[0] || "Your account").trim() || "Your account";
   const accountInitials = accountName.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("") || "U";
   const [loans, setLoans] = useState([]); // Always keep this as an array.
   const [view, setView] = useState(() => new URLSearchParams(window.location.search).get("settings") === "billing" ? "settings" : "dashboard");
+  const [settingsTab, setSettingsTab] = useState(() =>
+    new URLSearchParams(window.location.search).get("settings") === "billing" ? "billing" : "profile");
+  // Navigation is user-owned. Background requests never choose a workspace view.
+  const navigationVersion = useRef(0);
+  function navigateView(next) {
+    navigationVersion.current += 1;
+    setView(next);
+  }
+  function openBilling() {
+    setSettingsTab("billing");
+    navigateView("settings");
+  }
+  // A newly selected screen should start at its top, not at the previous
+  // page's document scroll offset. Data refreshes do not trigger this effect.
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
+  const billingCache = useRef({ data: null, pending: null });
+  const loanRequest = useRef(0);
+  const selectedLoanTarget = useRef(null);
+  const listRequest = useRef(0);
+  const createLock = useRef(false);
+  const [creatingLoan, setCreatingLoan] = useState(false);
+  const [loanLoading, setLoanLoading] = useState(false);
   const [loanSearch, setLoanSearch] = useState("");
   const [portfolioTab, setPortfolioTab] = useState("all");
   const [portfolioSort, setPortfolioSort] = useState({ key: "", direction: 1 });
@@ -422,8 +446,10 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   const [portfolioMissing, setPortfolioMissing] = useState(0);
   const [portfolioRetry, setPortfolioRetry] = useState(0);
   useEffect(() => {
-    if (view !== "loans" && view !== "dashboard" && view !== "settings") return;
+    // Refresh only when the loan records change or a retry is requested.
+    // Switching Dashboard / Loans / Settings must not clear or reload these data.
     let cancelled = false;
+    const controller = new AbortController();
     setPortfolioDetails({});
     setPortfolioMissing(0);
     setPortfolioLoading(true);
@@ -434,15 +460,15 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
       for (let i = 0; i < loans.length && !cancelled; i += 6) {
         const batch = await Promise.all(loans.slice(i, i+6).map(async l => {
           if (l.fields && Object.hasOwn(l.fields, "LOAN_NUMBER") && Object.hasOwn(l.fields, "PROPERTY_ADDRESS") && ["LOAN_AMOUNT", "INTEREST_RATE", "MATURITY_DATE", "STATE", "LOAN_POSITION"].every(k => Object.hasOwn(l.fields, k))) return [l.id, pick(l.fields)];
-          try { const d = await apiJson(`/api/loans/${l.id}`); return [l.id, pick(d.fields)]; }
+          try { const d = await apiJson(`/api/loans/${l.id}`, {signal:controller.signal}); return [l.id, pick(d.fields)]; }
           catch { missing++; return [l.id, pick(l.fields)]; }
         }));
         if (!cancelled) setPortfolioDetails(prev => ({...prev, ...Object.fromEntries(batch)}));
       }
       if (!cancelled) { setPortfolioMissing(missing); setPortfolioLoading(false); }
     })();
-    return () => { cancelled = true; };
-  }, [view, loans, portfolioRetry]);
+    return () => { cancelled = true; controller.abort(); };
+  }, [loans, portfolioRetry]);
 
   const [openGroup, setOpenGroup] = useState("Loan Details");
   const [activeId, setActiveId] = useState(null);
@@ -463,6 +489,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   const [disclosureErrorMsg, setDisclosureErrorMsg] = useState("");
   const [loadingList, setLoadingList] = useState(true);
   const [workspaceError, setWorkspaceError] = useState("");
+  const [prelimDraftId, setPrelimDraftId] = useState(null);
 
   // Blob URLs contain private PDFs in browser memory; release them when changed/unmounted.
   useEffect(() => {
@@ -504,7 +531,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
     setWorkspaceError("");
   }
 
-  const schedule = simulateSchedule(fields);
+  const schedule = useMemo(() => simulateSchedule(fields), [fields]);
   const [profiles, setProfiles] = useState([]);
   const [profileType, setProfileType] = useState("lender");
   const [selectedProfile, setSelectedProfile] = useState("");
@@ -626,37 +653,62 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
   }
 
 
-  const refreshList = useCallback(async () => {
-    const data = await apiJson("/api/loans");
+  const refreshList = useCallback(async (signal) => {
+    const request = ++listRequest.current;
+    const data = await apiJson("/api/loans", { signal });
     if (!Array.isArray(data)) throw new Error("The server did not return a loan list. Check your Vite API proxy.");
-    setLoans(data);
+    if (!signal?.aborted && request === listRequest.current) setLoans(data);
     return data;
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const initialSelection = loanRequest.current;
     (async () => {
       try {
-        const data = await refreshList();
-        if (data.length > 0) { await openLoan(data[0].id); setView(new URLSearchParams(window.location.search).get("settings") === "billing" ? "settings" : "dashboard"); }
+        const data = await refreshList(controller.signal);
+        if (!controller.signal.aborted) setLoadingList(false);
+        // Preselect the latest loan silently; never redirect to its editor or
+        // back to Dashboard while the user is already on another screen.
+        if (!controller.signal.aborted && data.length > 0 &&
+            initialSelection === loanRequest.current && !createLock.current) {
+          await openLoan(data[0].id, { navigate: false, signal: controller.signal });
+        }
       } catch (err) {
-        setWorkspaceError(err.message || "Unable to load loans.");
+        if (!controller.signal.aborted) setWorkspaceError(err.message || "Unable to load loans.");
       } finally {
-        setLoadingList(false);
+        if (!controller.signal.aborted) setLoadingList(false);
       }
     })();
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [refreshList]);
 
-  async function openLoan(id) {
-    setActiveId(id);
-    setView("information");
+  async function openLoan(id, { navigate = true, signal } = {}) {
+    if (createLock.current || signal?.aborted) return;
+    const request = ++loanRequest.current;
+    selectedLoanTarget.current = id;
+    const isCurrent = () => request === loanRequest.current && !signal?.aborted;
+    if (navigate) {
+      navigateView("information");
+      setActiveId(null);
+      setPrelimDraftId(null);
+      setWorkspaceError("");
+    }
+    setLoanLoading(true);
     let data;
     try {
-      data = await apiJson(`/api/loans/${id}`);
+      data = await apiJson(`/api/loans/${id}`, { signal });
+      if (!isCurrent()) return;
       setWorkspaceError("");
     } catch (err) {
-      setWorkspaceError(err.message || "Unable to open loan.");
+      if (isCurrent()) {
+        selectedLoanTarget.current = null;
+        setWorkspaceError(err.message || "Unable to open loan.");
+      }
       return;
+    } finally {
+      if (isCurrent()) setLoanLoading(false);
     }
     const incoming = { ...emptyFields(), ...data.fields };
     incoming.DEFERRED_INTEREST = ""; // Retired override; prevent old saved values from controlling payoff preview.
@@ -671,43 +723,125 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
     if (!Array.isArray(incoming.LENDER_DISCLOSURE_ROWS) || incoming.LENDER_DISCLOSURE_ROWS.length === 0) {
       incoming.LENDER_DISCLOSURE_ROWS = [emptyLenderDisclosureRow()];
     }
+    // Apply the matching record ID and form values together. Stale responses
+    // cannot write another borrower's data into the current loan.
+    setActiveId(id);
+    setPrelimDraftId(null);
     setFields(incoming);
     setLabelInput(data.label || "");
     setSaveStatus("idle");
   }
 
+  const packageOnly = workspaceAccess?.access_type === "package";
+  const paidPlan = workspaceAccess?.access_type === "paid";
+  const newLoanAvailable = packageOnly ? workspaceAccess.packages_available>0 :
+    paidPlan ? workspaceAccess.monthly_remaining>0 : true;
+  async function refreshAccessSnapshot() {
+    try {
+      const next = await apiJson("/api/billing/access");
+      onAccessChange?.(next);
+    } catch { /* The API enforces limits even if the dashboard summary is stale. */ }
+  }
   async function handleAddLoan() {
+    if (!newLoanAvailable) {
+      setWorkspaceError(packageOnly?"Purchase another package in Settings → Billing.":"Monthly allowance used. Review Settings → Billing.");
+      return;
+    }
+    if (createLock.current) return;
+    createLock.current = true;
+    setCreatingLoan(true);
+    const navigation = navigationVersion.current;
+    ++loanRequest.current;
+    setLoanLoading(false);
     try {
       const data = await apiJson("/api/loans", { method: "POST" });
-      await refreshList();
+      if (!data?.id) throw new Error("Loan creation did not return an ID.");
+      selectedLoanTarget.current = data.id;
       setActiveId(data.id);
-      setView("information");
+      setPrelimDraftId(null);
+      if (navigation === navigationVersion.current) navigateView("information");
       setOpenGroup("Loan Details");
       setFields(emptyFields());
       setLabelInput(data.label || "New Loan");
       setSaveStatus("idle");
       setWorkspaceError("");
+      // The creation succeeded independently of these follow-up reads.
+      await Promise.all([
+        refreshList().catch(() => setWorkspaceError("Loan created, but the list could not be refreshed. Please refresh the page.")),
+        refreshAccessSnapshot()
+      ]);
     } catch (err) {
       setWorkspaceError(err.message || "Unable to create loan.");
+    } finally {
+      createLock.current = false;
+      setCreatingLoan(false);
+    }
+  }
+
+  async function handleCreateFromPrelim(patch, state) {
+    if (!newLoanAvailable) throw new Error("No new loan package available. Check Settings → Billing.");
+    if (!["FL", "CA", "TN"].includes(state)) {
+      throw new Error("Confirm a supported loan document state.");
+    }
+
+    // Defense in depth: never copy current record ownership, borrower vesting,
+    // legal descriptions, lien balances or loan terms from an AI extraction.
+    const allowed = ["PROPERTY_ADDRESS", "PROPERTY_CITY", "PROPERTY_STATE",
+      "PROPERTY_ZIP", "COUNTY", "APN", "TITLE_NUMBER"];
+    const cleaned = Object.fromEntries(allowed.filter(key =>
+      typeof patch?.[key] === "string" && patch[key].trim()
+    ).map(key => [key, patch[key].trim()]));
+    if (!Object.keys(cleaned).length) throw new Error("Select at least one property field.");
+    if (cleaned.PROPERTY_STATE && cleaned.PROPERTY_STATE !== state) {
+      throw new Error("Property state does not match the confirmed loan document state.");
+    }
+
+    if (createLock.current) throw new Error("A loan is already being created. Please wait.");
+    createLock.current = true;
+    setCreatingLoan(true);
+    const navigation = navigationVersion.current;
+    ++loanRequest.current;
+    setLoanLoading(false);
+    try {
+      const data = await apiJson("/api/loans", { method: "POST" });
+      if (!data?.id) throw new Error("Loan creation did not return an ID.");
+      setFields({ ...emptyFields(), ...cleaned, STATE: state });
+      setLabelInput(cleaned.PROPERTY_ADDRESS || data.label || "New Loan");
+      selectedLoanTarget.current = data.id;
+      setActiveId(data.id);
+      setPrelimDraftId(data.id);
+      setOpenGroup("Property");
+      setSaveStatus("idle");
+      setWorkspaceError("");
+      if (navigation === navigationVersion.current) navigateView("information");
+      // The POST creates a blank record; extracted values remain an editable draft.
+      await Promise.all([
+        refreshList().catch(() => setWorkspaceError(
+          "The draft was created, but the loan list could not be refreshed. Save your draft and refresh the list."
+        )),
+        refreshAccessSnapshot()
+      ]);
+    } finally {
+      createLock.current = false;
+      setCreatingLoan(false);
     }
   }
 
   async function handleDeleteLoan(id, e) {
     e.stopPropagation();
-    if (!window.confirm("Delete this loan? This can't be undone.")) return;
+    if (createLock.current || !window.confirm("Delete this loan? This can't be undone. Any package allocation remains used.")) return;
     try {
       await apiJson(`/api/loans/${id}`, { method: "DELETE" });
-      const data = await refreshList();
-      if (activeId === id) {
-        if (data.length > 0) {
-          await openLoan(data[0].id);
-        } else {
-          setActiveId(null);
-          setFields(emptyFields());
-          setLabelInput("");
-          setView("loans");
-        }
+      if (selectedLoanTarget.current === id) {
+        selectedLoanTarget.current = null;
+        ++loanRequest.current;
+        setActiveId(null);
+        setPrelimDraftId(null);
+        setLoanLoading(false);
+        setFields(emptyFields());
+        setLabelInput("");
       }
+      await refreshList();
       setWorkspaceError("");
     } catch (err) {
       setWorkspaceError(err.message || "Unable to delete loan.");
@@ -763,6 +897,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
         body: JSON.stringify({ fields: { ...fields, DEFERRED_INTEREST: "", PAYMENT_ROWS: schedule.valid ? schedule.rows : paymentRows }, label: labelInput }),
       });
       setLabelInput(data.label);
+      setPrelimDraftId(null);
       await refreshList();
       setSaveStatus("saved");
       setTimeout(() => setSaveStatus("idle"), 1500);
@@ -826,6 +961,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
 
   async function handleGenerate() {
     if (!activeId) return;
+    if (packageOnly && !window.confirm("Download the standard package now? This consumes your one-time download for this loan. Save and review the loan terms before continuing.")) return;
     setGenStatus("generating");
     setErrorMsg("");
     try {
@@ -856,6 +992,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
+      await refreshAccessSnapshot();
 
       setGenStatus("idle");
     } catch (err) {
@@ -1166,9 +1303,9 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
         <div className="zd-brand"><ZapDocsLogo className="zd-workspace-logo" width={156} height={44} /></div>
         <div className="zd-side-caption">WORKSPACE</div>
         <nav className="zd-nav" aria-label="Workspace navigation">
-          {[["dashboard","Dashboard","grid"],["loans","Loans","folder"],["information","Loan Information","file"]].map(([key,label,icon])=><button key={key} type="button" className={view===key?"active":""} aria-current={view===key?"page":undefined} onClick={()=>setView(key)}><WorkspaceIcon name={icon}/><span>{label}</span></button>)}
+          {[["dashboard","Dashboard","grid"],["loans","Loans","folder"],["information","Loan Information","file"]].map(([key,label,icon])=><button key={key} type="button" className={view===key?"active":""} aria-current={view===key?"page":undefined} onClick={()=>navigateView(key)}><WorkspaceIcon name={icon}/><span>{label}</span></button>)}
         </nav>
-        <div className="zd-side-bottom"><button type="button" className={view==="settings"?"active":""} aria-current={view==="settings"?"page":undefined} onClick={()=>setView("settings")} style={view==="settings"?{color:"#302dfb",background:"#ededff"}:undefined}><WorkspaceIcon name="settings"/> Settings</button><button type="button" onClick={onHome}><WorkspaceIcon name="home"/> Website</button><button type="button" onClick={onSignOut}><WorkspaceIcon name="logout"/> Sign out</button>
+        <div className="zd-side-bottom"><button type="button" className={view==="settings"?"active":""} aria-current={view==="settings"?"page":undefined} onClick={()=>navigateView("settings")} style={view==="settings"?{color:"#302dfb",background:"#ededff"}:undefined}><WorkspaceIcon name="settings"/> Settings</button><button type="button" onClick={onHome}><WorkspaceIcon name="home"/> Website</button><button type="button" onClick={onSignOut}><WorkspaceIcon name="logout"/> Sign out</button>
           <div className="zd-account" aria-label="Signed-in account" title={accountEmail ? `${accountName} · ${accountEmail}` : accountName}>
             <span className="zd-account-avatar" aria-hidden="true">{accountInitials}</span>
             <div className="zd-account-copy"><strong>{accountName}</strong><small>{accountEmail || "Signed in"}</small></div>
@@ -1177,15 +1314,15 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
       </aside>
       <main className="zd-main">
         <header className="zd-top">
-          <div><h1>{view==="dashboard"?"Dashboard":view==="loans"?"Loans":view==="settings"?"Settings":"Loan Information"}</h1><small>{view==="settings" ? "Manage your account and preferences" : activeId ? `Current loan: ${labelInput||"New Loan"}` : "Manage and generate your loan documents"}</small></div>
-          <div className="zd-top-actions"><button className="zd-button" onClick={onHome}>Home</button><button className="zd-button" onClick={onSignOut}>Sign out</button><button className="zd-button primary" onClick={handleAddLoan}>＋ New Loan</button></div>
+          <div><h1>{view==="dashboard"?"Dashboard":view==="loans"?"Loans":view==="settings"?"Settings":"Loan Information"}</h1><small>{view==="settings" ? "Manage your account and preferences" : activeId ? `Current loan: ${labelInput||"New Loan"}` : "Manage and generate your loan documents"}</small>{workspaceAccess && <small style={{marginTop:5,fontSize:11,color:"#4859ba",fontWeight:700}}>{workspaceAccess.mode === "test" ? "Test environment · " : ""}{workspaceAccess.access_type === "paid" ? `${workspaceAccess.plan} · ${workspaceAccess.monthly_used}/${workspaceAccess.monthly_limit} new packages used` : workspaceAccess.access_type === "package" ? `Pay As You Go · ${workspaceAccess.packages_available} new packages · ${workspaceAccess.packages_ready} ready downloads` : workspaceAccess.access_type === "beta" ? "Beta plan · $0/month" : "Open beta setup"}</small>}</div>
+          <div className="zd-top-actions"><button className="zd-button" onClick={onHome}>Home</button><button className="zd-button" onClick={onSignOut}>Sign out</button><button className="zd-button primary" onClick={handleAddLoan} disabled={creatingLoan}>＋ New Loan</button></div>
         </header>
         <div className="zd-content">
           {workspaceError && <div role="alert" className="zd-alert">{workspaceError}</div>}
-          {view==="settings" && <Settings supabase={supabase} user={user} apiJson={apiJson} profiles={profiles} loadProfiles={loadProfiles} profileCategories={PROFILE_CATEGORIES} upcomingLoans={upcomingLoans} />}
+          {view==="settings" && <Settings supabase={supabase} user={user} apiJson={apiJson} profiles={profiles} loadProfiles={loadProfiles} profileCategories={PROFILE_CATEGORIES} upcomingLoans={upcomingLoans} onAccessChange={onAccessChange} activeTab={settingsTab} onTabChange={setSettingsTab} billingCache={billingCache.current} />}
           {view==="dashboard" && <div className="zd-dashboard">
-            <section className="zd-welcome"><div><div className="zd-eyebrow">YOUR LENDING WORKSPACE</div><h2>Manage loans with confidence.</h2><p>Create loan records, organize transaction details and prepare your closing documents in one place.</p><div className="zd-welcome-actions"><button className="zd-button zd-white" onClick={handleAddLoan}><WorkspaceIcon name="plus"/> New loan</button><button className="zd-button zd-ghost" onClick={()=>setView("loans")}>Browse loans <WorkspaceIcon name="arrow"/></button></div></div><div className="zd-hero-art" aria-hidden="true"><div className="zd-art-sheet back"/><div className="zd-art-sheet front"><WorkspaceIcon name="file"/><i/><i/><i/><span><WorkspaceIcon name="check"/></span></div></div></section>
-            <div className="zd-overview-head"><div><div className="zd-eyebrow">AT A GLANCE</div><h2>Loan overview</h2></div><button className="zd-button" onClick={()=>setView("loans")}>View all loans <WorkspaceIcon name="arrow"/></button></div>
+            {newLoanAvailable?<PrelimImport authFetch={authFetch} onCreate={handleCreateFromPrelim}/>:<div className="zd-alert">No new package allowance available. <button type="button" className="zd-button" onClick={openBilling}>Open billing</button></div>}
+            <div className="zd-overview-head"><div><div className="zd-eyebrow">AT A GLANCE</div><h2>Loan overview</h2></div><button className="zd-button" onClick={()=>navigateView("loans")}>View all loans <WorkspaceIcon name="arrow"/></button></div>
             <div className="zd-dashboard-kpis">
               {[["Saved loans",loadingList?"—":loans.length,"All saved loan records","folder","blue"],["Recorded loan volume",dashboardBusy?"—":amountRows.length?dashboardMoney(totalAmount):loans.length?"—":"$0",`${amountRows.length} of ${loans.length} records with principal`,"file","green"],["Average interest rate",dashboardBusy||averageRate===null?"—":`${averageRate.toFixed(2)}%`,`${rateRows.length} records with valid rates · unweighted`,"check","purple"],["Maturing in 90 days",dashboardBusy?"—":upcomingLoans.length,"Based on recorded maturity dates","shield","orange"]].map(([label,value,desc,icon,tone])=><div className={`zd-card zd-summary-tile ${tone}`} key={label}><div className="zd-metric-top"><span>{label}</span><span className="zd-summary-icon"><WorkspaceIcon name={icon}/></span></div><strong>{value}</strong><small>{desc}</small></div>)}
             </div>
@@ -1195,24 +1332,28 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
               {dashboardChart("Maturity breakdown","LOAN TIMELINE",maturityMix,"Based on recorded maturity dates")}
               {dashboardChart("Lien positions","LOAN STRUCTURE",positionMix,"First, second and other positions")}
             </div>
-            {user.user_metadata?.maturity_alerts !== false && <section className="zd-card zd-maturity-card"><div className="zd-toolbar"><div><div className="zd-eyebrow">NEXT 90 DAYS</div><h2>Upcoming maturities</h2><p className="zd-hint">Recorded dates only — not a servicing or payment status.</p></div><button className="zd-button" onClick={()=>{setPortfolioTab("upcoming");setLoanSearch("");setView("loans");}}>View loans <WorkspaceIcon name="arrow"/></button></div>
+            {user.user_metadata?.maturity_alerts !== false && <section className="zd-card zd-maturity-card"><div className="zd-toolbar"><div><div className="zd-eyebrow">NEXT 90 DAYS</div><h2>Upcoming maturities</h2><p className="zd-hint">Recorded dates only — not a servicing or payment status.</p></div><button className="zd-button" onClick={()=>{setPortfolioTab("upcoming");setLoanSearch("");navigateView("loans");}}>View loans <WorkspaceIcon name="arrow"/></button></div>
               {dashboardBusy?<p className="zd-hint">Loading loan details…</p>:!upcomingLoans.length?<p className="zd-hint">No recorded maturities in the next 90 days.</p>:upcomingLoans.slice(0,5).map(r=><button type="button" className="zd-maturity-row" key={r.id} onClick={()=>openLoan(r.id)}><span><strong>{r.label||"Untitled loan"}</strong><small>{formatDate(r.maturity)} · {r.state||"State unspecified"}</small></span><span className="zd-days">{r.days===0?"Today":`${r.days} days`}</span></button>)}
             </section>}
             <div className="zd-card zd-account-summary"><span className="zd-metric-icon green"><WorkspaceIcon name="users"/></span><div><strong>{accountName}</strong><small>{accountEmail}</small></div><div><strong>{profiles.length}</strong><small>Reusable profiles</small></div><div><strong>{activeId?labelInput||"New Loan":"None selected"}</strong><small>Current loan</small></div></div>
-            <div className="zd-dashboard-grid"><section className="zd-card zd-recent"><div className="zd-toolbar"><div><h2>Recent loans</h2><p className="zd-hint">Continue working on your saved records.</p></div><button className="zd-button" onClick={()=>setView("loans")}>See all <WorkspaceIcon name="arrow"/></button></div>
-              {loadingList?<p className="zd-empty">Loading your loans…</p>:loans.length===0?<div className="zd-empty"><WorkspaceIcon name="folder"/><p>No saved loans yet.</p><button className="zd-button primary" onClick={handleAddLoan}>Create your first loan</button></div>:<div className="zd-table-wrap"><table className="zd-table zd-recent-table"><thead><tr><th>Loan name</th><th>Record</th><th>Action</th></tr></thead><tbody>{loans.slice(0,6).map(l=><tr key={l.id}><td><div className="zd-loan-name"><span className="zd-file-icon"><WorkspaceIcon name="file"/></span><strong>{l.label||"Untitled loan"}</strong></div></td><td><span className="zd-record-pill">{l.id===activeId?"Current":"Saved"}</span></td><td><button className="zd-button zd-open" onClick={()=>openLoan(l.id)}>Open <WorkspaceIcon name="arrow"/></button></td></tr>)}</tbody></table></div>}
-            </section><aside className="zd-card zd-quick"><h2>Quick actions</h2><p className="zd-hint">Pick up where you left off.</p>{[["plus","Create a loan","Start a new loan record",handleAddLoan],["folder","Browse loans","Find an existing transaction",()=>setView("loans")],["file","Loan information","Continue editing your current loan",()=>setView("information")]].map(([icon,title,desc,action])=><button type="button" className="zd-quick-link" key={title} onClick={action}><span className="zd-metric-icon"><WorkspaceIcon name={icon}/></span><span><strong>{title}</strong><small>{desc}</small></span><WorkspaceIcon name="arrow"/></button>)}<div className="zd-quick-note"><WorkspaceIcon name="shield"/><span>Review generated documents before use. During beta, use sample or redacted information.</span></div></aside></div>
+            <div className="zd-dashboard-grid"><section className="zd-card zd-recent"><div className="zd-toolbar"><div><h2>Recent loans</h2><p className="zd-hint">Continue working on your saved records.</p></div><button className="zd-button" onClick={()=>navigateView("loans")}>See all <WorkspaceIcon name="arrow"/></button></div>
+              {loadingList?<p className="zd-empty">Loading your loans…</p>:loans.length===0?<div className="zd-empty"><WorkspaceIcon name="folder"/><p>No saved loans yet.</p><button className="zd-button primary" onClick={handleAddLoan} disabled={creatingLoan}>Create your first loan</button></div>:<div className="zd-table-wrap"><table className="zd-table zd-recent-table"><thead><tr><th>Loan name</th><th>Record</th><th>Action</th></tr></thead><tbody>{loans.slice(0,6).map(l=><tr key={l.id}><td><div className="zd-loan-name"><span className="zd-file-icon"><WorkspaceIcon name="file"/></span><strong>{l.label||"Untitled loan"}</strong></div></td><td><span className="zd-record-pill">{l.id===activeId?"Current":"Saved"}</span></td><td><button className="zd-button zd-open" onClick={()=>openLoan(l.id)}>Open <WorkspaceIcon name="arrow"/></button></td></tr>)}</tbody></table></div>}
+            </section><aside className="zd-card zd-quick"><h2>Quick actions</h2><p className="zd-hint">Pick up where you left off.</p>{[["plus","Create a loan","Start a new loan record",handleAddLoan],["folder","Browse loans","Find an existing transaction",()=>navigateView("loans")],["file","Loan information","Continue editing your current loan",()=>navigateView("information")]].map(([icon,title,desc,action])=><button type="button" className="zd-quick-link" key={title} onClick={action} disabled={action===handleAddLoan && creatingLoan}><span className="zd-metric-icon"><WorkspaceIcon name={icon}/></span><span><strong>{title}</strong><small>{desc}</small></span><WorkspaceIcon name="arrow"/></button>)}<div className="zd-quick-note"><WorkspaceIcon name="shield"/><span>Review generated documents before use. During beta, use sample or redacted information.</span></div></aside></div>
           </div>}
           {view==="loans" && <section className="zd-card zd-portfolio">
-            <div className="zd-toolbar"><div><div className="zd-eyebrow">LOAN WORKSPACE</div><h2>Loan portfolio</h2><p className="zd-hint">Search, filter and open saved loan records.</p></div><button className="zd-button primary" onClick={handleAddLoan}>＋ New loan</button></div>
+            <div className="zd-toolbar"><div><div className="zd-eyebrow">LOAN WORKSPACE</div><h2>Loan portfolio</h2><p className="zd-hint">Search, filter and open saved loan records.</p></div><button className="zd-button primary" onClick={handleAddLoan} disabled={creatingLoan}>＋ New loan</button></div>
             <nav className="zd-portfolio-tabs" aria-label="Filter loans">{portfolioTabs.map(([key,title,test])=><button type="button" key={key} aria-pressed={portfolioTab===key} className={portfolioTab===key?"active":""} onClick={()=>setPortfolioTab(key)}>{title}<span>{loadingList||portfolioLoading?"…":portfolioRows.filter(test).length}</span></button>)}</nav>
             <div className="zd-portfolio-tools"><input className="zd-search" aria-label="Search loan portfolio" placeholder="Search name, loan number, address…" value={loanSearch} onChange={e=>setLoanSearch(e.target.value)}/><span className="zd-hint" role="status">{loadingList?"Loading loans…":`${filteredLoans.length} of ${loans.length} loans${portfolioLoading?" · Loading details…":""}`}</span><button className="zd-button" type="button" disabled={portfolioLoading} onClick={()=>{setLoanSearch("");setPortfolioTab("all");setPortfolioSort({key:"",direction:1});}}>Clear filters</button></div>
             {portfolioMissing>0&&<p className="zd-hint" role="status">Details could not be loaded for {portfolioMissing} records. <button className="zd-button" onClick={()=>setPortfolioRetry(n=>n+1)}>Retry</button></p>}
             <div className="zd-portfolio-scroll" tabIndex={0} aria-label="Scrollable loan table"><table className="zd-portfolio-table"><thead><tr><th scope="col">Loan details</th>{portfolioColumns.map(([key,title])=><th key={key} scope="col" aria-sort={portfolioSort.key===key?(portfolioSort.direction===1?"ascending":"descending"):"none"}><button type="button" onClick={()=>setPortfolioSort(prev=>({key,direction:prev.key===key?-prev.direction:1}))}>{title}<span aria-hidden="true">{portfolioSort.key===key?(portfolioSort.direction===1?"↑":"↓"):"↕"}</span></button></th>)}<th scope="col">Actions</th></tr></thead><tbody>{filteredLoans.map(r=><tr key={r.id}><td><button className="zd-portfolio-open" onClick={()=>openLoan(r.id)}>Open <span aria-hidden="true">↗</span></button></td>{portfolioColumns.map(([key])=><td key={key} className={key==="amount"||key==="rate"?"numeric":undefined}>{key==="state"&&r.state?<span className="zd-portfolio-state">{r.state}</span>:portfolioCell(r,key)}</td>)}<td><button className="zd-portfolio-delete" onClick={e=>handleDeleteLoan(r.id,e)}>Delete</button></td></tr>)}{!filteredLoans.length&&<tr><td colSpan={portfolioColumns.length+2} className="zd-portfolio-empty">{loadingList||portfolioLoading?"Loading loan records…":"No matching loans."}</td></tr>}</tbody></table></div>
             <p className="zd-hint">Scroll horizontally for more columns. Maturity filters use recorded dates only, not payment or servicing status.</p>
           </section>}
-          {view==="information" && !activeId && <div className="zd-card"><h2>No loan selected</h2><p className="zd-hint">Choose an existing loan or create a new one to enter information.</p><button className="zd-button primary" onClick={()=>setView("loans")}>Browse loans</button></div>}
-          {view==="information" && activeId && <>
+          {view==="information" && (loanLoading || creatingLoan || (loadingList && !activeId)) && <div className="zd-card" role="status" aria-live="polite" style={{minHeight:112}}>Loading loan information…</div>}
+          {view==="information" && !loanLoading && !creatingLoan && !loadingList && !activeId && <div className="zd-card"><h2>No loan selected</h2><p className="zd-hint">Choose an existing loan or create a new one to enter information.</p><button className="zd-button primary" onClick={()=>navigateView("loans")}>Browse loans</button></div>}
+          {view==="information" && !loanLoading && !creatingLoan && activeId && <>
+            {prelimDraftId === activeId && <div role="status" style={{background:"#edf8f4",border:"1px solid #b6e3d2",borderRadius:10,padding:"12px 15px",marginBottom:15,fontSize:13,color:"#176850",lineHeight:1.55}}>
+              <strong>Prelim imported into your new loan draft.</strong> Review the selected property details against the original report, enter verified borrower and loan terms, then click Save Loan. Your imported values are not saved yet.
+            </div>}
             <div className="zd-form-header"><div style={{flex:"1 1 260px"}}><label className="zd-field-label" htmlFor="zd-loan-label">Loan name</label><input className="zd-input" id="zd-loan-label" placeholder="Example: Smith - 1037 Garfield" value={labelInput} onChange={e=>setLabelInput(e.target.value)} /></div><div><label className="zd-field-label">Loan state</label><div className="zd-state"><button className={fields.STATE==="FL"?"active":""} onClick={()=>handleChange("STATE","FL")}>Florida</button><button className={fields.STATE==="CA"?"active":""} onClick={()=>handleChange("STATE","CA")}>California</button><button className={fields.STATE==="TN"?"active":""} onClick={()=>handleChange("STATE","TN")}>Tennessee</button></div></div></div>
             <div className="zd-edit-layout"><nav className="zd-sections" aria-label="Loan information sections">{visibleGroups.map(g=><button key={g.name} className={selectedGroup.name===g.name?"active":""} onClick={()=>setOpenGroup(g.name)}>{g.name}</button>)}</nav>
               <div><section className="zd-card"><h2 className="zd-section-title">{selectedGroup.name}</h2><p className="zd-lead">Enter information once. Saved company profiles are available inside the relevant section.</p>
@@ -1425,7 +1566,7 @@ function LoanWorkspace({ onHome, onSignOut, user }) {
                 <p className="zd-hint" style={{flexShrink:0,margin:0}}>Preview only. Final signed documents must be independently reviewed before closing.</p>
               </div>
             </div>}
-            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={!activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating"} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":"Generate Documents"}</button>{fields.STATE !== "TN" && <button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button>}{fields.STATE !== "TN" && <button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button>}</div>
+            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={packageOnly || !activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating" || (packageOnly && !workspaceAccess.packages_ready)} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":packageOnly?"Download one package":"Generate Documents"}</button>{!packageOnly && fields.STATE !== "TN" && <button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button>}{!packageOnly && fields.STATE !== "TN" && <button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button>}</div>
             {genStatus==="error"&&<p className="error-msg" role="alert">{errorMsg}</p>}{lenderInstStatus==="error"&&<p className="error-msg" role="alert">{lenderInstErrorMsg}</p>}{disclosureStatus==="error"&&<p className="error-msg" role="alert">{disclosureErrorMsg}</p>}
           </>}
         </div>
@@ -1567,9 +1708,9 @@ function ZapPricingComparison({ onPricing, onDemo }) {
           ))}
         </div>
         <div className="zc-notes">
-          <p>Illustrative comparison uses planned post-beta ZapDocs pay-per-package pricing and Lightning Docs standard per-file pricing from its Loan Documents Pricing &amp; Terms sheet reviewed December 14, 2026. Examples assume all transactions close and exclude setup fees, maintenance fees, subscriptions, taxes, integrations and additional services. Pricing and product capabilities may differ and are subject to change.</p>
+          <p>Illustrative comparison uses a hypothetical ZapDocs pay-per-package price (not currently available for purchase) and Lightning Docs standard per-file pricing from its Loan Documents Pricing &amp; Terms sheet reviewed December 14, 2026. Examples assume all transactions close and exclude setup fees, maintenance fees, subscriptions, taxes, integrations and additional services. Pricing and product capabilities may differ and are subject to change.</p>
           <p>*Lightning Docs charges additional annual maintenance fees for each additional group of five users beyond the first five. Its Mortgage Automator integration is priced at $300/file regardless of volume. Volume pricing resets monthly; the supplied schedule lists overlapping tiers at 100 files. Confirm exact tier boundaries with the provider.</p>
-          <p>ZapDocs is currently in beta. See the pricing page for plan availability, limits and applicable terms. This comparison is about pricing, not equivalence of document coverage or legal services.</p>
+          <p>Complimentary beta access is available to approved testers. The example prices above are not live offers. See the pricing page for actual available subscriptions and applicable terms. This comparison is about pricing, not equivalence of document coverage or legal services.</p>
         </div>
         <div className="zc-actions">
           <button type="button" className="zl-btn zl-btn-primary" onClick={onPricing}>View ZapDocs pricing</button>
@@ -3302,7 +3443,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                 Start with one loan record, keep the deal organized, and generate the documents
                 you need without rebuilding the same file from scratch.
               </p>
-              <button className="zl-trial-btn" onClick={() => window.location.assign("/free-trial")}>Start Free Trial</button>
+              <button className="zl-trial-btn" onClick={() => window.location.assign("/signup")}>Create account</button>
               <div className="zl-trial-note">Open the workspace and create your first loan.</div>
             </div>
           </div>
@@ -3313,7 +3454,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         <div className="zl-footer-main">
           <div className="zl-footer-cta">
             <a href="/" aria-label="ZapDocs home"><ZapDocsLogo width={165} height={46} /></a>
-            <button className="zl-footer-trial" onClick={() => window.location.assign("/free-trial")}>Start Free Trial</button>
+            <button className="zl-footer-trial" onClick={() => window.location.assign("/signup")}>Create account</button>
             <div className="zl-footer-cta-note">
               Build your first loan record and see the document workflow in action.
             </div>
@@ -3373,7 +3514,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
             <h4>Get Started</h4>
             <div className="zl-footer-links">
               <button className="zl-footer-link" onClick={onLaunch}>Open ZapDocs</button>
-              <button className="zl-footer-link" onClick={() => window.location.assign("/free-trial")}>Start free trial</button>
+              <button className="zl-footer-link" onClick={() => window.location.assign("/signup")}>Create account</button>
               <button className="zl-footer-link" onClick={onLaunch}>Create a loan</button>
             </div>
           </div>
@@ -3494,10 +3635,81 @@ const COMPARISON_ROUTES = Object.freeze({
 
 function screenFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (["/free-trial", "/demo", "/pricing"].includes(path)) return path;
+  if (["/free-trial", "/signup", "/beta", "/demo", "/pricing"].includes(path)) return path;
   if (path === "/app") return "app";
   if (Object.prototype.hasOwnProperty.call(COMPARISON_ROUTES, path)) return path;
   return seoRoute() || siteRoute() || legalRoute() || "landing";
+}
+
+function BillingWorkspaceGate({ user, onHome, onSignOut }) {
+  const [access, setAccess] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const pendingAccess = useRef(null);
+  const accessRequest = useRef(0);
+  const checkAccess = useCallback(async () => {
+    const request = ++accessRequest.current;
+    setLoading(true); setError("");
+    try {
+      if (!pendingAccess.current) {
+        const task = apiJson("/api/billing/access");
+        pendingAccess.current = task;
+        const release = () => { if (pendingAccess.current === task) pendingAccess.current = null; };
+        task.then(release, release);
+      }
+      const data = await pendingAccess.current;
+      if (request !== accessRequest.current) return;
+      if (!data || typeof data.allowed !== "boolean") throw new Error("Unable to verify billing access. Confirm the updated backend is running.");
+      setAccess(data);
+    } catch (err) {
+      if (request !== accessRequest.current) return;
+      setAccess(null);
+      setError(err.message || "Unable to verify workspace access.");
+    } finally { if (request === accessRequest.current) setLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    checkAccess();
+    return () => { ++accessRequest.current; };
+  }, [checkAccess]);
+
+  const updateAccess = useCallback(next => {
+    if (!next || typeof next.allowed !== "boolean") return;
+    ++accessRequest.current;
+    setAccess(next);
+    setLoading(false);
+  }, []);
+
+  if (access?.allowed) {
+    return <LoanWorkspace user={user} onHome={onHome} onSignOut={onSignOut} workspaceAccess={access} onAccessChange={updateAccess} />;
+  }
+
+  return (
+    <div style={{minHeight:"100vh",background:"#f5f7fb",fontFamily:"Inter,system-ui,Arial,sans-serif",color:"#15213b"}}>
+      <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",padding:"15px 28px",background:"#fff",borderBottom:"1px solid #e0e6ef"}}>
+        <ZapDocsLogo width={156} height={44}/>
+        <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+          <button type="button" onClick={onHome} style={{background:"white",border:"1px solid #d1d9e6",borderRadius:8,padding:"9px 13px",cursor:"pointer",color:"#33415e"}}>Home</button>
+          <button type="button" onClick={onSignOut} style={{background:"white",border:"1px solid #d1d9e6",borderRadius:8,padding:"9px 13px",cursor:"pointer",color:"#33415e"}}>Sign out</button>
+        </div>
+      </header>
+      <main style={{width:"min(900px,calc(100% - 32px))",margin:"32px auto"}}>
+        <section style={{background:"linear-gradient(125deg,#111638,#263584)",color:"#fff",borderRadius:18,padding:"28px 30px",marginBottom:20}}>
+          <h1 style={{fontSize:"clamp(25px,4vw,35px)",lineHeight:1.12,letterSpacing:"-.045em",margin:"0 0 11px"}}>Your ZapDocs workspace</h1>
+          <p style={{fontSize:14,lineHeight:1.6,color:"#dae2ff",margin:0}}>{loading ? "Checking your access…" : "Choose a one-time package or paid monthly plan, or have ZapDocs approve your account for the free, invite-only Beta plan."}</p>
+          <p style={{fontSize:12,color:"#c7d2fb",margin:"14px 0 0",overflowWrap:"anywhere"}}>Signed in as {user.email || "your account"}</p>
+        </section>
+        <section style={{background:"white",border:"1px solid #e0e6ef",borderRadius:15,padding:"clamp(16px,3vw,28px)"}}>
+          {loading ? <p role="status">Checking your subscription…</p> : <>
+            {error && <p role="alert" style={{background:"#fff1f2",padding:12,borderRadius:8,color:"#a51d35"}}>{error}</p>}
+            <BillingSettings apiJson={apiJson} onAccessChange={updateAccess} />
+            <button type="button" onClick={checkAccess} style={{background:"white",border:"1px solid #d1d9e6",borderRadius:8,padding:"10px 14px",marginTop:15,color:"#4236d8",cursor:"pointer"}}>Recheck workspace access</button>
+          </>}
+        </section>
+      </main>
+    </div>
+  );
 }
 
 export default function App() {
@@ -3551,7 +3763,7 @@ export default function App() {
     setScreen(path === "/app" ? "app" : path === "/" ? "landing" : path);
     window.scrollTo(0, 0);
   };
-  if (screen === "/free-trial") return <FreeTrial supabase={supabase} />;
+  if (["/free-trial", "/signup", "/beta"].includes(screen)) return <FreeTrial supabase={supabase} beta={screen === "/beta"} />;
   if (screen === "/demo") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Demo onHome={goHome} onLaunch={openApp} onPricing={()=>navigateLegal("/pricing")}/></>;
   if (screen === "/pricing") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Pricing onHome={goHome} onLaunch={openApp}/></>;
   if (["/terms", "/privacy", "/accessibility"].includes(screen)) return <ZapDocsLegal path={screen} onNavigate={navigateLegal} />;
@@ -3591,7 +3803,7 @@ export default function App() {
 
   return (
     <div>
-      <LoanWorkspace key={session.user.id} user={session.user} onHome={goHome} onSignOut={async()=>{await supabase.auth.signOut();}} />
+      <BillingWorkspaceGate key={session.user.id} user={session.user} onHome={goHome} onSignOut={async()=>{await supabase.auth.signOut();}} />
     </div>
   );
 }
