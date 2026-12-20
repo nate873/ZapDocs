@@ -1,6 +1,8 @@
 import Settings from "./settings/Settings.jsx";
+import Onboarding, { onboardingComplete, companyOnboardingComplete } from "./Onboarding.jsx";
 import BillingSettings from "./settings/BillingSettings.jsx";
 import Header, { ZapDocsLogo } from "./Header.jsx";
+import DashboardLoader, { useDashboardEntrance } from "./DashboardLoader.jsx";
 import Demo from "./Demo";
 import Pricing from "./Pricing";
 import FreeTrial from "./FreeTrial";
@@ -488,6 +490,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   const [lenderInstErrorMsg, setLenderInstErrorMsg] = useState("");
   const [disclosureErrorMsg, setDisclosureErrorMsg] = useState("");
   const [loadingList, setLoadingList] = useState(true);
+  const dashboardEntrance = useDashboardEntrance(!loadingList, view === "dashboard");
   const [workspaceError, setWorkspaceError] = useState("");
   const [prelimDraftId, setPrelimDraftId] = useState(null);
 
@@ -1198,7 +1201,9 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   }
 
   return (
-    <div className="zd-app">
+    <>
+    {dashboardEntrance !== "done" && <DashboardLoader leaving={dashboardEntrance === "leaving"} />}
+    <div className="zd-app" style={dashboardEntrance === "loading" ? { visibility: "hidden" } : undefined}>
       <style>{`
         .zd-app{--ink:#111b37;--muted:#68758f;--line:#e2e8f2;--blue:#3458e8;background:#f5f7fb;display:flex;min-height:100vh;color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;box-sizing:border-box}
         .zd-app *{box-sizing:border-box}.zd-app button,.zd-app input,.zd-app select{font:inherit}.zd-app button{cursor:pointer}
@@ -1572,6 +1577,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
         </div>
       </main>
     </div>
+    </>
   );
 }
 
@@ -3588,7 +3594,7 @@ function ZapDocsAuth() {
         if (error) throw error;
         setMessage("If this email has an account, a password-reset link has been sent.");
       } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({ email, password, options:{emailRedirectTo: window.location.origin + "/app",data:{zapdocs_onboarding_requested:true}} });
         if (error) throw error;
         if (!data.session) setMessage("Check your email for the confirmation link, then sign in.");
       } else {
@@ -3617,7 +3623,7 @@ function ZapDocsAuth() {
         {message && <p role="status" style={{ color: "#176b50" }}>{message}</p>}
         <button type="submit" disabled={pending} style={{ width: "100%", padding: 14, background: "#302dfb", border: 0, borderRadius: 9, color: "#fff", fontWeight: 800, cursor: "pointer" }}>{pending ? "Please wait…" : mode === "signup" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}</button>
         <div style={{ display: "flex", gap: 14, marginTop: 20, flexWrap: "wrap" }}>
-          <button type="button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setErrorMessage(""); setMessage(""); }} style={{ border: 0, background: "none", color: "#2623d6", cursor: "pointer" }}>{mode === "signup" ? "Already have an account? Sign in" : "Create an account"}</button>
+          <button type="button" onClick={() => { if (mode === "signup") { setMode("login"); setErrorMessage(""); setMessage(""); } else window.location.assign("/signup"); }} style={{ border: 0, background: "none", color: "#2623d6", cursor: "pointer" }}>{mode === "signup" ? "Already have an account? Sign in" : "Create an account"}</button>
           {mode !== "login" ? <button type="button" onClick={() => {setMode("login"); setMessage(""); setErrorMessage("");}} style={{ border: 0, background: "none", color: "#2623d6", cursor: "pointer" }}>Back to sign in</button> : <button type="button" onClick={() => {setMode("reset"); setMessage(""); setErrorMessage("");}} style={{ border: 0, background: "none", color: "#2623d6", cursor: "pointer" }}>Forgot password?</button>}
         </div>
       </form>
@@ -3643,6 +3649,14 @@ function screenFromLocation() {
 
 function BillingWorkspaceGate({ user, onHome, onSignOut }) {
   const [access, setAccess] = useState(null);
+  // This flag tracks UI onboarding only; the backend must always verify billing.
+  const [finishedOnboarding, setFinishedOnboarding] = useState(() => onboardingComplete(user));
+  const complete = finishedOnboarding;
+  const requested = user?.user_metadata?.zapdocs_onboarding_requested === true || companyOnboardingComplete(user);
+  const [startedOnboarding, setStartedOnboarding] = useState(() => requested);
+  useEffect(() => {
+    if (!complete && (requested || (access && !access.allowed))) setStartedOnboarding(true);
+  }, [complete, requested, access?.allowed]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -3681,7 +3695,17 @@ function BillingWorkspaceGate({ user, onHome, onSignOut }) {
     setLoading(false);
   }, []);
 
-  if (access?.allowed) {
+  // Active accounts created before onboarding was introduced are grandfathered.
+  // New self-service accounts and existing locked accounts finish company setup
+  // before choosing their plan. No metadata value grants workspace access.
+  const needsOnboarding = !complete && (startedOnboarding || requested || (access && !access.allowed));
+  if (loading && !access) return <DashboardLoader message="Verifying workspace access…" />;
+  if (!loading && access && needsOnboarding) {
+    return <Onboarding user={user} supabase={supabase} apiJson={apiJson}
+      access={access} onAccessChange={updateAccess}
+      onComplete={()=>setFinishedOnboarding(true)} onHome={onHome} onSignOut={onSignOut} />;
+  }
+  if (access?.allowed && !needsOnboarding) {
     return <LoanWorkspace user={user} onHome={onHome} onSignOut={onSignOut} workspaceAccess={access} onAccessChange={updateAccess} />;
   }
 
@@ -3798,7 +3822,7 @@ export default function App() {
   if (screen !== "app") return <ZapDocsLanding onLaunch={openApp} onLegal={navigateLegal} />;
 
   if (setupError) return <div role="alert" style={{ padding: 32, fontFamily: "system-ui", color: "#b42318" }}><h2>ZapDocs configuration error</h2><p>{setupError}</p><button onClick={goHome}>Back home</button></div>;
-  if (checkingAuth) return <p style={{ padding: 32, fontFamily: "system-ui" }}>Checking your ZapDocs session…</p>;
+  if (checkingAuth) return <DashboardLoader message="Checking your ZapDocs session…" />;
   if (!session) return <ZapDocsAuth />;
 
   return (

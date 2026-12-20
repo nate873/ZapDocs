@@ -38,7 +38,7 @@ function requestBillingSnapshot(cache, apiJson, packageSession) {
   return promise;
 }
 
-export default function BillingSettings({ apiJson, onAccessChange, billingCache }) {
+export default function BillingSettings({ apiJson, onAccessChange, billingCache, onboarding = false }) {
   const localCache = useRef({ data: null, pending: null });
   const cache = billingCache || localCache.current;
   const [data, setData] = useState(() => cache.data);
@@ -167,7 +167,7 @@ export default function BillingSettings({ apiJson, onAccessChange, billingCache 
       @media(max-width:600px){.zbill-plans{grid-template-columns:1fr}.zbill-heading{flex-wrap:wrap}.zbill-current{padding:17px}.zbill-price{font-size:26px}}
     `}</style>
     <div className="zbill-heading">
-      <div><h2>Billing & subscription</h2><p>Choose a plan or manage your current ZapDocs access.</p></div>
+      <div><h2>{onboarding ? "Available plans" : "Billing & subscription"}</h2><p>{onboarding ? "Secure checkout is handled by Stripe." : "Choose a plan or manage your current ZapDocs access."}</p></div>
       <button type="button" className="zbill-button" onClick={refresh} disabled={loading || busy}>{loading ? "Checking…" : "Refresh"}</button>
     </div>
     {checkoutResult === "success" && <div className="zbill-note" role="status"><strong>Returned from checkout</strong><p>We verify your payment or subscription directly with Stripe. If payment is still processing, refresh in a few seconds.</p></div>}
@@ -213,12 +213,14 @@ export default function BillingSettings({ apiJson, onAccessChange, billingCache 
         </article>)}</div> : <p style={{marginTop:10}}>{data.pricing_unavailable ? "Subscription prices are temporarily unavailable. Try refreshing." : "No subscription prices are configured yet."}</p>}
         {!data.checkout_enabled && <p style={{marginBottom:20}}>New paid checkout is currently unavailable. No payment is required to stay on an approved Beta plan.</p>}
       </>}
+      {!onboarding && <>
       <h3>Billing history</h3>
       {invoices.length ? <div className="zbill-lines">{invoices.map(i=><div className="zbill-line" key={i.id}>
         <div><strong>{i.number || "Invoice"}</strong><small>{date(i.created)} · {i.status}</small></div>
         <strong>{money(i.total,i.currency)}</strong>
         {typeof i.url === "string" && /^https:\/\//i.test(i.url) && <a href={i.url} target="_blank" rel="noreferrer">View invoice</a>}
       </div>)}</div> : <p style={{marginTop:10}}>{data.invoices_unavailable ? "Billing history is temporarily unavailable. Refresh or check Stripe." : "No invoices yet."}</p>}
+      </>}
     </>}
     <p className="zbill-foot">Payment details, invoices and cancellations are handled by Stripe. ZapDocs does not receive card information.</p>
   </section>;
