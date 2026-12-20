@@ -535,7 +535,7 @@ def register_billing(app, db, require_auth):
                 checkout_mode = plan['billing_type']
                 params = dict(customer=cid, mode=checkout_mode,
                     line_items=[{'price':plan['price_id'], 'quantity':1}],
-                    payment_method_types=['card'],
+                    allowed_payment_method_types=['card'],
                     # Use standard Stripe Checkout for our direct billing and invoices.
                     managed_payments={'enabled': False},
                     success_url=return_url + '&checkout=success' +
