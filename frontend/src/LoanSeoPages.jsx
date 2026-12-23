@@ -4,20 +4,32 @@ import "./LoanSeoPages.css";
 
 const SITE = "https://zapdocs.app";
 
+const HOME = {
+  title: "Automated Loan Document Software for Private Lenders",
+  description: "Automate private lending loan documents with ZapDocs. Generate state-specific packages, import prelim data with AI, and compare transparent document pricing."
+};
+
 const PAGES = {
   "/loan-document-software": {
-    title: "Loan Document Software for Private Lenders",
-    description: "Discover ZapDocs loan document generation software for private money lenders, hard money lenders and real estate lending professionals.",
-    intro: "Prepare loan documents from a centralized loan record instead of manually rebuilding closing packages for every transaction.",
+    title: "Automated Loan Document Generation for Private Lenders",
+    description: "Prepare private lending loan packages from one loan record. Explore state-specific document automation, AI prelim import, and transparent package pricing.",
+    intro: "ZapDocs automates repetitive private lending document preparation. Enter the loan information once, generate professional document drafts, and review a consistent package before closing.",
+    sectionTitle: "Automated loan documents, built for the way private lenders work",
     sections: [
-      ["Centralized loan information", "Enter borrower information, lender details, collateral, interest rates and maturity dates in one workspace."],
-      ["Document generation", "Prepare available promissory notes, mortgages, deeds of trust and related documents using state-specific templates."],
-      ["Consistent closing packages", "Review the documents together to identify discrepancies between loan terms before delivering the package for closing."]
+      ["One loan record, multiple documents", "Enter the approved loan amount, borrower and lender details, payment terms, collateral and maturity date. Generate available documents from the same saved information instead of copying it from file to file."],
+      ["State-specific closing packages", "Prepare available promissory notes, mortgages, deeds of trust, security deeds and lender paperwork for California, Florida, Tennessee, Texas and Georgia. Contents vary by state and loan structure."],
+      ["AI preliminary title report extraction", "Upload a preliminary title report PDF, review extracted property address, parcel number, county and title order number, and import selected information into a new loan draft where supported."],
+      ["Professional document preparation", "Get structured, editable loan document drafts for review by your closing team or legal counsel. Confirm the financing terms, appropriate disclosures and template suitability before use."],
+      ["Compare document preparation costs", "Compare the available plans on our pricing page. Doss Docs lists its business-purpose loan document package at $399 as of December 22, 2026. At the illustrative $99 ZapDocs per-package rate, the price difference would be $300 per package (about 75% lower), before any fees or other services. The $99 example is not a live offer; check current pricing and compare equivalent requirements, coverage and redraw terms."]
     ],
     faq: [
-      ["What is loan document software?", "Loan document software helps lenders turn transaction information into documents used to originate and close loans."],
-      ["Who is ZapDocs designed for?", "ZapDocs focuses on private real estate lenders, hard money lenders and loan originators."]
-    ]
+      ["What is automated loan document generation?", "It is software that uses structured deal information and document templates to prepare loan paperwork without manually entering the same loan terms in each file."],
+      ["Who is ZapDocs designed for?", "ZapDocs focuses on private real estate lenders, hard money lenders, mortgage brokers and loan originators."],
+      ["What should lenders look for in attorney-grade loan documents?", "Evaluate the provenance of the templates, applicable jurisdiction, transaction-specific provisions and qualified legal review. ZapDocs prepares document drafts from saved loan data; it is not a law firm or a substitute for that review."],
+      ["Does ZapDocs include AI?", "Yes. Smart Prelim Import uses AI to suggest selected property data from a preliminary title report PDF. The lender reviews and confirms the extracted information before importing it into a supported loan draft."],
+      ["How much does ZapDocs cost?", "See the live pricing page for available plans, limits and current pricing. Compare total costs and document scope for the same type of loan."]
+    ],
+    source: ["Doss Docs — published package pricing FAQ", "https://dossdocs.com/faqs-mortgage-loan-documents/"]
   },
 
   "/hard-money-loan-document-software": {
@@ -165,6 +177,288 @@ const PAGES = {
       "DocMagic — Document generation",
       "https://www.docmagic.com/document-generation"
     ]
+  },
+
+  "/ai-preliminary-title-report-extraction": {
+    "title": "AI Preliminary Title Report Extraction for Lenders",
+    "description": "Upload a preliminary title report PDF and use ZapDocs AI to extract property address, APN, county, and title order information for a loan draft.",
+    "intro": "Stop manually retyping basic property information from a prelim. Smart Prelim Import helps private lenders start a structured loan record from a preliminary title report PDF.",
+    "sectionTitle": "From preliminary title report to loan draft",
+    "sections": [
+      [
+        "Upload the preliminary title report",
+        "Upload a supported PDF through the ZapDocs workspace. AI suggests property information found in the report, rather than requiring you to enter every field from scratch."
+      ],
+      [
+        "Review extracted property details",
+        "Review the property street address, city, state, ZIP code, county, APN and title number where the report provides them. Confirm only the fields you have verified against the source report."
+      ],
+      [
+        "Import selected fields",
+        "Create a new loan draft in California, Florida or Tennessee where Smart Prelim Import is available. Manually complete verified borrower, lender, loan terms and property details that were not imported."
+      ],
+      [
+        "Keep the lender in control",
+        "AI extraction assists data entry. It does not verify title, certify ownership, determine lien position, establish borrower vesting, or replace a title company's or attorney's review."
+      ]
+    ],
+    "faq": [
+      [
+        "Can ZapDocs extract APNs from a preliminary title report?",
+        "Yes, where a supported report contains the parcel number, AI can suggest it for review before import."
+      ],
+      [
+        "Does every report or every state support AI import?",
+        "Smart Prelim Import is currently designed for California, Florida and Tennessee loan drafts, when enabled and available under your workspace access. Extraction accuracy depends on the source PDF."
+      ],
+      [
+        "Will AI automatically approve loan terms or title?",
+        "No. Review the original report and enter verified information before generating documents. It is a data-entry aid, not title or loan approval."
+      ]
+    ]
+  },
+
+  "/california-mlds-generator": {
+    "title": "California MLDS RE 882 and RE 885 Generator",
+    "description": "Generate editable California DRE mortgage loan disclosure statement PDFs, RE 882 and RE 885, using saved loan information in ZapDocs.",
+    "intro": "Prepare California Mortgage Loan Disclosure Statement drafts from the same loan information you already entered in ZapDocs. Download the RE 882 or RE 885 separately as an editable PDF.",
+    "sectionTitle": "Editable California loan disclosure forms",
+    "sections": [
+      [
+        "Separate RE 882 and RE 885 downloads",
+        "Open a California loan record and choose the applicable form from its dedicated generation button. The original DRE form layout is preserved."
+      ],
+      [
+        "Populate available loan details",
+        "Reuse saved borrower, broker, lender, property, rate and loan terms where the underlying form fields correspond to the saved information."
+      ],
+      [
+        "Complete the original disclosure",
+        "Review all fields in a PDF form editor, fill applicable fees, payoff details and comparison information, and leave signatures for the responsible parties."
+      ],
+      [
+        "Check the applicable form",
+        "Use the current DRE form instructions to determine the correct disclosure for the transaction. A generated PDF is a draft, not a completed or certified disclosure."
+      ]
+    ],
+    "faq": [
+      [
+        "Can I generate MLDS 882 and 885 independently?",
+        "Yes. For eligible standalone-document access, each form has its own button in the California loan editor."
+      ],
+      [
+        "Are the PDFs fillable?",
+        "Yes. The forms include editable fields. Any missing or transaction-specific information must be completed and checked before delivery."
+      ],
+      [
+        "Does ZapDocs determine which form I must use?",
+        "No. The responsible broker or qualified professional must determine applicability using the DRE instructions and facts of the loan."
+      ]
+    ],
+    "source": [
+      "California DRE — RE 882 traditional disclosure",
+      "https://www.dre.ca.gov/files/pdf/forms/re882.pdf"
+    ]
+  },
+
+  "/california-loan-documents": {
+    "title": "California Private Lending Loan Document Software",
+    "description": "Generate California private lending promissory notes, deeds of trust, closing packages, servicing agreements and lender disclosures from saved loan data.",
+    "intro": "Prepare California real estate loan document drafts from a centralized loan record, including deed-of-trust workflows and separate California disclosures.",
+    "sectionTitle": "Prepare California loan documents in one workspace",
+    "sections": [
+      [
+        "Secured loan paperwork",
+        "Use the saved note terms, execution city, borrower vesting, lender and property fields to prepare available notes and deeds of trust."
+      ],
+      [
+        "Investor and broker documents",
+        "Generate available standalone servicing agreements and lender disclosure materials for eligible plans."
+      ],
+      [
+        "California MLDS forms",
+        "Use the dedicated RE 882 or RE 885 generator to prepare an editable disclosure from available saved loan details, then complete the relevant disclosure fields."
+      ],
+      [
+        "Prelim and collateral review",
+        "Use Smart Prelim Import to suggest selected property fields from a PDF, then verify the actual vesting, lien information, APN and property description independently."
+      ]
+    ],
+    "faq": [
+      [
+        "Does ZapDocs generate a California deed of trust?",
+        "Yes, California's available document workflow includes a deed of trust and note."
+      ],
+      [
+        "Can I generate California lender disclosures separately?",
+        "Standalone document generation is available for eligible workspace access; check plan details."
+      ]
+    ],
+    "related": [
+      "/california-mlds-generator",
+      "/ai-preliminary-title-report-extraction",
+      "/hard-money-loan-document-software"
+    ]
+  },
+
+  "/florida-loan-documents": {
+    "title": "Florida Private Lending Loan Document Software",
+    "description": "Generate Florida private money loan documents, including available promissory notes, mortgages and lender paperwork in ZapDocs.",
+    "intro": "Prepare Florida private lending closing-document drafts for eligible real estate transactions from structured borrower, lender, collateral and payment information.",
+    "sectionTitle": "Florida mortgage document workflow",
+    "sections": [
+      [
+        "Mortgage and promissory note",
+        "Prepare the available Florida mortgage and note from the loan parties, secured property and agreed financing terms."
+      ],
+      [
+        "Prepaid payments and maturity",
+        "Record agreed payment timing, prepaid interest and the balloon amount. Review the resulting note and payment provisions against the agreed terms."
+      ],
+      [
+        "Additional loan documents",
+        "The Florida workflow includes available lender-facing documents and brokerage-related instruments depending on the package and plan."
+      ],
+      [
+        "Start with your prelim",
+        "When enabled, Smart Prelim Import can suggest selected address, parcel and title order information for a Florida loan draft."
+      ]
+    ],
+    "faq": [
+      [
+        "Does ZapDocs prepare Florida mortgages?",
+        "Yes. Florida is supported and uses a mortgage document workflow."
+      ],
+      [
+        "Can I use my existing Florida loan data to generate another draft?",
+        "You can revisit a saved record and review or update its fields. Document download availability is governed by the selected plan."
+      ]
+    ],
+    "related": [
+      "/ai-preliminary-title-report-extraction",
+      "/bridge-loan-document-software",
+      "/business-purpose-loan-documents"
+    ]
+  },
+
+  "/tennessee-loan-documents": {
+    "title": "Tennessee Private Lending Loan Document Software",
+    "description": "Prepare Tennessee private lending notes and deeds of trust with a combined document package and structured loan terms in ZapDocs.",
+    "intro": "Use ZapDocs to prepare a Tennessee loan package with consistent note, trustee and real estate collateral information.",
+    "sectionTitle": "Tennessee deed-of-trust document preparation",
+    "sections": [
+      [
+        "Tennessee closing package",
+        "Generate the available promissory note and deed of trust in the combined Tennessee package."
+      ],
+      [
+        "Trustee information",
+        "Enter the verified trustee name and address together with the property, borrower and lender information."
+      ],
+      [
+        "Payment and payoff review",
+        "Enter the negotiated loan amounts, rate, payment schedule and maturity information. Check interest calculations and payoff assumptions against the actual note terms."
+      ],
+      [
+        "Review before generating",
+        "Use the available preview and review the package with the closing team; verify property and transaction-specific provisions."
+      ]
+    ],
+    "faq": [
+      [
+        "Does ZapDocs support Tennessee?",
+        "Yes. The Tennessee document package is available."
+      ],
+      [
+        "Can I use a preliminary title report in Tennessee?",
+        "Smart Prelim Import can suggest selected property fields for Tennessee drafts where enabled."
+      ]
+    ],
+    "related": [
+      "/ai-preliminary-title-report-extraction",
+      "/business-purpose-loan-documents",
+      "/bridge-loan-document-software"
+    ]
+  },
+
+  "/texas-loan-documents": {
+    "title": "Texas Private Lending Loan Document Software",
+    "description": "Prepare Texas business-purpose private lending document drafts, including an available secured note, deed of trust, loan and security agreement, and guaranty.",
+    "intro": "Generate the Texas document package from a saved private lending loan record, with a structured deed-of-trust and business-purpose financing workflow.",
+    "sectionTitle": "Texas private lending closing package",
+    "sections": [
+      [
+        "Available document package",
+        "The Texas combined package includes a secured promissory note, deed of trust, loan and security agreement, guaranty and Exhibit A template."
+      ],
+      [
+        "Collateral and trustee data",
+        "Enter the verified property and legal description, trustee details, property occupancy and applicable homestead information."
+      ],
+      [
+        "Payment and balloon terms",
+        "Record the approved interest rate, payment amounts and maturity terms. Compare the generated draft with the agreed payment provisions."
+      ],
+      [
+        "Appropriate transaction scope",
+        "Confirm nonhomestead and business-purpose transaction eligibility with qualified professionals. The availability of a template is not a legal determination that it fits a particular loan."
+      ]
+    ],
+    "faq": [
+      [
+        "Is the Texas package available?",
+        "Yes. ZapDocs includes a Texas combined loan document package."
+      ],
+      [
+        "Does the software confirm homestead status?",
+        "No. The lender must independently verify relevant property facts and the applicability of the documents."
+      ]
+    ],
+    "related": [
+      "/business-purpose-loan-documents",
+      "/bridge-loan-document-software",
+      "/georgia-loan-documents"
+    ]
+  },
+
+  "/georgia-loan-documents": {
+    "title": "Georgia Private Lending Loan Document Software",
+    "description": "Prepare Georgia business-purpose loan document drafts including a secured note, security deed, loan and security agreement and guaranty.",
+    "intro": "Prepare the Georgia document package from one loan record, with a security-deed workflow tailored to the available Georgia templates.",
+    "sectionTitle": "Georgia security deed and note preparation",
+    "sections": [
+      [
+        "Security deed workflow",
+        "Generate the available Georgia security deed and secured promissory note in the combined closing package."
+      ],
+      [
+        "Loan and security agreement",
+        "Use the verified parties, financing terms and property information to prepare the related loan and security agreement and guaranty included in the package."
+      ],
+      [
+        "Property description and signatures",
+        "Enter the verified legal description for Exhibit A and check the precise names, capacities and signature information before closing."
+      ],
+      [
+        "Review the generated draft",
+        "Review payment amounts, maturity, collateral scope and the appropriateness of the package with the closing team."
+      ]
+    ],
+    "faq": [
+      [
+        "Does ZapDocs support Georgia loan documents?",
+        "Yes. Georgia is an available document state."
+      ],
+      [
+        "Does the Georgia package use a security deed?",
+        "Yes. The supported Georgia workflow uses a security deed rather than the Texas or Tennessee deed-of-trust templates."
+      ]
+    ],
+    "related": [
+      "/business-purpose-loan-documents",
+      "/commercial-loan-document-software",
+      "/texas-loan-documents"
+    ]
   }
 };
 
@@ -173,9 +467,11 @@ export function seoRoute() {
   return Object.hasOwn(PAGES, path) ? path : null;
 }
 
-export default function LoanSeoPage({ path }) {
-  const page = PAGES[path];
+export function useHomeSeo() {
+  usePublicPageSeo(HOME, "/");
+}
 
+function usePublicPageSeo(page, path) {
   useEffect(() => {
     if (!page) return;
 
@@ -261,7 +557,7 @@ export default function LoanSeoPage({ path }) {
           },
           ...(page.source ? { citation: page.source[1] } : {})
         },
-        {
+        ...(path === "/" ? [] : [{
           "@type": "BreadcrumbList",
           itemListElement: [
             {
@@ -277,7 +573,7 @@ export default function LoanSeoPage({ path }) {
               item: canonical
             }
           ]
-        }
+        }])
       ]
     });
 
@@ -289,6 +585,11 @@ export default function LoanSeoPage({ path }) {
       document.title = oldTitle;
     };
   }, [page, path]);
+}
+
+export default function LoanSeoPage({ path }) {
+  const page = PAGES[path];
+  usePublicPageSeo(page, path);
 
   if (!page) return null;
 
@@ -320,7 +621,7 @@ export default function LoanSeoPage({ path }) {
       </section>
 
       <section className="zseo-container zseo-section">
-        <h2>Build a better document preparation workflow</h2>
+        <h2>{page.sectionTitle || "Build a better document preparation workflow"}</h2>
         <div className="zseo-grid">
           {page.sections.map(([heading, text]) => (
             <article className="zseo-card" key={heading}>
@@ -369,6 +670,11 @@ export default function LoanSeoPage({ path }) {
           </details>
         ))}
 
+        {path === "/california-mlds-generator" && (
+          <p className="zseo-source">
+            Reference:{" "}<a href="https://www.dre.ca.gov/files/pdf/forms/re885.pdf" target="_blank" rel="noopener noreferrer">California DRE — RE 885 nontraditional disclosure</a>
+          </p>
+        )}
         {page.source && (
           <p className="zseo-source">
             Reference:{" "}
@@ -385,7 +691,7 @@ export default function LoanSeoPage({ path }) {
         <h2>Explore more loan document solutions</h2>
         <div className="zseo-links">
           {Object.entries(PAGES)
-            .filter(([url]) => url !== path)
+            .filter(([url]) => url !== path && (!page.related || page.related.includes(url) || url === "/loan-document-software"))
             .map(([url, item]) => (
               <a href={url} key={url}>
                 {item.title} →
