@@ -3154,6 +3154,32 @@ def generate(loan_id):
 
         }), 500
 
+# Standalone California Mortgage Loan Disclosure Statements (editable PDF).
+# Same authenticated standalone entitlement as the existing disclosure buttons.
+@app.post("/api/loans/<loan_id>/generate-mlds/<form>")
+@require_document_access()
+def generate_mlds_pdf(loan_id, form):
+    if form not in ("882", "885"):
+        return jsonify(error="Unknown MLDS form."), 404
+    record = user_loan(loan_id)
+    if record is None:
+        return jsonify(error="Loan not found."), 404
+    fields = record.get("fields") or {}
+    if document_state(fields.get("STATE")) != "CA":
+        return jsonify(error="MLDS RE 882 and RE 885 are California forms."), 400
+    try:
+        from mlds import generate_mlds
+        stream, filename = generate_mlds(form, fields)
+    except (ModuleNotFoundError, FileNotFoundError):
+        return jsonify(error="MLDS templates or PDF dependencies are missing on the server. Install the MLDS files and pypdf."), 503
+    except Exception as exc:
+        app.logger.warning("MLDS RE %s generation failed: %s", form, type(exc).__name__)
+        return jsonify(error="Unable to generate the editable MLDS PDF."), 500
+    response = send_file(stream, mimetype="application/pdf", as_attachment=True, download_name=filename)
+    response.headers["Cache-Control"] = "no-store, private"
+    return response
+
+
 # The servicing agreement and lender disclosure use their existing separate buttons.
 
 @app.route("/api/loans/<loan_id>/generate-lender-instructions", methods=["POST"])

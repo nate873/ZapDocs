@@ -527,6 +527,8 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   const [genStatus, setGenStatus] = useState("idle"); // idle | generating | error
   const [lenderInstStatus, setLenderInstStatus] = useState("idle"); // idle | generating | error
   const [disclosureStatus, setDisclosureStatus] = useState("idle"); // idle | generating | error
+  const [mldsGenerating, setMldsGenerating] = useState("");
+  const [mldsError, setMldsError] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [lenderInstErrorMsg, setLenderInstErrorMsg] = useState("");
   const [disclosureErrorMsg, setDisclosureErrorMsg] = useState("");
@@ -983,10 +985,10 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
     }
   }
 
-  async function saveActiveLoan() {
+  async function saveActiveLoan({ requireSchedule = true } = {}) {
     // Texas and Georgia render the manually entered Note amounts. Their
     // preview schedule is informational and is not a generation prerequisite.
-    if (!schedule.valid && !isTxGa(fields.STATE)) throw new Error(schedule.message);
+    if (requireSchedule && !schedule.valid && !isTxGa(fields.STATE)) throw new Error(schedule.message);
     // Shared helper: persist current fields before either generate action,
     // so the downloaded doc(s) always match what's on screen.
     const data = await apiJson(`/api/loans/${activeId}`, {
@@ -1171,6 +1173,39 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
       setDisclosureErrorMsg(
         err.message || "Something went wrong generating the disclosure document."
       );
+    }
+  }
+
+  async function handleGenerateMlds(form) {
+    if (!activeId || fields.STATE !== "CA" || mldsGenerating || packageOnly) return;
+    setMldsGenerating(form);
+    setMldsError("");
+    try {
+      // Disclosures are independent of full-package payment schedule validation.
+      await saveActiveLoan({ requireSchedule: false });
+      const res = await authFetch("/api/loans/" + activeId + "/generate-mlds/" + form, { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || ("MLDS RE " + form + " generation failed (" + res.status + ")."));
+      }
+      if (!res.headers.get("Content-Type")?.includes("application/pdf")) {
+        throw new Error("The server did not return a PDF. Update and restart the ZapDocs backend.");
+      }
+      const blob = await res.blob();
+      if (!blob.size) throw new Error("The generated PDF is empty.");
+      const loanNumber = String(fields.LOAN_NUMBER || "loan").replace(/[^A-Za-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80) || "loan";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "RE_" + form + "_Loan_" + loanNumber + "_Draft.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setMldsError(err.message || "Unable to generate the MLDS PDF.");
+    } finally {
+      setMldsGenerating("");
     }
   }
 
@@ -1664,7 +1699,9 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
                 <p className="zd-hint" style={{flexShrink:0,margin:0}}>Preview only. Final signed documents must be independently reviewed before closing.</p>
               </div>
             </div>}
-            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={packageOnly || !activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating" || (packageOnly && !workspaceAccess.packages_ready)} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":packageOnly?"Download one package":"Generate Documents"}</button>{!packageOnly && ["FL","CA"].includes(fields.STATE) && <button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button>}{!packageOnly && ["FL","CA"].includes(fields.STATE) && <button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button>}</div>
+            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={packageOnly || !activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating" || (packageOnly && !workspaceAccess.packages_ready)} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":packageOnly?"Download one package":"Generate Documents"}</button>{!packageOnly && ["FL","CA"].includes(fields.STATE) && <button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button>}{!packageOnly && ["FL","CA"].includes(fields.STATE) && <button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button>}{!packageOnly && fields.STATE==="CA" && <><button className="zd-button" disabled={!activeId || Boolean(mldsGenerating)} onClick={()=>handleGenerateMlds("882")}>{mldsGenerating==="882"?"Generating RE 882...":"Generate MLDS 882"}</button><button className="zd-button" disabled={!activeId || Boolean(mldsGenerating)} onClick={()=>handleGenerateMlds("885")}>{mldsGenerating==="885"?"Generating RE 885...":"Generate MLDS 885"}</button></>}</div>
+            {!packageOnly && fields.STATE==="CA" && <p className="zd-hint" style={{marginTop:8}}>MLDS downloads are editable DRE PDFs. Choose the applicable form and complete remaining disclosure fields before delivery.</p>}
+            {fields.STATE==="CA" && mldsError && <p className="error-msg" role="alert">{mldsError}</p>}
             {genStatus==="error"&&<p className="error-msg" role="alert">{errorMsg}</p>}{lenderInstStatus==="error"&&<p className="error-msg" role="alert">{lenderInstErrorMsg}</p>}{disclosureStatus==="error"&&<p className="error-msg" role="alert">{disclosureErrorMsg}</p>}
           </>}
         </div>
