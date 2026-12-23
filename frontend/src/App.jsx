@@ -60,7 +60,13 @@ async function authFetch(path, options = {}) {
 async function apiJson(path, options = {}) {
   const response = await authFetch(path, options);
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.error || data?.details || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const message = data?.error || data?.details || `Request failed (${response.status})`;
+    if (typeof message === "string" && message.includes("Texas and Georgia are internal attorney-review drafts only")) {
+      throw new Error("The server is running an older ZapDocs backend. Replace app.py and restart or redeploy the API server.");
+    }
+    throw new Error(message);
+  }
   return data;
 }
 
@@ -71,6 +77,38 @@ import notePreview from "./assets/3333.png";
 import mortgagePreview from "./assets/screenshot2.png";
 import deedPreview from "./assets/screenshot3.png";
 
+// All five states follow the standard ZapDocs document workflow.
+const TX_GA_STATE_NAMES = { TX: "Texas", GA: "Georgia" };
+const DOCUMENT_STATE_NAMES = { FL: "Florida", CA: "California", TN: "Tennessee", ...TX_GA_STATE_NAMES };
+const isTxGa = state => Object.hasOwn(TX_GA_STATE_NAMES, state);
+const usesThirty365 = state => state === "TN" || isTxGa(state);
+// Show transaction scope as ordinary loan/property fields, not an approval or review workflow.
+// Retain existing backing keys/values to avoid rewriting saved loan records.
+const TX_GA_SCOPE_FIELDS = [
+  ["REVIEW_BUSINESS_PURPOSE", "Loan Purpose"],
+  ["REVIEW_NON_OWNER_OCCUPIED", "Occupancy"],
+  ["REVIEW_TX_NON_HOMESTEAD", "Homestead Status"],
+];
+const TX_GA_FIELD_OPTIONS = {
+  REVIEW_BUSINESS_PURPOSE: [["yes","Business purpose"],["no","Consumer / personal purpose"]],
+  REVIEW_NON_OWNER_OCCUPIED: [["yes","Non-owner-occupied"],["no","Owner-occupied"]],
+  REVIEW_TX_NON_HOMESTEAD: [["yes","Verified nonhomestead"],["no","Homestead"],["unknown","Not verified"]],
+};
+const isLegacySample = fields => fields?.REVIEW_SAMPLE_CONFIRMED === "yes";
+const PORTFOLIO_FIELD_KEYS = [
+  "LOAN_NUMBER","BORROWER_1","BORROWER_2","VESTING","PROPERTY_ADDRESS","PROPERTY_CITY",
+  "PROPERTY_STATE","STATE","MATURITY_DATE","LOAN_AMOUNT","INTEREST_RATE","LOAN_POSITION",
+  "PROPERTY_TYPE","LENDER_NAME","LENDER","REVIEW_SAMPLE_CONFIRMED"
+];
+const pickPortfolioFields = f => Object.fromEntries(PORTFOLIO_FIELD_KEYS.map(key=>[key,f?.[key]??""]));
+const hasPortfolioSummary = loan => Boolean(loan?.fields && PORTFOLIO_FIELD_KEYS.every(key=>Object.hasOwn(loan.fields,key)));
+function mergePortfolioRecord(records, saved) {
+  if (!saved?.id) return records;
+  const row = {id:saved.id,label:saved.label||"",fields:pickPortfolioFields(saved.fields)};
+  return records.some(item=>item.id===row.id)
+    ? records.map(item=>item.id===row.id?{...item,...row}:item)
+    : [...records,row];
+}
 const FIELD_GROUPS = [
   {
     name: "Loan Info",
@@ -127,9 +165,11 @@ const FIELD_GROUPS = [
       ["PROPERTY_STATE", "Property State"],
       ["PROPERTY_ZIP", "Property Zip"],
       ["COUNTY", "County"],
+      ["VENUE_COUNTY", "Dispute Venue County"],
+      ["LEGAL_DESCRIPTION", "Legal Description — Exhibit A"],
       ["APN", "APN (Parcel Number)"],
       ["TITLE_NUMBER", "Title Number"],
-      ["TRUSTEE", "Trustee (CA / TN)"],
+      ["TRUSTEE", "Trustee (CA / TN / TX)"],
       ["TRUSTEE_ADDRESS", "Trustee Address (Deed of Trust)"],
       ["CITY", "Execution City (CA Note header)"],
       ["INTEREST_COMMENCE", "Interest Commencement Date"],
@@ -249,7 +289,7 @@ const FIELD_GROUPS = [
   },
 ];
 
-const ALL_FIELDS = FIELD_GROUPS.flatMap((g) => g.fields.map((f) => f[0]));
+const ALL_FIELDS = [...FIELD_GROUPS.flatMap((g) => g.fields.map((f) => f[0])), ...TX_GA_SCOPE_FIELDS.map(([key]) => key), "REVIEW_SAMPLE_CONFIRMED"];
 
 // One entry per row of the PAYMENTS table in the Note (Section 3).
 const PAYMENT_ROW_FIELDS = ["COUNT", "START", "DESCRIPTION", "RATE", "AMOUNT"];
@@ -324,7 +364,7 @@ function dateForNative(value) {
 function monthlyInterestEstimate(fields) {
   const principal = numberValue(fields.LOAN_AMOUNT);
   const rate = numberValue(fields.INTEREST_RATE);
-  return principal > 0 && rate >= 0 && rate <= 100 ? Math.round((principal * rate / (fields.STATE === "TN" ? 36500/30 : 1200) + Number.EPSILON) * 100) / 100 : null;
+  return principal > 0 && rate >= 0 && rate <= 100 ? Math.round((principal * rate / (usesThirty365(fields.STATE) ? 36500/30 : 1200) + Number.EPSILON) * 100) / 100 : null;
 }
 
 function simulateSchedule(fields) {
@@ -337,7 +377,7 @@ function simulateSchedule(fields) {
     return { valid: false, message: "Enter a valid Loan Amount, contractual Interest Rate and First Payment Date.", rows: [], installments: [] };
   }
   const cents = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-  const monthlyInterest = cents(principal * contractualRate / (fields.STATE === "TN" ? 36500/30 : 1200));
+  const monthlyInterest = cents(principal * contractualRate / (usesThirty365(fields.STATE) ? 36500/30 : 1200));
   const installments = [], derivedRows = [], warnings = [];
   let monthOffset = 0, deferredInterest = 0;
   for (let i = 0; i < rows.length; i++) {
@@ -356,7 +396,7 @@ function simulateSchedule(fields) {
     if (manual && (!Number.isFinite(override) || override < 0)) {
       return { valid: false, message: `Row ${i + 1}: payment must be nonnegative.`, rows: [], installments: [] };
     }
-    const tierPayment = manual ? cents(override) : cents(principal * paymentRate / (fields.STATE === "TN" ? 36500/30 : 1200));
+    const tierPayment = manual ? cents(override) : cents(principal * paymentRate / (usesThirty365(fields.STATE) ? 36500/30 : 1200));
     // A legacy last row may contain the balloon as its AMOUNT. Show it separately,
     // rather than treating its payoff amount as a monthly installment.
     const isBalloon = /balloon|payoff|maturity/i.test(description) ||
@@ -446,31 +486,32 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   const [portfolioDetails, setPortfolioDetails] = useState({});
   const [portfolioLoading, setPortfolioLoading] = useState(false);
   const [portfolioMissing, setPortfolioMissing] = useState(0);
-  const [portfolioRetry, setPortfolioRetry] = useState(0);
   useEffect(() => {
-    // Refresh only when the loan records change or a retry is requested.
-    // Switching Dashboard / Loans / Settings must not clear or reload these data.
+    // Current API includes all portfolio summary fields in the list response.
+    // An old API may return labels only; hydrate those records sequentially,
+    // never six simultaneous authenticated requests.
     let cancelled = false;
     const controller = new AbortController();
+    const missingRows = loans.filter(loan=>!hasPortfolioSummary(loan));
     setPortfolioDetails({});
     setPortfolioMissing(0);
-    setPortfolioLoading(true);
-    const keys = ["LOAN_NUMBER","BORROWER_1","BORROWER_2","VESTING","PROPERTY_ADDRESS","PROPERTY_CITY","PROPERTY_STATE","STATE","MATURITY_DATE","LOAN_AMOUNT","INTEREST_RATE","LOAN_POSITION","PROPERTY_TYPE","LENDER_NAME","LENDER"];
-    const pick = f => Object.fromEntries(keys.map(k => [k, f?.[k] ?? ""]));
+    setPortfolioLoading(missingRows.length>0);
+    if (!missingRows.length) return;
     (async () => {
       let missing = 0;
-      for (let i = 0; i < loans.length && !cancelled; i += 6) {
-        const batch = await Promise.all(loans.slice(i, i+6).map(async l => {
-          if (l.fields && Object.hasOwn(l.fields, "LOAN_NUMBER") && Object.hasOwn(l.fields, "PROPERTY_ADDRESS") && ["LOAN_AMOUNT", "INTEREST_RATE", "MATURITY_DATE", "STATE", "LOAN_POSITION"].every(k => Object.hasOwn(l.fields, k))) return [l.id, pick(l.fields)];
-          try { const d = await apiJson(`/api/loans/${l.id}`, {signal:controller.signal}); return [l.id, pick(d.fields)]; }
-          catch { missing++; return [l.id, pick(l.fields)]; }
-        }));
-        if (!cancelled) setPortfolioDetails(prev => ({...prev, ...Object.fromEntries(batch)}));
+      for (const loan of missingRows) {
+        if (cancelled) break;
+        try {
+          const data = await apiJson(`/api/loans/${loan.id}`, {signal:controller.signal});
+          if (!cancelled) setPortfolioDetails(prev=>({...prev,[loan.id]:pickPortfolioFields(data.fields)}));
+        } catch {
+          if (!cancelled) missing++;
+        }
       }
-      if (!cancelled) { setPortfolioMissing(missing); setPortfolioLoading(false); }
+      if (!cancelled) {setPortfolioMissing(missing);setPortfolioLoading(false);}
     })();
-    return () => { cancelled = true; controller.abort(); };
-  }, [loans, portfolioRetry]);
+    return () => {cancelled=true;controller.abort();};
+  }, [loans]);
 
   const [openGroup, setOpenGroup] = useState("Loan Details");
   const [activeId, setActiveId] = useState(null);
@@ -493,6 +534,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   const dashboardEntrance = useDashboardEntrance(!loadingList, view === "dashboard");
   const [workspaceError, setWorkspaceError] = useState("");
   const [prelimDraftId, setPrelimDraftId] = useState(null);
+  const txGaState = isTxGa(fields.STATE);
 
   // Blob URLs contain private PDFs in browser memory; release them when changed/unmounted.
   useEffect(() => {
@@ -589,7 +631,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
     }
     const current = String(fields.MONTHLY_PAYMENT || "").trim();
     if (current && Math.abs(numberValue(current) - estimate) > 0.005 &&
-        !window.confirm(`Replace the entered monthly payment (${current}) with ${formatMoney(estimate)}? This uses principal × annual rate ÷ 12 and does not change payment tiers or the balloon.`)) return;
+        !window.confirm(`Replace the entered monthly payment (${current}) with ${formatMoney(estimate)}? This uses ${usesThirty365(fields.STATE)?"30/365 simple interest":"principal × annual rate ÷ 12"} and does not change payment tiers or the balloon.`)) return;
     setFields(prev => ({...prev, MONTHLY_PAYMENT: estimate.toFixed(2)}));
     setWorkspaceError("");
   }
@@ -636,10 +678,10 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
       newRows.push({ COUNT: String(reducedMonths), START: formatDate(first), DESCRIPTION: "",
         RATE: String(reducedRate), AMOUNT: reducedAmount ? parsedAmount.toFixed(2) : (Math.round(principal * reducedRate / 12) / 100).toFixed(2) });
       newRows.push({ COUNT: String(monthCount - reducedMonths), START: formatDate(nextMonth(first, reducedMonths)), DESCRIPTION: "",
-        RATE: String(rate), AMOUNT: (Math.round(principal * rate / (fields.STATE === "TN" ? 365/30 : 12)) / 100).toFixed(2) });
+        RATE: String(rate), AMOUNT: (Math.round(principal * rate / (usesThirty365(fields.STATE) ? 365/30 : 12)) / 100).toFixed(2) });
     } else {
       newRows.push({ COUNT: String(monthCount), START: formatDate(first), DESCRIPTION: "", RATE: String(rate),
-        AMOUNT: (Math.round(principal * rate / (fields.STATE === "TN" ? 365/30 : 12)) / 100).toFixed(2) });
+        AMOUNT: (Math.round(principal * rate / (usesThirty365(fields.STATE) ? 365/30 : 12)) / 100).toFixed(2) });
     }
     const regular = monthlyInterestEstimate(fields);
     const cents = v => Math.round((v + Number.EPSILON) * 100) / 100;
@@ -647,7 +689,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
     if (!draft.valid) {setWorkspaceError(draft.message); return;}
     const prepaidMonths = structure === "prepaid" ? numberValue(fields.PREPAID_NUMBER_MONTHS) : 0;
     if (!Number.isInteger(prepaidMonths) || prepaidMonths < 0 || prepaidMonths > monthCount || (structure === "prepaid" && prepaidMonths === 0)) {setWorkspaceError("Enter prepaid months between 1 and the number of regular installments."); return;}
-    const includeFinal = fields.STATE !== "TN" && window.confirm("Include one full month's final interest in the balloon? OK = principal + final interest + deferred interest; Cancel = principal + deferred interest only. Confirm the Note's maturity terms.");
+    const includeFinal = !usesThirty365(fields.STATE) && window.confirm("Include one full month's final interest in the balloon? OK = principal + final interest + deferred interest; Cancel = principal + deferred interest only. Confirm the Note's maturity terms.");
     const balloon = cents(principal + draft.deferredInterest + (includeFinal ? regular : 0));
     const monthLabel = d => d.toLocaleDateString("en-US", {month:"long",year:"numeric",timeZone:"UTC"});
     const pre = structure === "prepaid" ? {PREPAID_PAYMENTS:cents(regular*prepaidMonths).toFixed(2), FIRST_PREPAID_MONTH:monthLabel(first), LAST_PREPAID_MONTH:monthLabel(nextMonth(first,prepaidMonths-1)), FIRST_PREPAID:monthLabel(first), LAST_PREPAID:monthLabel(nextMonth(first,prepaidMonths-1)), FIRST_PAYMENT_DUE:formatDate(nextMonth(first,prepaidMonths)), FIRST_PAYMENT_DATE:formatDate(nextMonth(first,prepaidMonths))} : {};
@@ -852,7 +894,28 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   }
 
   function handleChange(name, value) {
-    setFields((prev) => ({ ...prev, [name]: value, ...(name === "STATE" && value === "TN" ? {PROPERTY_STATE:"TN", PAYMENT_STRUCTURE:prev.PAYMENT_STRUCTURE === "neg_am" ? "interest_only" : prev.PAYMENT_STRUCTURE} : {}) }));
+    if (name === "STATE") {
+      if (value === fields.STATE) return;
+      if (!Object.hasOwn(DOCUMENT_STATE_NAMES, value)) return;
+      const nextTxGaState = isTxGa(value);
+      const clearsSpecificFields = (nextTxGaState || txGaState) &&
+        [fields.LEGAL_DESCRIPTION, fields.VENUE_COUNTY, fields.PREPAYMENT_PENALTY, fields.PREPAYMENT_PREMIUM].some(v => String(v || "").trim());
+      if (clearsSpecificFields && !window.confirm("Change document state? Review the property information and recalculate state-specific payment terms. Legal description, venue and unsupported prepayment terms will need to be re-entered where applicable.")) return;
+      setFields(prev => ({
+        ...prev, STATE: value, PROPERTY_STATE: value,
+        PAYMENT_STRUCTURE: usesThirty365(value) && prev.PAYMENT_STRUCTURE === "neg_am" ? "interest_only" : prev.PAYMENT_STRUCTURE,
+        ...(nextTxGaState || txGaState ? {
+          LEGAL_DESCRIPTION: "", VENUE_COUNTY: "",
+          ...Object.fromEntries(TX_GA_SCOPE_FIELDS.map(([key]) => [key, ""])),
+        } : {}),
+        ...(nextTxGaState ? { PREPAYMENT_PENALTY: "", PREPAYMENT_PREMIUM: "" } : {}),
+        ...(value === "GA" ? { TRUSTEE: "", TRUSTEE_ADDRESS: "" } : {}),
+      }));
+      setOpenGroup("Loan Details");
+      setWorkspaceError("");
+      return;
+    }
+    setFields((prev) => ({ ...prev, [name]: value }));
   }
 
   // ---- Payment schedule rows ----
@@ -891,17 +954,27 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
 
   // ---- Save / generate ----
 
+  function applySavedPortfolioRecord(data) {
+    // The server returned the committed record. Update the dashboard directly
+    // instead of reloading the entire portfolio while generating documents.
+    ++listRequest.current;
+    setLoans(prev=>mergePortfolioRecord(prev,data));
+  }
+
   async function handleSave() {
     if (!activeId) return;
     setSaveStatus("saving");
     try {
       const data = await apiJson(`/api/loans/${activeId}`, {
         method: "PUT",
-        body: JSON.stringify({ fields: { ...fields, DEFERRED_INTEREST: "", PAYMENT_ROWS: schedule.valid ? schedule.rows : paymentRows }, label: labelInput }),
+        body: JSON.stringify({ fields: { ...fields, DEFERRED_INTEREST: "", PAYMENT_ROWS: isTxGa(fields.STATE) ? paymentRows : (schedule.valid ? schedule.rows : paymentRows) }, label: labelInput }),
       });
-      setLabelInput(data.label);
-      setPrelimDraftId(null);
-      await refreshList();
+      if (selectedLoanTarget.current === data.id) {
+        setLabelInput(data.label);
+        setPrelimDraftId(null);
+        setWorkspaceError("");
+      }
+      applySavedPortfolioRecord(data);
       setSaveStatus("saved");
       setTimeout(() => setSaveStatus("idle"), 1500);
     } catch (err) {
@@ -911,14 +984,21 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   }
 
   async function saveActiveLoan() {
-    if (!schedule.valid) throw new Error(schedule.message);
+    // Texas and Georgia render the manually entered Note amounts. Their
+    // preview schedule is informational and is not a generation prerequisite.
+    if (!schedule.valid && !isTxGa(fields.STATE)) throw new Error(schedule.message);
     // Shared helper: persist current fields before either generate action,
     // so the downloaded doc(s) always match what's on screen.
-    await apiJson(`/api/loans/${activeId}`, {
+    const data = await apiJson(`/api/loans/${activeId}`, {
       method: "PUT",
-      body: JSON.stringify({ fields: { ...fields, DEFERRED_INTEREST: "", PAYMENT_ROWS: schedule.valid ? schedule.rows : paymentRows }, label: labelInput }),
+      body: JSON.stringify({ fields: { ...fields, DEFERRED_INTEREST: "", PAYMENT_ROWS: isTxGa(fields.STATE) ? paymentRows : (schedule.valid ? schedule.rows : paymentRows) }, label: labelInput }),
     });
-    await refreshList();
+    if (selectedLoanTarget.current === data.id) {
+      setLabelInput(data.label);
+      setPrelimDraftId(null);
+      setWorkspaceError("");
+    }
+    applySavedPortfolioRecord(data);
   }
 
   function closePdfPreview() {
@@ -974,8 +1054,12 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
         method: "POST",
       });
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `Server responded ${res.status}`);
+        const info = await res.json().catch(()=>null);
+        const message = info?.error || info?.details || `Server responded ${res.status}`;
+        if (typeof message === "string" && message.includes("Texas and Georgia are internal attorney-review drafts only")) {
+          throw new Error("The server is running an older ZapDocs backend. Replace app.py and restart or redeploy the API server.");
+        }
+        throw new Error(message);
       }
 
       const blob = await res.blob();
@@ -1091,30 +1175,31 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
   }
 
   const editorGroups = [
-    {name:"Loan Details", fields: [...FIELD_GROUPS[0].fields, ...FIELD_GROUPS[1].fields]},
+    {name:"Loan Details", fields: [...FIELD_GROUPS[0].fields, ...FIELD_GROUPS[1].fields, ...(txGaState?[TX_GA_SCOPE_FIELDS[0]]:[])]},
     {name:"Payment Terms", fields: [...FIELD_GROUPS[2].fields, ...FIELD_GROUPS[3].fields], special:"payments"},
-    {name:"Property", fields: FIELD_GROUPS[4].fields.filter(([k])=>!["TRUSTEE","TRUSTEE_ADDRESS"].includes(k))},
-    {name:"Borrower", fields: FIELD_GROUPS[6].fields},
+    {name:"Property", fields: [...FIELD_GROUPS[4].fields.filter(([k])=>!["TRUSTEE","TRUSTEE_ADDRESS"].includes(k) && (txGaState || !["LEGAL_DESCRIPTION","VENUE_COUNTY"].includes(k))), ...(txGaState?[TX_GA_SCOPE_FIELDS[1]]:[]), ...(fields.STATE==="TX"?[TX_GA_SCOPE_FIELDS[2]]:[])]},
+    {name:"Borrower", fields: FIELD_GROUPS[6].fields.filter(([k])=>!txGaState || !["TAX_ID","TAX_ID_2"].includes(k))},
     {name:"Lender", fields: FIELD_GROUPS[7].fields, profile:"lender"},
-    {name:"Trustee", states:["CA","TN"], fields: FIELD_GROUPS[4].fields.filter(([k])=>["TRUSTEE","TRUSTEE_ADDRESS"].includes(k)), profile:"trustee"},
+    {name:"Trustee", states:["CA","TN","TX"], fields: FIELD_GROUPS[4].fields.filter(([k])=>["TRUSTEE","TRUSTEE_ADDRESS"].includes(k)), profile:"trustee"},
     {name:"Servicer", states:["FL","CA"], fields: FIELD_GROUPS[8].fields, profile:"servicer"},
-    {name:"Brokerage", states:["FL","CA","TN"], fields: FIELD_GROUPS[5].fields.filter(([key]) => fields.STATE === "CA" || key !== "DRE"), profile:"brokerage"},
-    {name:"Escrow", fields: FIELD_GROUPS[9].fields.filter(([k])=>["ESCROW_NAME","ESCROW_ADDRESS"].includes(k)), profile:"escrow"},
+    {name:"Brokerage", states:["FL","CA","TN","TX","GA"], fields: FIELD_GROUPS[5].fields.filter(([key]) => fields.STATE === "CA" || key !== "DRE"), profile:"brokerage"},
+    {name:"Escrow", states:["FL","CA","TN"], fields: FIELD_GROUPS[9].fields.filter(([k])=>["ESCROW_NAME","ESCROW_ADDRESS"].includes(k)), profile:"escrow"},
     {name:"Disclosures", states:["FL","CA"], fields: FIELD_GROUPS[9].fields.filter(([k])=>!["ESCROW_NAME","ESCROW_ADDRESS"].includes(k))}
   ];
   const visibleGroups = editorGroups.filter(g=>!g.states || g.states.includes(fields.STATE));
   const selectedGroup = visibleGroups.find(g=>g.name===openGroup) || visibleGroups[0];
   const portfolioRows = loans.map(l => {
-    const f = portfolioDetails[l.id] || l.fields || {};
-    const state = String(f.PROPERTY_STATE || f.STATE || "").trim().toUpperCase();
+    const f = hasPortfolioSummary(l) ? l.fields : (portfolioDetails[l.id] || l.fields || {});
+    const state = String(isTxGa(String(f.STATE||"").toUpperCase()) ? f.STATE : (f.PROPERTY_STATE || f.STATE || "")).trim().toUpperCase();
     const maturity = dateValue(f.MATURITY_DATE);
     const now = new Date();
     const today = new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
     const days = maturity ? Math.round((maturity-today)/86400000) : null;
-    return {...l, number:f.LOAN_NUMBER, borrower:f.VESTING || [f.BORROWER_1,f.BORROWER_2].filter(Boolean).join(" / "), address:f.PROPERTY_ADDRESS, city:f.PROPERTY_CITY, state:state==="CA"||state==="CALIFORNIA"?"California":state==="FL"||state==="FLORIDA"?"Florida":state==="TN"||state==="TENNESSEE"?"Tennessee":state, maturity, days, amount:numberValue(f.LOAN_AMOUNT), rate:numberValue(f.INTEREST_RATE), position:f.LOAN_POSITION, propertyType:f.PROPERTY_TYPE, lender:f.LENDER_NAME||f.LENDER};
+    return {...l, review:isLegacySample(f), number:f.LOAN_NUMBER, borrower:f.VESTING || [f.BORROWER_1,f.BORROWER_2].filter(Boolean).join(" / "), address:f.PROPERTY_ADDRESS, city:f.PROPERTY_CITY, state:state==="CA"||state==="CALIFORNIA"?"California":state==="FL"||state==="FLORIDA"?"Florida":state==="TN"||state==="TENNESSEE"?"Tennessee":state==="TX"||state==="TEXAS"?"Texas":state==="GA"||state==="GEORGIA"?"Georgia":state, maturity, days, amount:numberValue(f.LOAN_AMOUNT), rate:numberValue(f.INTEREST_RATE), position:f.LOAN_POSITION, propertyType:f.PROPERTY_TYPE, lender:f.LENDER_NAME||f.LENDER};
   });
   const portfolioTabs = [
     ["all","All loans",()=>true], ["ca","California",r=>r.state==="California"], ["fl","Florida",r=>r.state==="Florida"], ["tn","Tennessee",r=>r.state==="Tennessee"],
+    ["tx","Texas",r=>r.state==="Texas"], ["ga","Georgia",r=>r.state==="Georgia"],
     ["upcoming","Maturing in 90 days",r=>r.days!==null&&r.days>=0&&r.days<=90], ["past","Past maturity",r=>r.days!==null&&r.days<0], ["missing","No maturity date",r=>!r.maturity]
   ];
   const portfolioColumns = [["number","Loan number"],["label","Loan name"],["borrower","Borrower / vesting"],["address","Property address"],["city","City"],["state","State"],["maturity","Maturity date"],["amount","Loan amount"],["rate","Interest rate"],["position","Lien position"],["propertyType","Property type"],["lender","Lender"]];
@@ -1125,6 +1210,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
     return portfolioSort.direction*((typeof x==="number"||x instanceof Date)?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:"base"}));
   });
   function portfolioCell(r,k) {
+    if(k==="state" && r.review)return `${r.state} (sample)`;
     if(k==="maturity")return formatDate(r.maturity)||"—";
     if(k==="amount")return formatMoney(r.amount);
     if(k==="rate")return Number.isFinite(r.rate)?`${r.rate}%`:"—";
@@ -1133,33 +1219,36 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
 
   // Dashboard analytics use saved loan terms, never unsaved editor values.
   const dashboardBusy = loadingList || portfolioLoading;
-  const amountRows = portfolioRows.filter(r => Number.isFinite(r.amount) && r.amount > 0);
-  const rateRows = portfolioRows.filter(r => Number.isFinite(r.rate) && r.rate >= 0 && r.rate <= 100);
+  const dashboardRows = portfolioRows.filter(row=>!row.review);
+  const amountRows = dashboardRows.filter(r => Number.isFinite(r.amount) && r.amount > 0);
+  const rateRows = dashboardRows.filter(r => Number.isFinite(r.rate) && r.rate >= 0 && r.rate <= 100);
   const totalAmount = amountRows.reduce((sum,r)=>sum+r.amount,0);
   const averageRate = rateRows.length ? rateRows.reduce((sum,r)=>sum+r.rate,0)/rateRows.length : null;
   const dashboardMoney = value => value.toLocaleString("en-US", {style:"currency",currency:"USD",maximumFractionDigits:0});
   const stateMix = [
-    {label:"Florida", count:portfolioRows.filter(r=>r.state==="Florida").length,color:"#315cff"},
-    {label:"California", count:portfolioRows.filter(r=>r.state==="California").length,color:"#a33ef0"},
-    {label:"Tennessee",count:portfolioRows.filter(r=>r.state==="Tennessee").length,color:"#0d9488"},
-    {label:"Other / unspecified",count:portfolioRows.filter(r=>!['Florida','California','Tennessee'].includes(r.state)).length,color:"#b8c4d8"}
+    {label:"Florida", count:dashboardRows.filter(r=>r.state==="Florida").length,color:"#315cff"},
+    {label:"California", count:dashboardRows.filter(r=>r.state==="California").length,color:"#a33ef0"},
+    {label:"Tennessee",count:dashboardRows.filter(r=>r.state==="Tennessee").length,color:"#0d9488"},
+    {label:"Texas",count:dashboardRows.filter(r=>r.state==="Texas").length,color:"#e89d24"},
+    {label:"Georgia",count:dashboardRows.filter(r=>r.state==="Georgia").length,color:"#e65f88"},
+    {label:"Other / unspecified",count:dashboardRows.filter(r=>!['Florida','California','Tennessee','Texas','Georgia'].includes(r.state)).length,color:"#b8c4d8"}
   ];
   const maturityMix = [
-    {label:"Next 30 days",count:portfolioRows.filter(r=>r.days!==null&&r.days>=0&&r.days<=30).length,color:"#f59e0b"},
-    {label:"31–90 days",count:portfolioRows.filter(r=>r.days!==null&&r.days>30&&r.days<=90).length,color:"#8b5cf6"},
-    {label:"Beyond 90 days",count:portfolioRows.filter(r=>r.days!==null&&r.days>90).length,color:"#10b981"},
-    {label:"Past maturity date",count:portfolioRows.filter(r=>r.days!==null&&r.days<0).length,color:"#f47285"},
-    {label:"No date recorded",count:portfolioRows.filter(r=>r.days===null).length,color:"#cbd5e1"}
+    {label:"Next 30 days",count:dashboardRows.filter(r=>r.days!==null&&r.days>=0&&r.days<=30).length,color:"#f59e0b"},
+    {label:"31–90 days",count:dashboardRows.filter(r=>r.days!==null&&r.days>30&&r.days<=90).length,color:"#8b5cf6"},
+    {label:"Beyond 90 days",count:dashboardRows.filter(r=>r.days!==null&&r.days>90).length,color:"#10b981"},
+    {label:"Past maturity date",count:dashboardRows.filter(r=>r.days!==null&&r.days<0).length,color:"#f47285"},
+    {label:"No date recorded",count:dashboardRows.filter(r=>r.days===null).length,color:"#cbd5e1"}
   ];
   const positionMix = [
-    {label:"First lien", count:portfolioRows.filter(r=>/^(1(st)?|first)(\b|$)/i.test(String(r.position||'').trim())).length,color:"#10b981"},
-    {label:"Second lien", count:portfolioRows.filter(r=>/^(2(nd)?|second)(\b|$)/i.test(String(r.position||'').trim())).length,color:"#315cff"}
+    {label:"First lien", count:dashboardRows.filter(r=>/^(1(st)?|first)(\b|$)/i.test(String(r.position||'').trim())).length,color:"#10b981"},
+    {label:"Second lien", count:dashboardRows.filter(r=>/^(2(nd)?|second)(\b|$)/i.test(String(r.position||'').trim())).length,color:"#315cff"}
   ];
-  positionMix.push({label:"Other / unspecified",count:loans.length-positionMix.reduce((sum,r)=>sum+r.count,0),color:"#cbd5e1"});
-  const upcomingLoans = portfolioRows.filter(r=>r.days!==null&&r.days>=0&&r.days<=90).sort((a,b)=>a.days-b.days);
+  positionMix.push({label:"Other / unspecified",count:dashboardRows.length-positionMix.reduce((sum,r)=>sum+r.count,0),color:"#cbd5e1"});
+  const upcomingLoans = dashboardRows.filter(r=>r.days!==null&&r.days>=0&&r.days<=90).sort((a,b)=>a.days-b.days);
   function dashboardChart(title, eyebrow, segments, subtitle) {
     let offset=0;
-    const stops=segments.filter(x=>x.count>0).map(x=>{const start=offset;offset+=x.count/Math.max(1,loans.length)*100;return `${x.color} ${start}% ${offset}%`;});
+    const stops=segments.filter(x=>x.count>0).map(x=>{const start=offset;offset+=x.count/Math.max(1,segments.reduce((sum,item)=>sum+item.count,0))*100;return `${x.color} ${start}% ${offset}%`;});
     return <section className="zd-card zd-chart-card"><div className="zd-eyebrow">{eyebrow}</div><h2>{title}</h2><p className="zd-hint">{subtitle}</p>
       <div className="zd-donut" role="img" aria-label={dashboardBusy?"Loading chart":segments.map(x=>`${x.label}: ${x.count}`).join(", ")} style={{background:!dashboardBusy&&stops.length?`conic-gradient(${stops.join(",")})`:"#e9eef6"}}><div><strong>{dashboardBusy?"—":loans.length}</strong><small>Saved loans</small></div></div>
       <div className="zd-chart-legend">{segments.map(x=><div key={x.label}><i style={{background:x.color}}/><span>{x.label}</span><strong>{dashboardBusy?"—":x.count}</strong></div>)}</div>
@@ -1329,9 +1418,9 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
             {newLoanAvailable?<PrelimImport authFetch={authFetch} onCreate={handleCreateFromPrelim}/>:<div className="zd-alert">No new package allowance available. <button type="button" className="zd-button" onClick={openBilling}>Open billing</button></div>}
             <div className="zd-overview-head"><div><div className="zd-eyebrow">AT A GLANCE</div><h2>Loan overview</h2></div><button className="zd-button" onClick={()=>navigateView("loans")}>View all loans <WorkspaceIcon name="arrow"/></button></div>
             <div className="zd-dashboard-kpis">
-              {[["Saved loans",loadingList?"—":loans.length,"All saved loan records","folder","blue"],["Recorded loan volume",dashboardBusy?"—":amountRows.length?dashboardMoney(totalAmount):loans.length?"—":"$0",`${amountRows.length} of ${loans.length} records with principal`,"file","green"],["Average interest rate",dashboardBusy||averageRate===null?"—":`${averageRate.toFixed(2)}%`,`${rateRows.length} records with valid rates · unweighted`,"check","purple"],["Maturing in 90 days",dashboardBusy?"—":upcomingLoans.length,"Based on recorded maturity dates","shield","orange"]].map(([label,value,desc,icon,tone])=><div className={`zd-card zd-summary-tile ${tone}`} key={label}><div className="zd-metric-top"><span>{label}</span><span className="zd-summary-icon"><WorkspaceIcon name={icon}/></span></div><strong>{value}</strong><small>{desc}</small></div>)}
+              {[["Saved loans",dashboardBusy?"—":dashboardRows.length,"Excludes older fictional samples","folder","blue"],["Recorded loan volume",dashboardBusy?"—":amountRows.length?dashboardMoney(totalAmount):dashboardRows.length?"—":"$0",`${amountRows.length} of ${loans.length} records with principal`,"file","green"],["Average interest rate",dashboardBusy||averageRate===null?"—":`${averageRate.toFixed(2)}%`,`${rateRows.length} records with valid rates · unweighted`,"check","purple"],["Maturing in 90 days",dashboardBusy?"—":upcomingLoans.length,"Based on recorded maturity dates","shield","orange"]].map(([label,value,desc,icon,tone])=><div className={`zd-card zd-summary-tile ${tone}`} key={label}><div className="zd-metric-top"><span>{label}</span><span className="zd-summary-icon"><WorkspaceIcon name={icon}/></span></div><strong>{value}</strong><small>{desc}</small></div>)}
             </div>
-            {portfolioMissing>0&&<div className="zd-card" role="status">Some loan details could not be loaded. Summaries may be incomplete. <button className="zd-button" onClick={()=>setPortfolioRetry(n=>n+1)}>Retry</button></div>}
+            {portfolioMissing>0&&<div className="zd-card" role="status">Some loan details could not be loaded. Summaries may be incomplete. <button className="zd-button" onClick={()=>refreshList().catch(err=>setWorkspaceError(err.message||"Unable to reload loan summaries."))}>Retry</button></div>}
             <div className="zd-charts-grid">
               {dashboardChart("Loans by state","GEOGRAPHIC MIX",stateMix,"Distribution of saved loan records")}
               {dashboardChart("Maturity breakdown","LOAN TIMELINE",maturityMix,"Based on recorded maturity dates")}
@@ -1349,7 +1438,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
             <div className="zd-toolbar"><div><div className="zd-eyebrow">LOAN WORKSPACE</div><h2>Loan portfolio</h2><p className="zd-hint">Search, filter and open saved loan records.</p></div><button className="zd-button primary" onClick={handleAddLoan} disabled={creatingLoan}>＋ New loan</button></div>
             <nav className="zd-portfolio-tabs" aria-label="Filter loans">{portfolioTabs.map(([key,title,test])=><button type="button" key={key} aria-pressed={portfolioTab===key} className={portfolioTab===key?"active":""} onClick={()=>setPortfolioTab(key)}>{title}<span>{loadingList||portfolioLoading?"…":portfolioRows.filter(test).length}</span></button>)}</nav>
             <div className="zd-portfolio-tools"><input className="zd-search" aria-label="Search loan portfolio" placeholder="Search name, loan number, address…" value={loanSearch} onChange={e=>setLoanSearch(e.target.value)}/><span className="zd-hint" role="status">{loadingList?"Loading loans…":`${filteredLoans.length} of ${loans.length} loans${portfolioLoading?" · Loading details…":""}`}</span><button className="zd-button" type="button" disabled={portfolioLoading} onClick={()=>{setLoanSearch("");setPortfolioTab("all");setPortfolioSort({key:"",direction:1});}}>Clear filters</button></div>
-            {portfolioMissing>0&&<p className="zd-hint" role="status">Details could not be loaded for {portfolioMissing} records. <button className="zd-button" onClick={()=>setPortfolioRetry(n=>n+1)}>Retry</button></p>}
+            {portfolioMissing>0&&<p className="zd-hint" role="status">Details could not be loaded for {portfolioMissing} records. <button className="zd-button" onClick={()=>refreshList().catch(err=>setWorkspaceError(err.message||"Unable to reload loan summaries."))}>Retry</button></p>}
             <div className="zd-portfolio-scroll" tabIndex={0} aria-label="Scrollable loan table"><table className="zd-portfolio-table"><thead><tr><th scope="col">Loan details</th>{portfolioColumns.map(([key,title])=><th key={key} scope="col" aria-sort={portfolioSort.key===key?(portfolioSort.direction===1?"ascending":"descending"):"none"}><button type="button" onClick={()=>setPortfolioSort(prev=>({key,direction:prev.key===key?-prev.direction:1}))}>{title}<span aria-hidden="true">{portfolioSort.key===key?(portfolioSort.direction===1?"↑":"↓"):"↕"}</span></button></th>)}<th scope="col">Actions</th></tr></thead><tbody>{filteredLoans.map(r=><tr key={r.id}><td><button className="zd-portfolio-open" onClick={()=>openLoan(r.id)}>Open <span aria-hidden="true">↗</span></button></td>{portfolioColumns.map(([key])=><td key={key} className={key==="amount"||key==="rate"?"numeric":undefined}>{key==="state"&&r.state?<span className="zd-portfolio-state">{r.state}</span>:portfolioCell(r,key)}</td>)}<td><button className="zd-portfolio-delete" onClick={e=>handleDeleteLoan(r.id,e)}>Delete</button></td></tr>)}{!filteredLoans.length&&<tr><td colSpan={portfolioColumns.length+2} className="zd-portfolio-empty">{loadingList||portfolioLoading?"Loading loan records…":"No matching loans."}</td></tr>}</tbody></table></div>
             <p className="zd-hint">Scroll horizontally for more columns. Maturity filters use recorded dates only, not payment or servicing status.</p>
           </section>}
@@ -1359,7 +1448,9 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
             {prelimDraftId === activeId && <div role="status" style={{background:"#edf8f4",border:"1px solid #b6e3d2",borderRadius:10,padding:"12px 15px",marginBottom:15,fontSize:13,color:"#176850",lineHeight:1.55}}>
               <strong>Prelim imported into your new loan draft.</strong> Review the selected property details against the original report, enter verified borrower and loan terms, then click Save Loan. Your imported values are not saved yet.
             </div>}
-            <div className="zd-form-header"><div style={{flex:"1 1 260px"}}><label className="zd-field-label" htmlFor="zd-loan-label">Loan name</label><input className="zd-input" id="zd-loan-label" placeholder="Example: Smith - 1037 Garfield" value={labelInput} onChange={e=>setLabelInput(e.target.value)} /></div><div><label className="zd-field-label">Loan state</label><div className="zd-state"><button className={fields.STATE==="FL"?"active":""} onClick={()=>handleChange("STATE","FL")}>Florida</button><button className={fields.STATE==="CA"?"active":""} onClick={()=>handleChange("STATE","CA")}>California</button><button className={fields.STATE==="TN"?"active":""} onClick={()=>handleChange("STATE","TN")}>Tennessee</button></div></div></div>
+            <div className="zd-form-header"><div style={{flex:"1 1 260px"}}><label className="zd-field-label" htmlFor="zd-loan-label">Loan name</label><input className="zd-input" id="zd-loan-label" placeholder="Example: Smith - 1037 Garfield" value={labelInput} onChange={e=>setLabelInput(e.target.value)} /></div><div><label className="zd-field-label">Loan state</label><div className="zd-state" style={{flexWrap:"wrap"}}>
+              {Object.entries(DOCUMENT_STATE_NAMES).map(([state,name])=><button key={state} type="button" className={fields.STATE===state?"active":""} onClick={()=>handleChange("STATE",state)}>{name}</button>)}
+            </div></div></div>
             <div className="zd-edit-layout"><nav className="zd-sections" aria-label="Loan information sections">{visibleGroups.map(g=><button key={g.name} className={selectedGroup.name===g.name?"active":""} onClick={()=>setOpenGroup(g.name)}>{g.name}</button>)}</nav>
               <div><section className="zd-card"><h2 className="zd-section-title">{selectedGroup.name}</h2><p className="zd-lead">Enter information once. Saved company profiles are available inside the relevant section.</p>
                 <div className="zd-field-grid">{selectedGroup.fields.filter(([key])=>{
@@ -1372,10 +1463,12 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
                   if(selectedGroup.name==="Payment Terms" && isCA && ["FIRST_PREPAID_MONTH","LAST_PREPAID_MONTH","FIRST_PAYMENT_DUE"].includes(key))return null;
                   if(selectedGroup.name==="Payment Terms" && !isCA && ["FIRST_PREPAID","LAST_PREPAID","FIRST_PAYMENT_DATE","PREPAYMENT_PENALTY"].includes(key))return null;
                   
-                  return <div className="zd-field" key={key}><label className="zd-field-label" htmlFor={`zd-${key}`}>{label.replace(/ \(e\.g\..*\)/, "")}</label>
-                    {key === "NOTE_DATE" ? <input id={`zd-${key}`} type="date" value={dateForNative(fields[key])} onChange={e=>handleChange(key,e.target.value ? formatDate(dateValue(e.target.value)) : "")} />
+                  return <div className="zd-field" key={key} style={key==="LEGAL_DESCRIPTION"?{gridColumn:"1 / -1"}:undefined}><label className="zd-field-label" htmlFor={`zd-${key}`}>{label.replace(/ \(e\.g\..*\)/, "")}</label>
+                    {TX_GA_FIELD_OPTIONS[key] ? <select className="zd-input" id={`zd-${key}`} value={fields[key]||""} onChange={e=>handleChange(key,e.target.value)}><option value="">Select {label.toLowerCase()}</option>{TX_GA_FIELD_OPTIONS[key].map(([value,text])=><option key={value} value={value}>{text}</option>)}</select>
+                    : key === "LEGAL_DESCRIPTION" ? <textarea className="zd-input" id={`zd-${key}`} rows={7} maxLength={30000} style={{width:"100%",minHeight:140,resize:"vertical"}} value={fields[key]||""} onChange={e=>handleChange(key,e.target.value)} placeholder="Enter the verified legal description for Exhibit A (not the APN or street address)." />
+                    : key === "NOTE_DATE" ? <input id={`zd-${key}`} type="date" value={dateForNative(fields[key])} onChange={e=>handleChange(key,e.target.value ? formatDate(dateValue(e.target.value)) : "")} />
                     : <input id={`zd-${key}`} autoComplete="off" value={fields[key]||""} onChange={e=>handleChange(key,e.target.value)} placeholder={label.match(/e\.g\.[^)]*/)?.[0]?.replace("e.g.","Example:")||""} />}
-                    {key === "MONTHLY_PAYMENT" && <div style={{marginTop:8,display:"flex",gap:9,alignItems:"center",flexWrap:"wrap"}}><button type="button" className="zd-button" onClick={calculateRegularPayment}>Calculate monthly interest</button><button type="button" className="zd-button" onClick={autoFillSchedule}>Calculate all payments</button><span className="zd-hint">Estimate: {monthlyInterestEstimate(fields) === null ? "Enter amount and rate" : formatMoney(monthlyInterestEstimate(fields))} {fields.STATE === "TN" ? "(30/365 interest basis)" : "(principal × annual rate ÷ 12)"}</span></div>}
+                    {key === "MONTHLY_PAYMENT" && <div style={{marginTop:8,display:"flex",gap:9,alignItems:"center",flexWrap:"wrap"}}><button type="button" className="zd-button" onClick={calculateRegularPayment}>Calculate monthly interest</button><button type="button" className="zd-button" onClick={autoFillSchedule}>Calculate all payments</button><span className="zd-hint">Estimate: {monthlyInterestEstimate(fields) === null ? "Enter amount and rate" : formatMoney(monthlyInterestEstimate(fields))} {usesThirty365(fields.STATE) ? "(30/365 interest basis)" : "(principal × annual rate ÷ 12)"}</span></div>}
                     </div>;
                 })}</div>
                 {selectedGroup.name === "Disclosures" && (
@@ -1399,10 +1492,10 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
                 {selectedGroup.profile && profileControls(selectedGroup.profile)}
                 {selectedGroup.special==="payments" && <div className="zd-pay">
               <fieldset>
-                <legend>Loan Payment Structure</legend>{fields.STATE === "TN" && <p className="pay-note">Tennessee uses fixed interest-only payments on a 30/365 basis. Enter principal only in Balloon Payment; accrued interest is separate. Custom payment tiers and deferred interest are not supported by this template.</p>}
+                <legend>Loan Payment Structure</legend>{fields.STATE==="TN" && <p className="pay-note">Tennessee uses fixed interest-only payments on a 30/365 basis. Enter principal only in Balloon Payment; accrued interest is separate. Custom payment tiers and deferred interest are not supported by this workflow.</p>}{txGaState && <p className="pay-note">The Word templates use the entered Monthly Payment and Balloon Payment amounts. The 30/365 schedule is an estimate for reference; individual payment tiers are not printed in the current templates.</p>}
                 <p className="pay-note">Choose the Note clause and the way payments are shown. Principal stays unchanged for these interest-only structures; deferred interest is tracked separately.</p>
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                  {[ ["interest_only", "Standard interest-only"], ["prepaid", "Prepaid interest"], ["neg_am", "Deferred interest / negative amortization"] ].filter(([value]) => fields.STATE !== "TN" || value !== "neg_am").map(([value, label]) => (
+                  {[ ["interest_only", "Standard interest-only"], ["prepaid", "Prepaid interest"], ["neg_am", "Deferred interest / negative amortization"] ].filter(([value]) => !usesThirty365(fields.STATE) || value !== "neg_am").map(([value, label]) => (
                     <label key={value} style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                       <input type="radio" name="PAYMENT_STRUCTURE" checked={(fields.PAYMENT_STRUCTURE || "interest_only") === value} onChange={() => handleChange("PAYMENT_STRUCTURE", value)} /> {label}
                     </label>
@@ -1529,8 +1622,8 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
                         </tr>)}</tbody>
                       </table>
                     </div>
-                    {schedule.warnings?.map((w, i) => <p key={i} style={{ color: "#a33919", fontSize: 12 }}>{w}</p>)}
-                    <p className="pay-note">Preview uses simple monthly contractual interest = original principal × annual Note rate ÷ 12. It never applies regular payments toward principal or capitalizes unpaid interest. It does not model daily accrual, irregular periods, fees or compounding; confirm final payoff and Note language before signing.</p>
+                    {txGaState ? (schedule.warnings?.length>0 && <p className="pay-note">The preview and entered payment terms differ. Generation uses the entered amounts, not the estimate.</p>) : schedule.warnings?.map((w, i) => <p key={i} style={{ color: "#a33919", fontSize: 12 }}>{w}</p>)}
+                    <p className="pay-note">Preview uses {usesThirty365(fields.STATE)?"30/365 simple interest (principal × annual rate × 30 ÷ 365)":"simple monthly contractual interest (principal × annual Note rate ÷ 12)"}. It never applies regular payments toward principal or capitalizes unpaid interest. It does not model daily accrual, irregular periods, fees or compounding; confirm final payoff and Note language before signing.</p>
                   </>}
                 </div>
               </fieldset>
@@ -1542,10 +1635,10 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
               <div className="zd-card" onClick={e=>e.stopPropagation()} style={{width:"min(760px,100%)",maxHeight:"90vh",overflowY:"auto",boxShadow:"0 20px 70px rgba(0,0,0,.2)"}}>
                 <div className="zd-toolbar"><div><h2>Document terms preview</h2><p className="zd-hint">Review values before generating. This is a loan-terms preview, not a rendered Word/PDF document.</p></div><button className="zd-button" onClick={()=>setShowDocumentPreview(false)}>Close</button></div>
                 <div className="zd-field-grid" style={{marginTop:16}}>
-                  {[["State",fields.STATE === "FL" ? "Florida — Full Set + standalone disclosures" : fields.STATE === "TN" ? "Tennessee — Full Set" : "California — existing package"],["Loan number",fields.LOAN_NUMBER],["Borrower",fields.VESTING || fields.BORROWER_1],["Lender",fields.LENDER_NAME || fields.LENDER],["Property",[fields.PROPERTY_ADDRESS,fields.PROPERTY_CITY,fields.PROPERTY_STATE,fields.PROPERTY_ZIP].filter(Boolean).join(", ")],["Principal",formatMoney(numberValue(fields.LOAN_AMOUNT))],["Annual rate",fields.INTEREST_RATE ? `${fields.INTEREST_RATE}%` : ""],["Monthly payment (entered)",formatMoney(numberValue(fields.MONTHLY_PAYMENT))],["Monthly interest estimate",monthlyInterestEstimate(fields)===null ? "—" : formatMoney(monthlyInterestEstimate(fields))],["Note date",fields.NOTE_DATE],["First payment",fields.FIRST_PAYMENT],["Maturity",fields.MATURITY_DATE],["Prepaid months",fields.PREPAID_NUMBER_MONTHS],["Prepaid payments",fields.PREPAID_PAYMENTS ? formatMoney(numberValue(fields.PREPAID_PAYMENTS)) : ""],["Balloon (entered)",formatMoney(numberValue(fields.BALLOON_PAYMENT))],["Payment structure",fields.PAYMENT_STRUCTURE]].map(([name,value])=><div key={name} style={{borderBottom:"1px solid #e2e8f2",paddingBottom:9}}><span className="zd-field-label">{name}</span><strong style={{overflowWrap:"anywhere"}}>{value || "Not entered"}</strong></div>)}
+                  {[["State",fields.STATE === "FL" ? "Florida — Full Set + standalone disclosures" : fields.STATE === "TN" ? "Tennessee — Full Set" : txGaState ? `${TX_GA_STATE_NAMES[fields.STATE]} — Full Set` : "California — existing package"],["Loan number",fields.LOAN_NUMBER],["Borrower",fields.VESTING || fields.BORROWER_1],["Lender",fields.LENDER_NAME || fields.LENDER],["Property",[fields.PROPERTY_ADDRESS,fields.PROPERTY_CITY,fields.PROPERTY_STATE,fields.PROPERTY_ZIP].filter(Boolean).join(", ")],["Principal",formatMoney(numberValue(fields.LOAN_AMOUNT))],["Annual rate",fields.INTEREST_RATE ? `${fields.INTEREST_RATE}%` : ""],["Monthly payment (entered)",formatMoney(numberValue(fields.MONTHLY_PAYMENT))],["Monthly interest estimate",monthlyInterestEstimate(fields)===null ? "—" : formatMoney(monthlyInterestEstimate(fields))],["Note date",fields.NOTE_DATE],["First payment",fields.FIRST_PAYMENT],["Maturity",fields.MATURITY_DATE],["Prepaid months",fields.PREPAID_NUMBER_MONTHS],["Prepaid payments",fields.PREPAID_PAYMENTS ? formatMoney(numberValue(fields.PREPAID_PAYMENTS)) : ""],["Balloon (entered)",formatMoney(numberValue(fields.BALLOON_PAYMENT))],["Payment structure",fields.PAYMENT_STRUCTURE]].map(([name,value])=><div key={name} style={{borderBottom:"1px solid #e2e8f2",paddingBottom:9}}><span className="zd-field-label">{name}</span><strong style={{overflowWrap:"anywhere"}}>{value || "Not entered"}</strong></div>)}
                 </div>
-                <div style={{marginTop:18}}><strong>Payment schedule</strong>{schedule.valid ? <><p className="zd-hint">{schedule.installments.length} installments; deferred interest estimate {formatMoney(schedule.deferredInterest)}.</p>{schedule.warnings?.map((w,i)=><p key={i} style={{color:"#a33919",fontSize:12}}>⚠ {w}</p>)}</> : <p style={{color:"#a33919",fontSize:12}}>{schedule.message}</p>}</div>
-                <p className="zd-hint">The calculation assumes monthly interest using principal × annual rate ÷ 12. It does not verify daily accrual, payoff fees, prepayment premiums, or legal compliance. Changes must be saved before generation.</p>
+                <div style={{marginTop:18}}><strong>Payment schedule</strong>{schedule.valid ? <><p className="zd-hint">{schedule.installments.length} installments; deferred interest estimate {formatMoney(schedule.deferredInterest)}.</p>{txGaState ? (schedule.warnings?.length>0 && <p className="zd-hint">The preview and entered payment terms differ. Generation uses the entered amounts, not the estimate.</p>) : schedule.warnings?.map((w,i)=><p key={i} style={{color:"#a33919",fontSize:12}}>⚠ {w}</p>)}</> : <p style={{color:"#a33919",fontSize:12}}>{schedule.message}</p>}</div>
+                <p className="zd-hint">The calculation assumes {usesThirty365(fields.STATE)?"a 30/365 simple interest basis":"monthly interest using principal × annual rate ÷ 12"}. It does not verify daily accrual, payoff fees, prepayment premiums, or legal compliance. Changes must be saved before generation.</p>
                 <div style={{display:"flex",justifyContent:"flex-end"}}><button className="zd-button primary" onClick={()=>setShowDocumentPreview(false)}>Back to loan</button></div>
               </div>
             </div>}
@@ -1571,7 +1664,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
                 <p className="zd-hint" style={{flexShrink:0,margin:0}}>Preview only. Final signed documents must be independently reviewed before closing.</p>
               </div>
             </div>}
-            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={packageOnly || !activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating" || (packageOnly && !workspaceAccess.packages_ready)} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":packageOnly?"Download one package":"Generate Documents"}</button>{!packageOnly && fields.STATE !== "TN" && <button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button>}{!packageOnly && fields.STATE !== "TN" && <button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button>}</div>
+            <div className="zd-actions"><button className="zd-button primary" disabled={saveStatus==="saving"} onClick={handleSave}>{saveStatus==="saving"?"Saving...":saveStatus==="saved"?"Saved ✓":"Save Loan"}</button><button className="zd-button" disabled={packageOnly || !activeId || pdfPreviewStatus === "loading"} onClick={openPdfPreview}>Preview Documents</button><button className="zd-button" onClick={()=>setShowDocumentPreview(true)}>Preview Terms</button><button className="zd-button" disabled={genStatus==="generating" || (packageOnly && !workspaceAccess.packages_ready)} onClick={handleGenerate}>{genStatus==="generating"?"Generating...":packageOnly?"Download one package":"Generate Documents"}</button>{!packageOnly && ["FL","CA"].includes(fields.STATE) && <button className="zd-button" disabled={lenderInstStatus==="generating"} onClick={handleGenerateLenderInstructions}>{lenderInstStatus==="generating"?"Generating...":"Servicing Agreement"}</button>}{!packageOnly && ["FL","CA"].includes(fields.STATE) && <button className="zd-button" disabled={disclosureStatus==="generating"} onClick={handleGenerateDisclosure}>{disclosureStatus==="generating"?"Generating...":"Lender Disclosures"}</button>}</div>
             {genStatus==="error"&&<p className="error-msg" role="alert">{errorMsg}</p>}{lenderInstStatus==="error"&&<p className="error-msg" role="alert">{lenderInstErrorMsg}</p>}{disclosureStatus==="error"&&<p className="error-msg" role="alert">{disclosureErrorMsg}</p>}
           </>}
         </div>
@@ -1729,9 +1822,11 @@ function ZapPricingComparison({ onPricing, onDemo }) {
 
 const ZAP_STATE_PATHS = [["AL","M353.5,268.3 L353.1,268.7 L351.9,269.0 L351.6,269.1 L353.5,268.3 Z M354.1,265.5 L354.3,265.3 L354.4,265.6 L354.1,265.5 Z M350.6,267.4 L347.9,210.4 L373.8,208.2 L381.0,233.7 L384.8,240.7 L382.8,245.9 L385.5,256.2 L358.3,259.1 L361.4,265.7 L360.6,267.4 L357.0,268.6 L354.6,268.9 L357.4,267.8 L354.3,263.2 L353.4,267.8 L350.6,267.4 Z"],["AR","M320.0,236.6 L290.2,237.9 L290.0,231.3 L285.5,230.3 L285.7,208.6 L283.7,195.0 L327.4,193.4 L328.4,195.7 L325.5,199.7 L331.9,199.2 L332.8,200.5 L328.0,206.7 L329.3,210.1 L327.1,213.8 L325.3,213.5 L324.7,219.2 L319.8,225.0 L320.0,236.6 Z"],["AZ","M113.0,246.4 L77.3,225.4 L81.6,221.9 L80.0,215.8 L83.5,208.5 L88.3,205.3 L84.8,197.0 L86.6,182.0 L92.3,183.9 L95.5,172.3 L143.5,180.2 L133.9,249.5 L113.0,246.4 Z"],["CA","M18.8,163.1 L21.5,156.8 L17.4,152.2 L17.1,147.0 L19.1,143.8 L20.9,148.2 L19.4,141.9 L21.3,141.0 L19.4,140.0 L18.0,143.4 L14.1,140.0 L15.5,136.8 L10.9,127.1 L13.0,115.9 L10.0,109.5 L16.9,96.3 L17.6,89.3 L54.4,99.8 L45.2,135.6 L85.1,195.4 L88.3,205.3 L84.9,206.9 L82.7,213.2 L80.3,214.6 L80.8,222.8 L54.0,219.9 L52.7,210.0 L47.4,203.0 L44.6,202.5 L44.4,198.8 L38.6,196.4 L35.3,191.6 L25.3,187.1 L27.0,180.2 L18.8,163.1 Z M19.5,143.9 L19.6,143.6 L19.5,144.0 L19.5,143.9 Z M13.3,143.6 L13.1,143.5 L13.2,143.4 L13.3,143.6 Z M19.2,143.3 L19.0,143.0 L19.2,143.1 L19.2,143.3 Z M32.7,205.7 L31.9,205.8 L31.7,205.2 L32.7,205.7 Z M37.6,204.3 L37.5,204.0 L37.8,204.0 L37.6,204.3 Z M35.3,196.7 L35.7,196.9 L36.1,196.9 L35.7,197.0 L35.3,196.7 Z M30.7,194.8 L33.3,196.2 L34.5,196.3 L32.0,196.6 L30.7,194.8 Z M28.2,196.4 L29.4,194.9 L29.9,196.2 L28.2,196.4 Z M25.3,193.8 L26.4,193.6 L26.9,194.4 L25.3,193.8 Z M41.2,213.0 L41.0,210.6 L42.5,213.7 L41.2,213.0 Z M44.0,206.5 L42.9,207.3 L41.9,205.2 L44.0,206.5 Z"],["CO","M211.3,187.1 L143.5,180.2 L150.3,131.2 L214.4,137.6 L211.3,187.1 Z"],["CT","M476.0,114.3 L476.4,113.7 L476.5,113.6 L476.0,114.3 Z M474.1,115.5 L472.5,102.4 L487.5,99.0 L489.4,106.2 L489.1,107.5 L479.8,110.4 L474.1,115.5 Z"],["DC","M447.9,147.3 L450.0,147.4 L449.1,148.8 L447.9,147.3 Z"],["DE","M462.1,149.0 L458.2,135.2 L460.2,133.3 L461.6,133.5 L460.1,136.0 L460.8,137.9 L468.5,149.0 L462.1,149.0 Z M460.7,136.4 L460.5,136.3 L460.5,136.2 L460.7,136.4 Z M460.7,136.1 L460.5,135.9 L460.6,135.8 L460.7,136.1 Z"],["FL","M386.1,272.4 L386.1,273.1 L385.0,272.6 L386.1,272.4 Z M386.4,273.1 L389.7,271.9 L387.9,273.1 L386.9,273.5 L386.4,273.1 Z M413.2,278.5 L397.1,265.9 L383.7,273.0 L382.7,269.7 L373.5,265.7 L359.9,267.7 L361.4,265.6 L358.3,259.1 L385.5,256.2 L387.3,259.6 L415.3,257.7 L416.2,260.2 L417.6,254.1 L423.2,254.8 L427.0,266.2 L436.3,279.0 L437.4,284.9 L445.8,299.5 L446.8,311.9 L444.6,318.9 L437.5,321.4 L433.2,313.5 L428.9,313.1 L426.5,307.7 L422.5,304.6 L423.3,301.2 L421.6,304.3 L414.9,295.1 L418.2,291.0 L417.8,290.3 L417.3,289.9 L416.4,291.1 L414.8,289.6 L414.9,294.2 L413.2,291.4 L413.2,290.5 L413.3,290.8 L413.6,289.0 L413.2,287.6 L414.1,283.6 L413.2,278.5 Z M391.6,270.2 L390.7,270.6 L391.7,269.9 L391.6,270.2 Z M414.6,294.4 L414.6,294.7 L414.6,294.4 L414.6,294.4 Z M417.8,291.0 L417.7,291.2 L417.7,291.0 L417.8,291.0 Z M417.6,290.5 L417.8,290.7 L417.7,290.7 L417.6,290.5 Z M413.3,290.1 L413.2,289.2 L413.0,288.6 L413.3,289.2 L413.3,290.1 Z M412.9,288.4 L412.9,288.1 L413.0,288.4 L412.9,288.4 Z M412.7,287.7 L412.7,286.9 L412.8,287.8 L412.7,287.7 Z M427.0,330.0 L426.6,329.5 L427.1,329.6 L427.0,330.0 Z M421.7,304.4 L424.7,307.1 L422.9,307.1 L421.7,304.4 Z M434.1,326.5 L435.9,327.4 L430.4,329.5 L434.1,326.5 Z M436.2,327.3 L436.5,327.0 L436.1,327.3 L436.2,327.3 Z M435.8,326.7 L435.4,326.1 L435.8,326.6 L435.8,326.7 Z M437.8,326.5 L438.9,325.9 L439.2,325.5 L440.0,325.2 L440.1,325.3 L438.3,326.5 L437.8,326.5 Z M440.3,325.0 L440.2,325.1 L440.1,325.1 L440.3,325.0 Z M441.3,324.6 L441.2,324.2 L441.4,324.2 L441.3,324.6 Z M442.2,323.3 L442.1,323.4 L442.2,323.3 L442.2,323.3 Z M443.7,321.9 L445.5,319.0 L446.8,315.0 L445.3,320.0 L443.5,322.5 L442.7,323.4 L441.5,324.3 L443.7,321.9 Z"],["GA","M387.2,259.4 L382.9,246.9 L384.8,240.7 L381.0,233.7 L373.8,208.2 L398.5,204.9 L396.8,209.1 L401.7,211.0 L405.8,217.1 L418.3,226.9 L423.8,237.1 L426.8,238.1 L423.7,242.1 L423.1,254.8 L416.9,254.7 L417.4,259.9 L415.3,257.7 L387.2,259.4 Z"],["IA","M275.1,144.6 L271.2,142.9 L270.8,133.9 L264.4,118.0 L266.2,113.2 L264.8,108.6 L312.6,107.5 L314.4,116.7 L317.7,117.9 L323.3,125.4 L321.8,130.6 L315.5,133.1 L316.6,138.8 L313.0,145.9 L309.7,143.3 L275.1,144.6 Z"],["ID","M80.9,106.1 L87.7,80.3 L85.3,76.8 L95.2,63.7 L92.2,53.7 L99.5,22.3 L107.3,24.0 L104.7,36.2 L106.0,43.3 L112.1,53.7 L115.7,55.0 L111.1,67.6 L112.8,69.3 L116.3,66.9 L117.6,68.4 L118.9,77.8 L121.5,79.5 L123.0,84.9 L128.3,83.2 L135.3,84.8 L136.5,82.3 L138.8,86.2 L134.0,116.3 L80.9,106.1 Z"],["IL","M324.4,172.6 L326.0,164.3 L321.0,164.1 L312.0,149.2 L312.7,143.9 L316.6,138.8 L315.5,133.1 L320.7,131.5 L323.1,127.8 L323.0,124.0 L318.3,119.7 L344.0,117.8 L347.3,127.0 L349.0,158.9 L350.8,163.7 L346.8,170.6 L346.8,179.7 L342.9,181.3 L343.4,185.1 L338.3,183.6 L336.9,186.7 L334.5,186.2 L332.6,178.3 L324.4,172.6 Z"],["IN","M346.9,172.6 L350.8,163.7 L349.0,158.9 L347.3,127.2 L371.9,124.0 L376.2,160.6 L370.4,161.9 L370.7,164.4 L365.6,172.1 L362.3,169.4 L360.1,174.1 L358.2,172.3 L355.6,175.2 L350.8,173.3 L347.5,176.1 L346.9,172.6 Z"],["KS","M283.6,188.8 L211.3,187.1 L213.6,150.0 L276.6,151.8 L280.6,153.9 L278.4,157.3 L283.4,162.2 L283.6,188.8 Z"],["KY","M333.9,193.0 L333.2,192.0 L333.9,192.1 L333.9,193.0 Z M347.9,191.9 L334.6,192.9 L336.9,190.6 L337.7,183.8 L343.4,185.1 L342.9,181.3 L346.8,179.7 L345.7,177.6 L347.9,174.1 L355.6,175.2 L358.1,172.3 L360.1,174.1 L362.3,169.4 L365.7,172.0 L370.7,164.4 L370.4,161.9 L376.2,160.6 L376.2,156.1 L387.1,161.2 L394.4,158.7 L399.4,168.2 L405.2,172.2 L395.4,183.6 L390.3,186.3 L347.5,189.7 L347.9,191.9 Z"],["LA","M316.8,277.4 L310.6,277.6 L312.9,279.0 L309.6,280.1 L292.2,277.5 L294.6,274.2 L294.0,268.3 L296.2,262.2 L290.4,250.5 L290.2,237.9 L320.4,237.2 L320.5,243.4 L323.0,244.6 L316.9,254.1 L316.0,261.9 L336.0,260.7 L335.0,265.0 L338.8,270.6 L335.6,273.6 L338.1,274.5 L339.4,271.8 L340.7,273.8 L342.2,272.9 L340.6,274.7 L341.9,275.6 L337.8,276.0 L339.7,277.4 L337.9,276.9 L337.5,278.9 L345.3,282.5 L341.1,285.9 L341.9,283.3 L336.1,281.5 L335.9,279.5 L332.7,284.2 L330.9,284.9 L331.6,283.1 L329.0,282.2 L325.6,285.4 L320.5,282.9 L322.3,282.0 L316.8,277.4 Z M314.8,280.6 L312.5,279.5 L316.0,279.5 L314.8,280.6 Z M324.6,285.3 L324.6,285.3 L324.4,285.2 L324.6,285.3 Z M329.6,284.9 L329.6,285.0 L328.7,284.6 L329.6,284.9 Z M335.5,281.7 L335.1,282.0 L335.0,282.0 L335.5,281.7 Z M345.7,276.1 L346.4,273.8 L345.7,271.7 L346.6,273.7 L345.7,276.1 Z M342.7,272.1 L340.9,272.0 L342.4,270.6 L342.7,272.1 Z M339.9,271.2 L339.7,271.0 L340.0,271.0 L339.9,271.2 Z"],["MA","M491.2,98.1 L472.4,102.4 L472.5,93.6 L489.8,89.8 L492.6,86.6 L496.1,88.8 L493.9,90.6 L493.7,94.1 L496.3,94.3 L500.6,99.0 L503.9,97.4 L501.0,94.8 L502.4,94.5 L505.0,98.7 L496.9,104.3 L498.8,99.9 L495.1,103.7 L491.2,98.1 Z M493.9,93.3 L494.0,93.6 L493.8,93.6 L493.9,93.3 Z M494.0,93.4 L494.2,93.3 L494.2,93.4 L494.0,93.4 Z M498.6,105.7 L498.5,105.9 L498.4,105.8 L498.6,105.7 Z M499.7,102.6 L501.5,103.8 L498.1,104.8 L499.7,102.6 Z M503.0,103.6 L502.8,103.6 L503.0,103.6 L503.0,103.6 Z M503.2,104.0 L506.1,103.5 L506.1,103.9 L504.8,104.3 L503.2,104.0 Z M497.5,101.9 L497.3,101.8 L497.3,101.7 L497.5,101.9 Z M494.2,93.8 L494.1,93.8 L494.2,93.6 L494.2,93.8 Z M494.4,93.2 L494.6,93.0 L494.6,93.2 L494.4,93.2 Z"],["MD","M457.6,156.6 L447.6,153.0 L450.0,147.4 L444.4,146.2 L439.7,140.4 L436.4,139.9 L433.2,142.8 L431.0,141.5 L425.4,148.1 L424.3,141.8 L458.2,135.2 L462.4,150.2 L468.5,149.0 L467.8,154.5 L462.1,157.3 L461.1,151.9 L459.9,153.9 L457.5,153.1 L457.7,149.0 L455.9,149.0 L456.8,146.8 L455.0,145.8 L456.7,144.6 L455.2,142.9 L457.2,139.9 L456.8,137.5 L452.7,142.8 L457.6,156.6 Z M454.1,142.2 L454.2,141.9 L454.3,141.9 L454.1,142.2 Z M460.9,157.0 L460.3,156.1 L461.0,156.2 L460.9,157.0 Z M460.1,154.3 L460.4,155.6 L459.6,154.1 L460.1,154.3 Z M455.5,148.1 L455.1,147.9 L455.3,147.7 L455.5,148.1 Z M455.0,141.5 L455.0,141.3 L455.0,141.5 L455.0,141.5 Z"],["ME","M494.7,84.7 L494.9,84.8 L494.8,84.8 L494.7,84.7 Z M490.8,81.3 L483.3,58.3 L485.4,58.7 L485.3,56.2 L486.8,56.3 L487.7,39.4 L491.4,28.6 L495.0,31.2 L499.8,27.5 L504.4,29.8 L509.0,45.9 L512.6,46.2 L513.2,49.9 L519.4,54.0 L517.4,57.4 L516.8,56.2 L512.9,59.3 L512.0,62.5 L510.9,61.0 L509.7,61.3 L510.1,64.4 L508.9,62.2 L507.4,63.0 L508.4,64.9 L506.3,64.3 L505.5,64.7 L505.3,62.7 L503.8,63.7 L504.5,68.2 L501.7,70.1 L499.0,74.3 L497.0,72.9 L495.8,74.4 L493.9,83.9 L490.8,81.3 Z M496.2,77.3 L496.1,77.2 L496.2,77.1 L496.2,77.3 Z M496.3,75.6 L496.1,75.7 L496.2,75.5 L496.3,75.6 Z M496.1,75.5 L496.0,75.4 L496.1,75.4 L496.1,75.5 Z M496.3,75.5 L496.4,75.1 L496.5,75.1 L496.3,75.5 Z M497.0,75.2 L496.9,75.3 L496.9,75.1 L497.0,75.2 Z M496.9,75.1 L496.8,75.0 L496.8,74.9 L496.9,75.1 Z M497.0,74.7 L496.8,74.8 L496.9,74.8 L497.0,74.7 Z M496.4,74.8 L496.6,74.3 L496.5,75.0 L496.4,74.8 Z M496.3,74.3 L496.1,74.6 L496.3,74.2 L496.3,74.3 Z M496.4,74.4 L496.3,74.4 L496.4,74.3 L496.4,74.4 Z M496.5,74.0 L496.5,74.1 L496.4,74.1 L496.5,74.0 Z M496.9,74.1 L497.1,74.2 L497.0,74.4 L496.9,74.1 Z M496.9,73.8 L497.0,73.9 L497.0,73.9 L496.9,73.8 Z M503.2,72.4 L503.4,72.3 L503.2,72.5 L503.2,72.4 Z M502.8,71.0 L503.0,71.2 L502.9,71.3 L502.8,71.0 Z M501.8,70.8 L501.7,70.7 L501.6,70.5 L501.8,70.8 Z M504.6,70.6 L504.5,70.8 L504.5,70.3 L504.6,70.6 Z M502.6,70.2 L502.2,70.5 L502.4,70.0 L502.6,70.2 Z M504.5,68.8 L504.6,69.3 L504.4,69.3 L504.5,68.8 Z M506.0,66.2 L506.1,68.2 L505.2,67.3 L506.0,66.2 Z M506.3,65.9 L505.8,65.5 L506.3,65.6 L506.3,65.9 Z M504.8,66.1 L504.6,64.1 L504.8,63.9 L505.1,64.3 L504.8,66.1 Z M506.3,64.5 L506.7,64.9 L506.2,64.6 L506.3,64.5 Z M506.8,70.4 L506.4,70.4 L506.5,70.0 L506.8,70.4 Z M508.4,66.9 L507.7,67.1 L508.0,66.7 L508.4,66.9 Z M508.9,66.4 L509.0,66.2 L509.0,66.4 L508.9,66.4 Z M510.0,65.9 L510.4,65.9 L510.2,66.0 L510.0,65.9 Z M509.8,65.4 L508.8,65.7 L509.3,65.1 L509.8,65.4 Z M508.2,65.4 L506.7,65.5 L506.9,64.7 L508.2,65.4 Z M508.8,65.1 L508.8,64.8 L509.1,65.1 L508.8,65.1 Z M510.2,64.8 L509.7,65.1 L510.1,64.7 L510.2,64.8 Z M508.5,64.3 L508.7,64.3 L508.8,64.4 L508.5,64.3 Z M510.4,63.9 L510.7,64.1 L510.4,64.2 L510.4,63.9 Z M508.8,63.1 L508.5,63.4 L508.7,62.9 L508.8,63.1 Z M508.0,63.8 L508.0,63.0 L508.4,63.7 L508.0,63.8 Z M511.1,62.2 L510.9,61.6 L510.9,61.3 L511.1,61.8 L511.1,62.2 Z M513.6,59.9 L513.2,59.8 L513.1,59.5 L513.6,59.9 Z M514.9,59.2 L515.6,59.6 L515.4,59.9 L514.9,59.2 Z M515.8,59.1 L515.6,59.5 L515.4,59.1 L515.8,59.1 Z M515.7,58.1 L515.6,58.5 L515.3,58.2 L515.7,58.1 Z"],["MI","M384.2,122.8 L353.6,126.0 L358.0,114.0 L353.9,102.8 L355.1,89.5 L360.5,82.6 L360.1,87.3 L360.7,88.0 L361.4,85.2 L361.3,88.2 L361.9,81.7 L365.7,79.7 L363.8,75.3 L366.8,74.7 L379.0,79.5 L381.0,90.8 L376.5,98.7 L377.1,99.7 L379.3,100.4 L381.7,96.4 L381.1,96.1 L386.7,94.3 L391.3,106.0 L391.1,110.9 L389.7,112.3 L390.0,110.3 L388.4,111.0 L384.2,122.8 Z M355.6,85.1 L356.1,85.5 L355.5,85.7 L355.6,85.1 Z M356.3,84.4 L356.9,83.8 L357.2,84.8 L356.3,84.4 Z M357.8,80.2 L357.8,80.8 L357.3,80.0 L357.8,80.2 Z M342.4,85.6 L342.2,82.4 L340.2,82.8 L340.7,78.7 L337.8,76.0 L320.2,72.2 L317.5,69.5 L337.2,56.9 L339.5,57.7 L335.4,60.5 L333.8,65.7 L336.2,63.3 L339.2,64.0 L343.5,68.4 L349.1,68.6 L353.4,65.3 L363.3,63.0 L363.3,66.6 L370.8,65.2 L370.2,69.5 L373.4,71.8 L367.0,71.4 L366.5,74.2 L359.7,71.7 L353.3,74.3 L350.9,78.8 L351.1,75.2 L347.8,78.2 L347.0,76.2 L342.4,85.6 Z M349.5,80.3 L349.7,80.1 L349.8,80.4 L349.5,80.3 Z M350.1,80.0 L350.1,80.1 L350.0,79.8 L350.1,80.0 Z M350.5,79.8 L350.5,79.6 L350.5,79.8 L350.5,79.8 Z M358.1,79.3 L358.3,79.7 L358.0,79.5 L358.1,79.3 Z M350.8,79.2 L350.5,79.0 L350.5,78.9 L350.8,79.2 Z M350.4,78.7 L350.1,78.8 L350.0,78.7 L350.4,78.7 Z M357.4,76.7 L357.3,77.0 L357.3,76.7 L357.4,76.7 Z M340.4,57.5 L340.0,57.5 L340.5,57.4 L340.4,57.5 Z M326.4,52.7 L330.9,49.4 L332.8,48.6 L329.0,52.5 L326.4,52.7 Z M360.8,86.8 L360.7,86.7 L360.8,86.7 L360.8,86.8 Z M359.6,75.9 L360.5,77.6 L359.4,78.1 L359.6,75.9 Z M358.6,76.1 L358.8,76.7 L358.6,76.8 L358.6,76.1 Z M358.5,75.8 L358.6,75.9 L358.5,75.8 L358.5,75.8 Z M360.1,75.0 L360.2,75.7 L359.9,75.0 L360.1,75.0 Z M359.2,75.3 L359.1,75.3 L359.1,75.2 L359.2,75.3 Z M361.0,75.5 L361.4,75.2 L361.2,75.6 L361.0,75.5 Z M359.3,74.9 L359.4,74.9 L359.3,75.0 L359.3,74.9 Z M365.3,74.0 L365.5,74.0 L365.5,74.1 L365.3,74.0 Z M369.9,74.5 L368.8,75.1 L367.9,74.2 L369.9,74.5 Z M367.8,74.2 L367.6,74.0 L367.9,74.2 L367.8,74.2 Z M367.3,73.7 L367.7,73.8 L367.6,73.9 L367.3,73.7 Z M367.7,72.5 L367.9,72.4 L367.9,72.6 L367.7,72.5 Z M367.2,72.6 L367.4,72.3 L367.5,72.4 L367.2,72.6 Z M373.9,70.4 L373.6,70.3 L373.7,70.2 L373.9,70.4 Z M372.7,70.4 L372.4,70.3 L372.6,70.1 L372.7,70.4 Z M374.0,70.1 L374.3,69.8 L374.5,70.1 L374.0,70.1 Z M377.7,99.6 L377.8,99.6 L377.7,99.7 L377.7,99.6 Z M380.9,96.5 L380.9,96.6 L380.8,96.5 L380.9,96.5 Z M380.5,94.8 L380.7,94.7 L380.6,94.8 L380.5,94.8 Z M380.7,82.2 L380.8,82.0 L381.1,82.2 L380.7,82.2 Z M379.6,80.5 L379.7,80.4 L379.7,80.5 L379.6,80.5 Z M374.6,70.9 L375.5,69.7 L377.1,71.0 L373.7,71.6 L374.6,70.9 Z M374.8,70.5 L374.5,70.5 L374.6,70.3 L374.8,70.5 Z"],["MN","M312.6,107.5 L266.1,108.6 L266.2,86.4 L262.7,82.6 L265.4,76.8 L260.1,41.2 L277.0,41.2 L277.0,36.6 L278.6,36.7 L281.2,44.3 L288.3,46.9 L295.2,45.3 L300.2,50.2 L302.7,48.4 L306.9,52.0 L312.4,49.3 L313.6,51.1 L324.1,51.4 L314.1,56.8 L301.6,69.1 L301.8,76.3 L297.0,80.9 L299.1,84.2 L298.0,92.7 L310.4,101.5 L312.6,107.5 Z"],["MO","M327.4,193.4 L283.7,195.0 L283.4,162.2 L278.5,157.4 L280.1,153.1 L275.7,151.4 L272.2,144.7 L309.7,143.3 L312.7,146.1 L313.5,154.1 L319.8,159.6 L320.8,163.7 L326.0,164.4 L324.1,172.2 L332.6,178.3 L334.4,186.1 L337.3,186.9 L336.5,191.7 L334.1,193.4 L333.1,192.1 L332.1,199.2 L325.5,199.7 L328.4,195.7 L327.4,193.4 Z"],["MS","M317.4,261.8 L315.6,258.8 L317.5,257.2 L316.9,254.1 L323.0,244.6 L320.5,243.4 L320.5,231.5 L318.7,231.7 L318.6,228.7 L320.6,228.7 L319.8,225.0 L324.7,219.2 L325.3,213.5 L348.0,210.5 L348.3,248.8 L350.6,267.7 L340.6,268.1 L338.3,270.7 L335.0,265.0 L336.0,260.7 L317.4,261.8 Z M343.6,269.4 L343.4,270.0 L342.7,269.7 L343.6,269.4 Z M344.9,269.8 L345.2,269.7 L345.7,269.4 L345.4,269.6 L344.9,269.8 Z M350.0,269.5 L350.7,269.4 L349.6,269.4 L350.0,269.5 Z M348.7,269.4 L347.3,269.1 L349.0,269.3 L348.7,269.4 Z"],["MT","M136.3,82.4 L135.3,84.8 L128.3,83.2 L123.0,84.9 L121.5,79.5 L118.9,77.8 L117.6,68.4 L116.3,66.9 L112.8,69.3 L111.1,67.6 L115.7,55.0 L112.1,53.7 L106.0,43.3 L104.7,36.2 L107.3,24.0 L151.7,32.2 L204.4,38.5 L200.3,87.2 L139.8,79.8 L138.8,86.2 L136.3,82.4 Z"],["NC","M398.5,204.9 L386.5,206.6 L386.5,203.7 L401.4,191.2 L402.3,192.5 L407.2,189.7 L409.9,186.6 L409.8,183.5 L465.8,173.7 L471.0,182.2 L465.6,174.5 L467.7,179.3 L463.4,177.4 L464.9,179.0 L461.1,179.2 L462.8,180.1 L460.3,181.7 L458.5,178.6 L459.4,182.7 L465.3,180.8 L466.5,184.9 L467.4,180.6 L469.5,184.6 L466.2,189.1 L462.8,189.2 L462.5,186.9 L461.9,189.2 L457.2,188.5 L463.3,190.5 L460.8,194.8 L457.9,193.2 L461.2,195.2 L463.8,192.7 L466.1,193.2 L464.2,197.6 L463.0,196.6 L464.3,198.1 L465.7,195.0 L468.0,192.1 L464.3,198.8 L459.6,198.7 L454.7,202.9 L452.0,210.6 L446.2,211.6 L432.9,202.0 L421.7,203.7 L418.7,200.1 L405.3,201.3 L398.5,204.9 Z M468.4,191.5 L472.3,188.4 L471.1,182.3 L472.6,189.1 L468.4,191.5 Z M470.1,182.1 L468.7,180.8 L469.6,181.0 L470.1,182.1 Z"],["ND","M265.3,78.6 L201.2,75.6 L204.4,38.5 L260.1,41.2 L265.3,78.6 Z"],["NE","M276.6,151.8 L213.6,150.0 L214.4,137.6 L196.0,136.3 L198.1,111.7 L247.8,114.5 L251.8,117.5 L258.4,116.3 L262.9,118.4 L266.6,121.2 L271.3,135.8 L271.2,142.9 L276.6,151.8 Z"],["NH","M479.5,92.0 L478.2,72.7 L481.7,68.9 L480.5,59.9 L483.3,58.3 L490.2,80.8 L493.7,84.1 L489.8,89.8 L479.5,92.0 Z M494.7,85.0 L494.8,84.9 L494.7,85.0 L494.7,85.0 Z"],["NJ","M468.0,140.1 L460.6,135.8 L466.8,127.8 L461.0,122.3 L463.8,113.2 L471.9,115.9 L470.0,122.8 L472.5,122.5 L473.2,124.5 L472.4,135.7 L468.8,142.7 L468.0,140.1 Z"],["NM","M196.8,247.9 L160.1,244.5 L160.7,247.2 L143.4,245.1 L142.7,250.6 L133.9,249.5 L143.5,180.2 L202.0,186.4 L196.8,247.9 Z"],["NV","M85.1,195.4 L45.2,135.6 L54.4,99.8 L107.2,111.7 L93.6,182.1 L92.2,184.0 L86.5,182.0 L85.1,195.4 Z"],["NY","M417.1,110.6 L423.3,103.6 L420.3,98.1 L440.1,93.7 L444.5,89.8 L443.1,86.2 L444.8,84.2 L443.0,84.9 L442.1,82.1 L449.2,72.4 L452.6,69.5 L465.2,66.6 L472.5,93.6 L472.2,102.0 L475.0,112.4 L473.1,114.3 L473.1,117.7 L485.9,110.4 L488.0,112.0 L489.9,110.5 L480.4,118.1 L472.8,121.5 L471.9,115.9 L460.8,112.3 L456.2,106.8 L416.9,114.5 L417.1,110.6 Z M442.1,85.7 L442.0,85.6 L442.2,85.6 L442.1,85.7 Z M442.9,85.6 L442.5,86.0 L442.9,85.5 L442.9,85.6 Z M441.9,84.1 L442.2,84.1 L441.9,84.2 L441.9,84.1 Z M442.4,84.1 L442.3,84.1 L442.4,83.9 L442.4,84.1 Z M470.2,120.9 L471.6,121.1 L470.1,122.7 L470.2,120.9 Z M471.5,119.8 L471.4,119.9 L471.5,119.8 L471.5,119.8 Z M473.5,117.4 L473.5,117.3 L473.5,117.5 L473.5,117.4 Z M473.4,116.9 L473.4,117.0 L473.3,117.0 L473.4,116.9 Z M487.8,110.6 L487.3,110.9 L487.4,110.6 L487.8,110.6 Z M486.6,109.8 L486.6,110.1 L486.5,110.1 L486.6,109.8 Z M487.9,108.4 L488.1,108.6 L487.8,108.8 L487.9,108.4 Z"],["OH","M381.8,159.7 L379.1,156.1 L375.6,156.7 L372.0,124.8 L384.2,122.8 L393.6,125.9 L400.1,123.6 L410.1,115.9 L412.8,132.3 L411.5,145.2 L404.7,150.7 L404.6,155.0 L401.9,154.2 L400.1,161.7 L397.8,162.4 L394.3,158.6 L390.8,161.1 L381.8,159.7 Z M391.0,123.3 L391.3,123.7 L390.9,123.6 L391.0,123.3 Z M390.2,122.9 L389.9,123.0 L390.3,122.9 L390.2,122.9 Z M390.0,122.6 L390.1,122.8 L389.9,122.7 L390.0,122.6 Z M389.9,122.2 L390.0,122.4 L389.8,122.4 L389.9,122.2 Z"],["OK","M248.8,223.9 L237.9,222.8 L236.3,219.8 L233.2,220.7 L229.9,218.2 L230.9,194.3 L201.6,192.6 L202.0,186.4 L283.6,188.8 L285.5,230.5 L278.0,226.4 L266.6,229.9 L260.2,226.5 L258.7,229.4 L257.8,227.0 L255.6,228.1 L253.2,226.0 L251.1,227.7 L248.8,223.9 Z"],["OR","M80.7,106.0 L17.6,89.3 L16.9,84.9 L17.6,78.5 L25.1,67.0 L34.4,40.0 L41.7,42.8 L42.8,49.8 L46.3,52.3 L50.8,51.5 L62.5,54.7 L75.2,54.2 L92.4,58.3 L94.9,61.9 L85.3,76.8 L87.7,80.3 L80.7,106.0 Z"],["PA","M414.7,143.5 L410.1,115.9 L416.3,111.2 L416.9,114.5 L456.1,106.8 L463.8,113.1 L461.0,122.3 L466.8,127.8 L461.5,133.5 L414.7,143.5 Z"],["RI","M492.0,107.9 L492.4,108.8 L492.0,109.0 L492.0,107.9 Z M489.2,106.7 L487.5,99.2 L491.2,98.1 L493.5,101.9 L491.6,102.2 L492.4,106.1 L489.2,106.7 Z M493.2,104.2 L493.3,104.2 L493.3,104.3 L493.2,104.2 Z M492.8,104.9 L492.7,103.3 L493.1,104.4 L492.8,104.9 Z M493.9,101.7 L495.1,103.7 L493.9,102.4 L494.1,104.2 L493.2,104.8 L493.4,104.4 L493.4,102.5 L493.9,101.7 Z M492.9,102.6 L493.1,102.6 L493.0,103.2 L492.9,102.6 Z M493.3,102.4 L493.2,102.3 L493.2,102.2 L493.3,102.4 Z"],["SC","M418.3,226.9 L401.7,211.0 L396.8,209.1 L398.5,204.9 L405.3,201.3 L418.0,200.1 L421.7,203.7 L432.9,202.0 L446.2,211.6 L442.7,214.9 L439.8,223.3 L429.6,231.5 L430.1,233.5 L427.3,234.1 L426.3,237.8 L423.8,237.1 L418.3,226.9 Z"],["SD","M247.8,114.5 L198.1,111.7 L201.2,75.6 L265.3,78.6 L262.7,82.6 L266.2,86.4 L264.8,109.2 L266.2,113.2 L264.4,118.0 L266.1,121.0 L258.4,116.3 L252.0,117.5 L247.8,114.5 Z"],["TN","M386.5,206.6 L326.9,211.9 L329.3,210.1 L328.0,207.1 L330.5,205.3 L329.9,202.7 L332.8,200.5 L333.4,193.0 L347.9,191.9 L347.5,189.7 L410.0,183.1 L407.2,189.7 L402.3,192.5 L401.4,191.2 L398.4,195.3 L390.1,199.6 L386.5,203.7 L386.5,206.6 Z"],["TX","M219.9,285.0 L211.8,276.2 L202.8,274.4 L198.9,275.9 L193.5,284.7 L190.2,283.8 L179.3,275.5 L176.0,263.4 L159.7,245.7 L196.8,247.9 L201.2,192.5 L230.9,194.3 L229.9,218.2 L233.2,220.7 L236.3,219.8 L237.9,222.8 L245.0,224.9 L248.8,223.9 L250.2,227.2 L257.8,227.0 L258.7,229.4 L260.2,226.5 L266.6,229.9 L278.0,226.4 L286.5,231.5 L290.0,231.3 L290.4,250.5 L296.2,262.2 L293.2,278.7 L283.2,282.9 L286.4,280.6 L283.2,280.8 L283.6,277.7 L281.2,278.8 L282.3,282.8 L279.1,286.0 L282.9,283.0 L283.8,283.3 L276.8,289.0 L266.0,294.9 L270.3,291.7 L264.8,292.7 L263.1,291.0 L265.7,294.2 L261.0,294.4 L261.4,296.9 L256.9,298.5 L259.0,298.3 L257.2,301.7 L256.7,301.7 L256.5,301.1 L256.2,301.0 L254.0,301.3 L256.4,303.2 L254.7,307.6 L251.5,307.2 L254.5,308.5 L252.8,313.6 L257.3,324.4 L254.2,325.8 L235.9,318.6 L232.1,310.8 L231.7,304.2 L223.5,295.2 L219.9,285.0 Z M257.3,323.1 L254.8,313.9 L254.8,309.8 L255.2,307.3 L257.7,301.7 L258.6,301.5 L260.5,298.0 L265.8,294.9 L259.6,300.2 L255.8,306.8 L255.0,312.8 L256.8,320.1 L257.3,323.1 Z M254.1,311.8 L253.9,311.7 L254.1,311.7 L254.1,311.8 Z M254.0,311.2 L254.0,311.6 L253.9,311.2 L254.0,311.2 Z M254.0,311.2 L253.9,311.1 L253.9,310.8 L254.0,311.2 Z M254.1,310.9 L254.1,310.7 L254.1,310.6 L254.1,310.9 Z M256.7,303.5 L256.8,303.4 L256.6,303.9 L256.7,303.5 Z M257.6,301.8 L256.7,301.9 L257.6,301.7 L257.6,301.8 Z M256.4,301.1 L256.4,301.2 L256.3,301.1 L256.4,301.1 Z M257.8,300.8 L257.9,301.0 L257.7,300.8 L257.8,300.8 Z M258.1,301.5 L258.5,300.9 L258.5,300.6 L258.6,300.8 L258.6,301.3 L258.1,301.5 Z"],["UT","M143.5,180.2 L95.5,172.3 L107.2,111.7 L134.0,116.3 L132.1,128.5 L150.3,131.2 L143.5,180.2 Z"],["VA","M395.4,183.6 L405.2,172.3 L408.6,176.0 L421.2,170.1 L425.1,155.9 L428.9,157.4 L430.6,151.7 L432.0,152.5 L435.5,146.8 L435.3,143.0 L440.9,146.2 L442.9,143.6 L448.8,147.9 L447.4,154.3 L450.0,153.6 L458.8,158.2 L458.3,161.9 L453.7,159.5 L459.1,162.3 L459.9,165.3 L458.4,164.5 L458.0,166.7 L460.4,169.1 L456.6,167.1 L454.0,167.7 L456.3,167.5 L459.2,170.9 L463.6,169.5 L465.8,173.7 L390.4,186.1 L395.4,183.6 Z M467.8,154.5 L463.4,167.4 L463.3,157.1 L467.8,154.5 Z M461.5,158.4 L461.2,158.4 L461.2,158.2 L461.5,158.4 Z M460.4,157.1 L460.8,157.2 L460.7,157.5 L460.4,157.1 Z"],["VT","M473.5,93.3 L470.4,84.1 L468.6,83.8 L465.2,66.6 L481.0,62.6 L481.7,68.9 L478.4,72.1 L477.7,81.7 L479.5,92.0 L473.5,93.3 Z"],["WA","M44.5,51.2 L41.7,42.8 L34.1,39.4 L35.5,35.0 L35.4,37.4 L37.6,34.8 L35.7,33.9 L35.9,31.8 L38.3,32.0 L36.5,30.3 L35.6,31.5 L36.5,13.1 L41.6,17.5 L48.7,19.4 L49.8,22.1 L51.7,21.3 L51.6,24.0 L49.2,26.0 L49.8,24.7 L49.7,24.1 L45.4,28.9 L52.2,23.8 L52.2,25.8 L51.5,25.8 L50.0,31.2 L49.3,29.9 L47.9,32.1 L48.2,29.7 L47.4,30.6 L47.1,31.9 L48.4,33.0 L52.0,31.0 L55.1,23.4 L54.4,20.5 L54.1,22.6 L53.2,21.3 L54.8,19.8 L53.9,17.6 L52.7,17.0 L54.6,17.5 L55.4,16.1 L54.1,10.6 L99.5,22.3 L92.4,58.3 L75.2,54.2 L56.0,54.2 L53.2,51.9 L44.5,51.2 Z M48.9,32.5 L48.9,32.5 L49.0,32.4 L48.9,32.5 Z M48.3,32.7 L48.4,32.0 L48.6,32.2 L48.3,32.7 Z M48.7,32.0 L48.7,31.5 L49.0,31.9 L48.7,32.0 Z M49.3,31.2 L49.3,31.9 L49.0,31.0 L49.3,31.2 Z M47.6,30.9 L47.6,30.7 L47.7,30.7 L47.6,30.9 Z M49.9,20.4 L50.0,20.5 L49.6,20.5 L49.9,20.4 Z M50.1,14.3 L50.6,16.6 L49.4,14.2 L50.1,14.3 Z M50.6,14.4 L50.5,14.5 L50.5,14.4 L50.6,14.4 Z M49.7,13.8 L50.0,14.0 L50.2,14.1 L49.7,13.8 Z M51.2,13.7 L50.7,13.4 L51.2,13.3 L51.2,13.7 Z M49.8,13.6 L49.3,13.2 L50.1,13.8 L49.8,13.6 Z M51.4,28.7 L51.8,30.4 L50.4,30.7 L51.4,28.7 Z M51.4,28.5 L51.2,28.2 L51.4,28.3 L51.4,28.5 Z M54.3,23.1 L54.2,23.2 L54.2,23.1 L54.3,23.1 Z M52.6,22.6 L53.9,22.8 L53.5,24.3 L52.3,23.2 L51.4,19.7 L53.3,17.9 L52.6,22.6 Z M54.2,16.7 L54.2,16.6 L54.2,16.6 L54.2,16.7 Z M50.9,16.5 L52.4,16.4 L51.8,17.3 L50.9,16.5 Z M53.4,16.4 L54.0,16.3 L54.0,16.6 L53.4,16.4 Z M52.9,15.6 L53.4,15.9 L52.9,16.1 L52.9,15.6 Z M52.1,15.5 L52.5,15.9 L52.2,16.0 L52.1,15.5 Z M54.0,15.6 L54.1,15.5 L54.1,15.6 L54.0,15.6 Z M53.4,15.3 L53.6,15.2 L53.6,15.4 L53.4,15.3 Z M52.4,15.3 L52.3,15.2 L52.4,15.2 L52.4,15.3 Z M51.1,15.5 L50.7,14.9 L51.6,15.2 L51.1,15.5 Z M54.4,15.2 L54.3,15.1 L54.3,15.0 L54.4,15.2 Z M53.6,13.7 L54.1,15.1 L53.5,14.0 L53.6,13.7 Z M52.0,13.6 L52.0,13.9 L50.7,14.3 L52.0,13.6 Z M53.1,14.0 L53.0,14.2 L53.0,14.1 L53.1,14.0 Z M52.6,13.4 L52.7,13.5 L52.6,13.4 L52.6,13.4 Z M52.4,13.1 L52.0,13.1 L52.1,13.0 L52.4,13.1 Z M51.9,12.8 L51.7,12.6 L52.0,12.7 L51.9,12.8 Z M51.5,10.2 L52.0,10.0 L52.0,10.3 L51.5,10.2 Z"],["WI","M310.5,101.7 L298.0,92.7 L299.1,84.2 L297.0,80.9 L301.8,76.3 L303.0,68.0 L313.5,64.9 L313.0,69.5 L314.7,68.1 L320.2,72.2 L337.8,76.0 L340.7,78.7 L340.2,82.8 L342.2,82.4 L343.1,85.8 L340.0,92.8 L348.2,83.0 L343.1,100.7 L344.0,117.8 L318.4,119.4 L314.4,116.7 L314.2,110.4 L310.5,101.7 Z M314.5,66.4 L314.5,66.1 L314.7,65.9 L314.5,66.4 Z M314.9,65.1 L314.3,65.0 L314.5,64.8 L314.9,65.1 Z M314.1,64.8 L314.0,64.7 L314.1,64.7 L314.1,64.8 Z M312.6,64.9 L312.9,64.5 L312.9,64.9 L312.6,64.9 Z M313.5,64.6 L313.3,64.6 L313.3,64.5 L313.5,64.6 Z M314.5,64.2 L314.1,64.1 L314.3,64.0 L314.5,64.2 Z M314.5,63.4 L314.5,63.6 L314.5,63.4 L314.5,63.4 Z M314.4,67.4 L315.5,65.9 L316.0,66.1 L314.4,67.4 Z M315.1,65.6 L315.1,65.8 L314.9,65.8 L315.1,65.6 Z M316.6,65.9 L317.0,65.5 L317.0,65.5 L316.6,65.9 Z M316.2,65.4 L315.4,65.0 L316.4,64.7 L316.2,65.4 Z M315.2,64.9 L315.2,64.6 L315.4,64.6 L315.2,64.9 Z M314.9,64.6 L314.8,64.3 L315.1,64.4 L314.9,64.6 Z M315.4,64.3 L315.6,64.3 L315.5,64.5 L315.4,64.3 Z M316.1,64.1 L315.9,64.3 L315.9,63.8 L316.1,64.1 Z M315.3,64.0 L315.2,63.9 L315.2,63.8 L315.3,64.0 Z M315.0,64.1 L314.9,63.8 L315.2,63.7 L315.0,64.1 Z M317.3,63.9 L316.9,63.4 L317.3,63.3 L317.3,63.9 Z M315.7,63.5 L315.7,63.5 L315.7,63.6 L315.7,63.5 Z M343.9,86.1 L343.9,86.1 L343.8,86.1 L343.9,86.1 Z M345.2,84.8 L344.8,84.3 L345.1,84.1 L345.2,84.8 Z M348.3,82.7 L348.3,82.6 L348.4,82.7 L348.3,82.7 Z M348.8,82.7 L348.3,81.2 L349.4,81.1 L348.8,82.7 Z"],["WV","M409.7,175.7 L399.4,168.2 L397.7,162.4 L401.3,159.5 L401.9,154.2 L404.6,155.0 L404.7,150.7 L411.5,145.2 L411.9,132.6 L414.7,143.5 L424.3,141.8 L425.3,148.1 L431.0,141.5 L433.2,142.8 L436.4,139.9 L439.8,140.5 L440.9,146.2 L435.3,143.0 L435.5,146.8 L432.0,152.5 L430.6,151.7 L428.9,157.4 L425.1,155.9 L421.1,170.2 L409.7,175.7 Z"],["WY","M196.0,136.3 L132.1,128.5 L139.8,79.8 L200.1,87.2 L196.0,136.3 Z"]];
 const ZAP_STATE_DOCUMENTS = {
-  FL: { name: "Florida", documents: ["Promissory Note", "Mortgage", "Closing Package", "Servicing Agreement", "Lender Disclosures"] },
-  CA: { name: "California", documents: ["Promissory Note", "Deed of Trust", "Closing Package", "Servicing Agreement", "Lender Disclosures"] },
-  TN: { name: "Tennessee", documents: ["Promissory Note", "Deed of Trust", "Combined Closing Package"] },
+  FL: { name: "Florida", status: "available", documents: ["Promissory Note", "Mortgage", "Closing Package", "Servicing Agreement", "Lender Disclosures"] },
+  CA: { name: "California", status: "available", documents: ["Promissory Note", "Deed of Trust", "Closing Package", "Servicing Agreement", "Lender Disclosures"] },
+  TN: { name: "Tennessee", status: "available", documents: ["Promissory Note", "Deed of Trust", "Combined Closing Package"] },
+  TX: { name: "Texas", status: "available", documents: ["Secured Promissory Note", "Deed of Trust", "Loan & Security Agreement", "Guaranty", "Exhibit A — Legal Description", "Combined Document Package"] },
+  GA: { name: "Georgia", status: "available", documents: ["Secured Promissory Note", "Security Deed", "Loan & Security Agreement", "Guaranty", "Exhibit A — Legal Description", "Combined Document Package"] },
 };
 
 function ZapStateDocumentMap() {
@@ -1742,42 +1837,48 @@ function ZapStateDocumentMap() {
       <style>{`
         .zl-state-library .zsm-map { width:100%; height:auto; display:block; overflow:visible; margin:8px 0 12px; }
         .zl-state-library .zsm-state { fill:#232d54; stroke:#536185; stroke-width:1; stroke-linejoin:round; }
-        .zl-state-library .zsm-state.supported { fill:#536cff; stroke:#a0b5ff; cursor:pointer; animation:zsm-pulse 3s ease-in-out infinite; }
-        .zl-state-library .zsm-state.selected { fill:#8499ff; stroke:#fff; stroke-width:1.7; filter:drop-shadow(0 0 7px #6884ff); }
-        .zl-state-library .zsm-state.supported:hover, .zl-state-library .zsm-state.supported:focus-visible { fill:#aabaff; stroke:white; outline:none; }
+        .zl-state-library .zsm-state.available { fill:#536cff; stroke:#a0b5ff; cursor:pointer; animation:zsm-pulse 3s ease-in-out infinite; }
+        .zl-state-library .zsm-state.available.selected { fill:#8499ff; stroke:#fff; stroke-width:1.7; filter:drop-shadow(0 0 7px #6884ff); }
+        .zl-state-library .zsm-state.available:hover, .zl-state-library .zsm-state.available:focus-visible { fill:#aabaff; stroke:white; outline:none; }
         @keyframes zsm-pulse { 0%,100% { filter:drop-shadow(0 0 2px #526cff); } 50% { filter:drop-shadow(0 0 8px #829aff); } }
         .zl-state-library .zsm-state.selected { animation:none; }
         .zl-state-library .zsm-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:15px 0 20px; }
-        .zl-state-library .zsm-tabs button { border:1px solid #52618b; background:#20294d; color:#e7edff; padding:9px 14px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:650; }
+        .zl-state-library .zsm-tabs button { border:1px solid #52618b; background:#20294d; color:#e7edff; padding:9px 13px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:650; }
         .zl-state-library .zsm-tabs button[aria-pressed="true"] { background:#302dfb; border-color:#899cff; color:white; }
         .zl-state-library .zsm-tabs button:focus-visible { outline:2px solid white; outline-offset:3px; }
-        .zl-state-library .zsm-legend { display:flex; flex-wrap:wrap; gap:16px; color:#b7c5df; font-size:12px; }
+        .zl-state-library .zsm-legend { display:flex; flex-wrap:wrap; gap:12px 16px; color:#d5def3; font-size:12px; line-height:1.5; }
         .zl-state-library .zsm-legend span { display:inline-flex; align-items:center; gap:7px; }
-        .zl-state-library .zsm-legend i { width:9px;height:9px;border-radius:50%;display:inline-block; }
+        .zl-state-library .zsm-legend i { width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0; }
         .zl-state-library .zsm-docs { border-top:1px solid #394466; padding-top:18px; min-height:140px; }
-        .zl-state-library .zsm-docs h3 { color:white; font-size:18px; margin:0 0 12px; }
-        @media(prefers-reduced-motion:reduce) { .zl-state-library .zsm-state.supported { animation:none; } }
+        .zl-state-library .zsm-docs h3 { color:white; font-size:18px; margin:0 0 8px; }
+        .zl-state-library .zsm-status { color:#c5d5ff; margin:0 0 12px; font-size:12px; line-height:1.5; font-weight:700; }
+        @media(prefers-reduced-motion:reduce) { .zl-state-library .zsm-state.available { animation:none; } }
       `}</style>
       <div className="zl-library-heading">Explore documents by state</div>
-      <p className="zl-library-note" style={{marginTop:0}}>Select a glowing state to explore its loan document workflow.</p>
-      <svg className="zsm-map" viewBox="0 0 580 340" aria-label="Interactive map of supported contiguous US states">
+      <p className="zl-library-note" style={{marginTop:0}}>Select a highlighted state to explore its document package and availability.</p>
+      <svg className="zsm-map" viewBox="0 0 580 340" aria-label="Interactive map of contiguous U.S. states showing available document workflows">
         {ZAP_STATE_PATHS.map(([code, path]) => {
-          const supported = Boolean(ZAP_STATE_DOCUMENTS[code]);
-          return <path key={code} d={path} className={`zsm-state${supported ? " supported" : ""}${selected === code ? " selected" : ""}`}
-            {...(supported ? {role:"button", tabIndex:0, "aria-label":ZAP_STATE_DOCUMENTS[code].name, "aria-pressed":selected===code, onClick:()=>setSelected(code), onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(code);}}} : {})}>
-            <title>{supported ? ZAP_STATE_DOCUMENTS[code].name : `${code} — not currently supported`}</title>
+          const item = ZAP_STATE_DOCUMENTS[code];
+          const title = item ? `${item.name} — available workflow` : `${code} — not currently available`;
+          return <path key={code} d={path} className={`zsm-state${item ? " "+item.status : ""}${selected === code ? " selected" : ""}`}
+            {...(item ? {role:"button", tabIndex:0, "aria-label":title, "aria-pressed":selected===code, onClick:()=>setSelected(code), onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(code);}}} : {})}>
+            <title>{title}</title>
           </path>;
         })}
       </svg>
-      <div className="zsm-legend"><span><i style={{background:"#728aff",boxShadow:"0 0 8px #728aff"}}/>Supported</span><span><i style={{background:"#536185"}}/>Not currently supported</span></div>
-      <div className="zsm-tabs" aria-label="Select a supported state">
+      <div className="zsm-legend" aria-label="State availability legend">
+        <span><i aria-hidden="true" style={{background:"#728aff",boxShadow:"0 0 8px #728aff"}}/>Available</span>
+        <span><i aria-hidden="true" style={{background:"#536185"}}/>Not yet available</span>
+      </div>
+      <div className="zsm-tabs" aria-label="Choose a state to explore">
         {Object.entries(ZAP_STATE_DOCUMENTS).map(([code, state])=><button type="button" key={code} aria-pressed={selected===code} onClick={()=>setSelected(code)}>{state.name}</button>)}
       </div>
       <div className="zsm-docs" aria-live="polite">
         <h3>{active.name} documents</h3>
+        <p className="zsm-status">Available document workflow</p>
         <ul className="zl-library-pills">{active.documents.map(name=><li key={name}>{name}</li>)}</ul>
       </div>
-      <p className="zl-library-note">Selected document types are illustrative of each state workflow. Availability varies by loan and package; some documents are included in the combined closing file.</p>
+      <p className="zl-library-note">Document availability varies by loan and package. Some documents are included in the combined file rather than offered separately. All packages, including any draft-marked templates, require independent review before use.</p>
     </div>
   );
 }
@@ -3300,7 +3401,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                   <button className="zl-btn zl-btn-outline" onClick={() => scrollTo("platform")}>Explore the platform</button>
                 </div>
                 <div className="zl-hero-checks">
-                  <span>Florida + California + Tennessee</span>
+                  <span>Florida, California &amp; Tennessee</span>
+                  <span>Texas &amp; Georgia</span>
                   <span>Reusable loan records</span>
                   <span>Word + ZIP outputs</span>
                 </div>
@@ -3348,7 +3450,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
 
               <div className="zl-connect-list">
                 <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Reuse one saved loan record instead of retyping the same terms into every document.</span></div>
-                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Switch between Florida, California and Tennessee document workflows from the same interface.</span></div>
+                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Choose from state-specific document workflows in Florida, California, Tennessee, Texas and Georgia.</span></div>
                 <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Generate a complete package or the lender-facing document you need for the transaction.</span></div>
                 <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Return to a saved deal, update the data, and regenerate documents when terms change.</span></div>
               </div>
@@ -3377,7 +3479,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v17M5 21h14M4 7h16M6 7l-4 8h8L6 7zm12 0-4 8h8l-4-8z"/></svg></div>
                 <span className="zl-process-number">02</span>
                 <h4>Match the state</h4>
-                <p>Choose Florida, California or Tennessee to use the corresponding mortgage or deed of trust workflow.</p>
+                <p>Select Florida, California, Tennessee, Texas or Georgia to prepare a state-specific document package.</p>
               </li>
               <li className="zl-process-step">
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v14h12M10 8h7M10 12h7M10 15h4"/></svg></div>
@@ -3430,6 +3532,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
               <p className="zl-section-lead" style={{ marginLeft: 0, marginTop: 22 }}>Prepare state-specific private lending documents from the same transaction data, without starting from scratch for every agreement.</p>
               <div className="zl-dark-list">
                 <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Florida, California and Tennessee closing packages.</span></div>
+                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Texas deed-of-trust and Georgia security-deed document packages.</span></div>
                 <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Separate servicing agreements and lender disclosures where applicable.</span></div>
               </div>
             </div>

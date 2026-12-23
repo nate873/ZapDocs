@@ -20,6 +20,8 @@ import tempfile
 
 import time
 
+from httpx import TransportError
+
 from pathlib import Path
 
 from datetime import datetime
@@ -35,6 +37,7 @@ from supabase import create_client
 from dotenv import load_dotenv
 
 from docxtpl import DocxTemplate
+from jinja2 import Environment, StrictUndefined
 
 from num2words import num2words
 
@@ -78,6 +81,25 @@ _db = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 from demo_requests import register_demo_requests
 register_demo_requests(app, _db)
 
+def retry_read(operation, *, stage):
+    """Retry transient HTTP transport failures on read-only operations only.
+
+    Do not retry mutations, document credit consumption, or the route handler.
+    Never convert failed verification into granted access.
+    """
+    for attempt in range(3):
+        try:
+            return operation()
+        except TransportError as exc:
+            if attempt == 2:
+                raise
+            app.logger.warning(
+                "%s transient connection failure (%s), retry %d/2",
+                stage, type(exc).__name__, attempt + 1,
+            )
+            time.sleep((0.2, 0.5)[attempt])
+
+
 def require_auth(handler):
 
     """Validate an access token before any private loan operation."""
@@ -96,13 +118,20 @@ def require_auth(handler):
 
         try:
 
-            response = _auth_client.auth.get_user(token.strip())
+            response = retry_read(
+                lambda: _auth_client.auth.get_user(token.strip()), stage="Session verification",
+            )
 
             if not response.user:
 
                 return jsonify({"error": "Invalid session."}), 401
 
             g.user_id = str(response.user.id)
+
+        except TransportError as exc:
+            app.logger.warning("Session verification unavailable: %s", type(exc).__name__)
+            return jsonify(error="Connection to authentication is temporarily unavailable. Please try again.",
+                           code="auth_connection_unavailable"), 503
 
         except Exception:
 
@@ -125,10 +154,15 @@ def require_workspace_access(handler):
     @wraps(handler)
     def entitled(*args, **kwargs):
         try:
-            access = resolve_billing_access(g.user_id)
+            # resolve_billing_access performs entitlement/usage reads, not
+            # purchases or document allowance consumption.
+            access = retry_read(
+                lambda: resolve_billing_access(g.user_id), stage="Workspace entitlement",
+            )
         except Exception as exc:
             app.logger.warning("Workspace entitlement check failed: %s", type(exc).__name__)
-            return jsonify(error="Unable to verify workspace access. Open Settings > Billing and try again."), 503
+            return jsonify(error="Unable to verify workspace access. The billing or database connection may be temporarily unavailable. Please try again.",
+                           code="workspace_access_unavailable"), 503
         if not access.get("allowed"):
             return jsonify(error="A subscription or approved beta grant is required. Open Settings > Billing.",
                            code="subscription_required"), 402
@@ -263,7 +297,33 @@ def user_loan(loan_id):
 
 # =====================
 
+# TX/GA use the same workspace and document access rules as all other states.
+# These fields express the actual transaction scope supported by the templates.
+# Keep the legacy key names so existing saved loans retain their selected values.
+TX_GA_STATES = {"TX": "Texas", "GA": "Georgia"}
+TX_GA_SCOPE_FIELDS = (
+    "REVIEW_BUSINESS_PURPOSE", "REVIEW_NON_OWNER_OCCUPIED",
+)
+
+def document_state(value):
+    state = str(value or "FL").strip().upper()
+    return {"TEXAS": "TX", "GEORGIA": "GA"}.get(state, state)
+
+
+@app.get("/api/template-capabilities")
+@require_workspace_access
+def template_capabilities():
+    response = jsonify(
+        available_states=list(TEMPLATES_BY_STATE),
+        review_states=list(TX_GA_STATES),  # legacy-client compatibility only
+    )
+    response.headers["Cache-Control"] = "no-store, private"
+    return response
+
+
 TEMPLATES_BY_STATE = {
+    "TX": {"Full Set": "texas_full_set.docx"},
+    "GA": {"Full Set": "georgia_full_set.docx"},
     "TN": {"Full Set": "tennessee_full_set.docx"},
 
     "FL": {
@@ -328,7 +388,10 @@ CA_COMBINED_DOCUMENT_ORDER = (
 
 )
 
-FULL_SET_BY_STATE = {"FL": "full_set.docx", "TN": "tennessee_full_set.docx"}
+FULL_SET_BY_STATE = {
+    "FL": "full_set.docx", "TN": "tennessee_full_set.docx",
+    "TX": "texas_full_set.docx", "GA": "georgia_full_set.docx",
+}
 
 COMMON_TEMPLATES = {
 
@@ -378,6 +441,8 @@ ALL_FIELDS = [
     "PROPERTY_ADDRESS", "PROPERTY_CITY", "PROPERTY_STATE", "PROPERTY_ZIP",
 
     "COUNTY", "APN", "TITLE_NUMBER", "TRUSTEE", "CITY", "INTEREST_COMMENCE",
+    "LEGAL_DESCRIPTION", "VENUE_COUNTY",
+    *TX_GA_SCOPE_FIELDS, "REVIEW_TX_NON_HOMESTEAD", "REVIEW_SAMPLE_CONFIRMED",
 
     "LOAN_POSITION", "PROPERTY_TYPE", "TAX_ID", "BORROWER_1", "BORROWER_2",
 
@@ -797,7 +862,7 @@ def empty_fields():
 
     fields = {name: "" for name in ALL_FIELDS}
 
-    fields["STATE"] = "FL"  # sensible default; user can switch to CA
+    fields["STATE"] = "FL"  # sensible default; user can select any supported state
 
     fields["PAYMENT_STRUCTURE"] = "interest_only"
 
@@ -1159,7 +1224,23 @@ def resolve_template_path(template_name):
                 candidate = directory / name
                 if candidate.is_file():
                     return candidate
+    # Same placement convention as the Tennessee package; exact names only.
+    if template_name in ("texas_full_set.docx", "georgia_full_set.docx"):
+        for directory in (BASE_DIR, BASE_DIR.parent):
+            candidate = directory / template_name
+            if candidate.is_file():
+                return candidate
     return BASE_DIR / template_name
+
+
+def render_state_template(template_path, context, state):
+    """Render the state template; validate variable resolution and escape XML for TX/GA."""
+    doc = DocxTemplate(str(template_path))
+    if state in TX_GA_STATES:
+        doc.render(context, jinja_env=Environment(undefined=StrictUndefined, autoescape=True), autoescape=True)
+    else:
+        doc.render(context)
+    return doc
 
 
 def safe_filename_part(value, fallback="file"):
@@ -1865,6 +1946,94 @@ def validate_tennessee(fields):
             raise ValueError("Complete Tennessee prepaid months, dates and total at the fixed monthly payment.")
 
 
+def validate_tx_ga_loan(fields):
+    """Validate required inputs for the TX/GA templates."""
+    state = document_state(fields.get("STATE"))
+    if state not in TX_GA_STATES:
+        return
+    name = TX_GA_STATES[state]
+    required = (
+        "LOAN_NUMBER", "LOAN_AMOUNT", "INTEREST_RATE", "MONTHLY_PAYMENT",
+        "BALLOON_PAYMENT", "LOAN_TERM", "NOTE_DATE", "FIRST_PAYMENT", "MATURITY_DATE",
+        "PROPERTY_ADDRESS", "PROPERTY_CITY", "PROPERTY_STATE", "PROPERTY_ZIP", "COUNTY",
+        "VENUE_COUNTY", "APN", "LEGAL_DESCRIPTION", "VESTING", "MAILING_ADDRESS",
+        "BORROWER_1", "SIGNATURE_FOOTER", "SIGNATURE_TITLE", "LENDER", "LENDER_NAME",
+        "LENDER_ADDRESS", "DEFAULT_RATE", "COMMISSION",
+        "BROKERAGE_ADDRESS", "BROKERAGE_CITYSTATEZIP", "LOAN_POSITION",
+    )
+    if state == "TX":
+        required += ("TRUSTEE", "TRUSTEE_ADDRESS")
+    missing = [k for k in required if not str(fields.get(k, "") or "").strip()]
+    if not (fields.get("BROKERAGE_NAME") or fields.get("BROKERAGE")):
+        missing.append("BROKERAGE_NAME")
+    if fields.get("BORROWER_2") or fields.get("SIGNATURE_FOOTER_2") or fields.get("SIGNATURE_TITLE_2"):
+        missing += [k for k in ("BORROWER_2", "SIGNATURE_FOOTER_2", "SIGNATURE_TITLE_2")
+                    if not str(fields.get(k, "") or "").strip()]
+    if missing:
+        raise ValueError(f"{name} package requires: " + ", ".join(missing))
+    if fields.get("REVIEW_BUSINESS_PURPOSE") != "yes":
+        raise ValueError("Select Business purpose in Loan Details. This template does not support consumer-purpose loans.")
+    if fields.get("REVIEW_NON_OWNER_OCCUPIED") != "yes":
+        raise ValueError("Select Non-owner-occupied under Property. This template does not support owner-occupied loans.")
+    if state == "TX" and fields.get("REVIEW_TX_NON_HOMESTEAD") != "yes":
+        raise ValueError("Select Nonhomestead under Property after verifying the property's status. This template does not support homestead loans.")
+    if document_state(fields.get("PROPERTY_STATE")) != state:
+        raise ValueError(f"{name} package requires a matching property state.")
+    if str(fields.get("LOAN_POSITION")).strip().lower() not in ("1", "1st", "first", "first lien", "1st lien"):
+        raise ValueError("The TX/GA templates support first-lien loans only.")
+    description = fields["LEGAL_DESCRIPTION"]
+    if (not isinstance(description, str) or len(description) > 30000
+            or description.strip().casefold() in {
+                str(fields.get("PROPERTY_ADDRESS") or "").strip().casefold(),
+                str(fields.get("APN") or "").strip().casefold(), "tbd", "n/a"
+            }):
+        raise ValueError("Enter a separate legal description for Exhibit A (not the street address or APN; maximum 30,000 characters).")
+
+    structure = payment_structure_for(fields)
+    if structure not in ("interest_only", "prepaid"):
+        raise ValueError(f"{name} package supports fixed interest-only or prepaid interest only; deferred interest requires further review.")
+    if any(str(fields.get(k) or "").strip() for k in ("PREPAYMENT_PENALTY", "PREPAYMENT_PREMIUM")):
+        raise ValueError("The TX/GA templates do not include a prepayment premium. Clear any carried-over penalty fields.")
+    deferred = str(fields.get("DEFERRED_INTEREST") or "").strip()
+    if deferred and _decimal_amount(deferred) != Decimal(0):
+        raise ValueError("Deferred interest is not supported by the TX/GA workflow.")
+
+    def amount(key):
+        value = _decimal_amount(fields.get(key))
+        if value is None or not value.is_finite():
+            raise ValueError(f"Enter a valid numeric value for {key}.")
+        return value
+
+    principal, rate = amount("LOAN_AMOUNT"), amount("INTEREST_RATE")
+    default_rate, commission = amount("DEFAULT_RATE"), amount("COMMISSION")
+    if not (Decimal("0") < principal <= Decimal("1000000000000")
+            and principal == principal.quantize(Decimal("0.01"))
+            and 0 <= rate <= 100 and 0 <= default_rate <= 100
+            and 0 <= commission <= principal and commission == commission.quantize(Decimal("0.01"))):
+        raise ValueError("Enter valid loan principal, rates and commission. Numeric checks do not establish a lawful rate.")
+    # The payment and balloon amounts are user-entered document fields.
+    # A difference from the preview's 30/365 estimate is not a generation error.
+    # Payment tiers are preview data; the current TX/GA templates do not print
+    # them, so tier rates/amounts must not prevent draft document rendering.
+    if amount("MONTHLY_PAYMENT") < 0 or amount("BALLOON_PAYMENT") < 0:
+        raise ValueError("Enter nonnegative monthly and balloon payment amounts.")
+    dates = [parse_date(fields.get(k)) for k in ("NOTE_DATE", "FIRST_PAYMENT", "MATURITY_DATE")]
+    if not all(dates) or not dates[0] <= dates[1] < dates[2]:
+        raise ValueError(f"Enter valid chronological {name} loan dates.")
+    if structure == "prepaid":
+        months = str(fields.get("PREPAID_NUMBER_MONTHS") or "").strip()
+        if (not months.isdigit() or len(months) > 3 or not 1 <= int(months) <= 600
+                or amount("PREPAID_PAYMENTS") < 0
+                or not fields.get("FIRST_PREPAID_MONTH") or not fields.get("LAST_PREPAID_MONTH")):
+            raise ValueError(f"Complete {name} prepaid months, dates and total.")
+    # No assumption that these technical checks establish legal compliance.
+
+
+def validate_document_fields(fields):
+    validate_tennessee(fields)
+    validate_tx_ga_loan(fields)
+
+
 def build_context(fields):
 
     context = {}
@@ -2118,6 +2287,32 @@ def build_context(fields):
                     context[key] = f"{value:,.2f}"
         for key in ("INTEREST_RATE", "DEFAULT_RATE"):
             context[key] = context[key].rstrip("% ")
+    state = document_state(fields.get("STATE"))
+    if state in TX_GA_STATES:
+        context["STATE"] = state
+        context["PROPERTY_STATE"] = TX_GA_STATES[state]
+        context["VENUE_COUNTY"] = str(fields.get("VENUE_COUNTY") or "").strip()
+        # Preserve multi-line Exhibit A text. The strict renderer escapes XML.
+        context["LEGAL_DESCRIPTION"] = str(fields.get("LEGAL_DESCRIPTION") or "").strip()
+        for key in CURRENCY_FIELDS:
+            if fields.get(key) not in (None, ""):
+                value = _decimal_amount(fields[key])
+                if value is not None and value.is_finite():
+                    context[key] = f"{value:,.2f}"
+        principal = _decimal_amount(fields.get("LOAN_AMOUNT"))
+        if principal is not None and principal.is_finite():
+            whole = int(principal)
+            cents = int((principal - whole) * 100)
+            words = re.sub(r"\band\b", "", num2words(whole, to="cardinal"))
+            words = re.sub(r"\s+", " ", words).strip().title()
+            context["SPELLED_LOAN_AMOUNT"] = f"{words} and {cents:02d}/100 Dollars"
+        for key in ("INTEREST_RATE", "DEFAULT_RATE"):
+            value = _decimal_amount(fields.get(key))
+            if value is not None and value.is_finite():
+                context[key] = format(value, "f")
+        if state == "GA":
+            # No deed trustee on the Georgia form. Saved profile data is not merged.
+            context["TRUSTEE"] = context["TRUSTEE_ADDRESS"] = ""
     return context
 
 # =====================
@@ -2400,25 +2595,87 @@ def build_ca_combined_docx(rendered_documents, destination):
 
     return destination
 
-@app.route("/api/loans", methods=["GET"])
+# The loan list returns only the small subset used by the dashboard/portfolio.
+# Keep sensitive document fields (tax IDs, legal descriptions, signatures,
+# addresses other than the property, etc.) out of this bulk response.
+PORTFOLIO_FIELD_KEYS = (
+    "LOAN_NUMBER", "BORROWER_1", "BORROWER_2", "VESTING",
+    "PROPERTY_ADDRESS", "PROPERTY_CITY", "PROPERTY_STATE", "STATE",
+    "MATURITY_DATE", "LOAN_AMOUNT", "INTEREST_RATE", "LOAN_POSITION",
+    "PROPERTY_TYPE", "LENDER_NAME", "LENDER", "REVIEW_SAMPLE_CONFIRMED",
+)
 
-@require_workspace_access
 
-def list_loans():
+def portfolio_summary(record):
+    fields = record.get("fields")
+    if not isinstance(fields, dict):
+        fields = {}
+    return {
+        "id": record["id"], "label": record.get("label") or "",
+        "fields": {key: fields.get(key) if fields.get(key) is not None else "" for key in PORTFOLIO_FIELD_KEYS},
+    }
 
-    access = g.billing_access
+
+def read_portfolio_records(access, uid):
+    """Keep package access scoped to the existing authorized-ID RPC."""
     if access.get("access_type") == "package":
-        records = _db.rpc("list_package_loans", {
-            "p_user_id": str(g.user_id), "p_mode": access["mode"],
-        }).execute().data
-        return jsonify(records or [])
-    result = (_db.table("loans").select("id,label")
+        allowed = retry_read(
+            lambda: _db.rpc("list_package_loans", {
+                "p_user_id": uid, "p_mode": access["mode"],
+            }).execute().data,
+            stage="Package portfolio access",
+        ) or []
+        if not isinstance(allowed, list):
+            raise ValueError("Invalid package portfolio response.")
+        # Fetch fields in small, bounded batches. The id filter is derived
+        # exclusively from the existing entitlement RPC, not the client.
+        ids = list(dict.fromkeys(str(row["id"]) for row in allowed))
+        by_id = {}
+        for offset in range(0, len(ids), 100):
+            batch_ids = ids[offset:offset + 100]
+            rows = retry_read(
+                lambda: (_db.table("loans").select("id,label,fields")
+                         .eq("user_id", uid).in_("id", batch_ids).execute().data),
+                stage="Package loan summaries",
+            ) or []
+            permitted = set(batch_ids)
+            by_id.update({str(row["id"]): row for row in rows if str(row["id"]) in permitted})
+        return [by_id[loan_id] for loan_id in ids if loan_id in by_id]
 
-              .eq("user_id", g.user_id)
+    # Most portfolios fit in one query. Paginate larger ones deterministically
+    # rather than starting a browser request for every individual loan.
+    records = []
+    offset, page_size = 0, 200
+    while True:
+        rows = retry_read(
+            lambda: (_db.table("loans").select("id,label,fields")
+                     .eq("user_id", uid).order("created_at", desc=False)
+                     .order("id", desc=False)
+                     .range(offset, offset + page_size - 1).execute().data),
+            stage="Loan portfolio summaries",
+        ) or []
+        if not isinstance(rows, list):
+            raise ValueError("Invalid loan portfolio response.")
+        records.extend(rows)
+        if len(rows) < page_size:
+            break
+        offset += page_size
+    return records
 
-              .order("created_at", desc=False).execute())
 
-    return jsonify(result.data or [])
+@app.route("/api/loans", methods=["GET"])
+@require_workspace_access
+def list_loans():
+    try:
+        records = read_portfolio_records(g.billing_access, str(g.user_id))
+        response = jsonify([portfolio_summary(row) for row in records])
+        response.headers["Cache-Control"] = "no-store, private"
+        return response
+    except Exception as exc:
+        app.logger.warning("Loan portfolio load failed: %s", type(exc).__name__)
+        return jsonify(error="Unable to load loan summaries. Please try again.",
+                       code="portfolio_unavailable"), 503
+
 
 @app.route("/api/loans", methods=["POST"])
 
@@ -2482,7 +2739,7 @@ def get_loan(loan_id):
 
     fields.update({key: saved.get(key, "") for key in ALL_FIELDS})
 
-    fields["STATE"] = fields["STATE"] or "FL"
+    fields["STATE"] = document_state(fields["STATE"])
 
     fields["PAYMENT_ROWS"] = clean_payment_rows(saved.get("PAYMENT_ROWS"))
 
@@ -2521,6 +2778,29 @@ def update_loan(loan_id):
     # Allow older frontends to omit newly added fields without erasing them.
 
     fields.update({key: submitted[key] for key in ALL_FIELDS if key in submitted})
+    state = document_state(fields.get("STATE"))
+    saved_state = document_state(saved.get("STATE"))
+    if state not in TEMPLATES_BY_STATE:
+        return jsonify(error="Unsupported loan state."), 400
+
+    # Preserve the marker for explicitly fictional records from the old review
+    # workflow. New customer records never carry that marker.
+    sample_record = saved.get("REVIEW_SAMPLE_CONFIRMED") == "yes"
+    fields["REVIEW_SAMPLE_CONFIRMED"] = "yes" if sample_record else ""
+    # Retire the previous review-only acknowledgement: it is not required for
+    # saving, previewing or generating under normal document access.
+    fields.pop("TX_GA_DRAFT_ACKNOWLEDGED", None)
+
+    if state != saved_state and state not in TX_GA_STATES:
+        for key in (*TX_GA_SCOPE_FIELDS, "REVIEW_TX_NON_HOMESTEAD"):
+            fields[key] = ""
+    if state in TX_GA_STATES:
+        fields["STATE"] = state
+        if state == "GA":
+            fields["TRUSTEE"] = fields["TRUSTEE_ADDRESS"] = fields["REVIEW_TX_NON_HOMESTEAD"] = ""
+        if not isinstance(fields.get("LEGAL_DESCRIPTION"), str) or len(fields["LEGAL_DESCRIPTION"]) > 30000:
+            return jsonify(error="Legal description must be text, at most 30,000 characters."), 400
+
 
     if "PAYMENT_ROWS" in submitted:
 
@@ -2606,9 +2886,7 @@ def preview_document(loan_id):
 
 
 
-    state = str(fields.get("STATE") or "FL").strip().upper()
-
-
+    state = document_state(fields.get("STATE"))
 
     if state not in TEMPLATES_BY_STATE:
 
@@ -2672,7 +2950,7 @@ def preview_document(loan_id):
 
 
 
-        validate_tennessee(fields)
+        validate_document_fields(fields)
         context = build_context(fields)
 
 
@@ -2689,11 +2967,7 @@ def preview_document(loan_id):
 
 
 
-            doc = DocxTemplate(str(template_path))
-
-
-
-            doc.render(context)
+            doc = render_state_template(template_path, context, state)
 
 
 
@@ -2774,16 +3048,17 @@ def generate(loan_id):
         return jsonify({"error": "Loan not found"}), 404
 
     fields = record.get("fields") or {}
+    state = document_state(fields.get("STATE"))
 
     try:
-        validate_tennessee(fields)
+        validate_document_fields(fields)
         context = build_context(fields)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
     loan_number = context.get("LOAN_NUMBER") or "loan"
 
-    state = (fields.get("STATE") or "FL").strip().upper()
+    state = document_state(fields.get("STATE"))
 
     if state not in TEMPLATES_BY_STATE:
 
@@ -2801,14 +3076,13 @@ def generate(loan_id):
 
     else:
 
-        # Florida downloads only the existing Full Set template, without an outer ZIP.
+        # FL, TN, TX and GA download a combined Full Set without an outer ZIP.
         template_file = FULL_SET_BY_STATE[state]
         template_path = resolve_template_path(template_file)
         try:
             if not template_path.is_file():
                 return jsonify({"error": f"Template file not found: {template_file}"}), 500
-            document = DocxTemplate(str(template_path))
-            document.render(context)
+            document = render_state_template(template_path, context, state)
             docx_buffer = io.BytesIO()
             document.save(docx_buffer)
             docx_buffer.seek(0)
@@ -2820,6 +3094,8 @@ def generate(loan_id):
             )
             response.headers["Cache-Control"] = "no-store, private"
             return response
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
         except Exception:
             app.logger.exception("%s Full Set generation failed", state)
             return jsonify({"error": f"Could not generate the {state} Full Set."}), 500
@@ -2901,7 +3177,7 @@ def generate_lender_instructions(loan_id):
 
     loan_number = context.get("LOAN_NUMBER") or "loan"
 
-    state = (fields.get("STATE") or "FL").strip().upper()
+    state = document_state(fields.get("STATE"))
 
     if state not in TEMPLATES_BY_STATE:
 
@@ -2983,7 +3259,7 @@ def generate_disclosure(loan_id):
 
     loan_number = context.get("LOAN_NUMBER") or "loan"
 
-    state = (fields.get("STATE") or "FL").strip().upper()
+    state = document_state(fields.get("STATE"))
 
     if state not in TEMPLATES_BY_STATE:
 
