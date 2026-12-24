@@ -1,41 +1,40 @@
-
-import React, { useEffect } from "react";
+import React from "react";
 import "./LoanSeoPages.css";
+import { SITE_ORIGIN, canonicalUrl, brandTitle, pageDescription, useSiteSeo } from "./SiteSeo.js";
 
-const SITE = "https://zapdocs.app";
+const SITE = SITE_ORIGIN;
 
 const HOME = {
-  title: "Automated Loan Document Software for Private Lenders",
-  description: "Automate private lending loan documents with ZapDocs. Generate state-specific packages, import prelim data with AI, and compare transparent document pricing."
+  title: "Loan Document Software for Private Lenders",
+  description: "ZapDocs helps private and hard money lenders generate state-specific loan document drafts from saved loan data, review AI-extracted title details and explore pricing."
 };
 
 const PAGES = {
   "/loan-document-software": {
-    title: "Automated Loan Document Generation for Private Lenders",
-    description: "Prepare private lending loan packages from one loan record. Explore state-specific document automation, AI prelim import, and transparent package pricing.",
-    intro: "ZapDocs automates repetitive private lending document preparation. Enter the loan information once, generate professional document drafts, and review a consistent package before closing.",
+    title: "Automated Loan Document Generation Software",
+    description: "Generate private and hard money loan document drafts from one loan record. Explore state-specific packages, AI prelim import and ZapDocs pricing.",
+    intro: "ZapDocs is loan document generation software for private real estate lenders, hard money lenders and mortgage brokers. Enter loan information once, prepare available state-specific drafts, and review a consistent closing package before use.",
     sectionTitle: "Automated loan documents, built for the way private lenders work",
     sections: [
       ["One loan record, multiple documents", "Enter the approved loan amount, borrower and lender details, payment terms, collateral and maturity date. Generate available documents from the same saved information instead of copying it from file to file."],
       ["State-specific closing packages", "Prepare available promissory notes, mortgages, deeds of trust, security deeds and lender paperwork for California, Florida, Tennessee, Texas and Georgia. Contents vary by state and loan structure."],
       ["AI preliminary title report extraction", "Upload a preliminary title report PDF, review extracted property address, parcel number, county and title order number, and import selected information into a new loan draft where supported."],
       ["Professional document preparation", "Get structured, editable loan document drafts for review by your closing team or legal counsel. Confirm the financing terms, appropriate disclosures and template suitability before use."],
-      ["Compare document preparation costs", "Compare the available plans on our pricing page. Doss Docs lists its business-purpose loan document package at $399 as of December 22, 2026. At the illustrative $99 ZapDocs per-package rate, the price difference would be $300 per package (about 75% lower), before any fees or other services. The $99 example is not a live offer; check current pricing and compare equivalent requirements, coverage and redraw terms."]
+      ["Compare document preparation costs", "Review current package limits and pricing, whether you need a single loan package or a monthly workflow. Compare equivalent document scope, eligible standalone downloads, legal review and any additional services instead of comparing a headline price alone."]
     ],
     faq: [
       ["What is automated loan document generation?", "It is software that uses structured deal information and document templates to prepare loan paperwork without manually entering the same loan terms in each file."],
       ["Who is ZapDocs designed for?", "ZapDocs focuses on private real estate lenders, hard money lenders, mortgage brokers and loan originators."],
       ["What should lenders look for in attorney-grade loan documents?", "Evaluate the provenance of the templates, applicable jurisdiction, transaction-specific provisions and qualified legal review. ZapDocs prepares document drafts from saved loan data; it is not a law firm or a substitute for that review."],
-      ["Does ZapDocs include AI?", "Yes. Smart Prelim Import uses AI to suggest selected property data from a preliminary title report PDF. The lender reviews and confirms the extracted information before importing it into a supported loan draft."],
+      ["Does ZapDocs include AI?", "Smart Prelim Import can suggest selected property data from a supported preliminary title report PDF where enabled for California, Florida or Tennessee. The lender verifies and chooses the fields before importing them."],
       ["How much does ZapDocs cost?", "See the live pricing page for available plans, limits and current pricing. Compare total costs and document scope for the same type of loan."]
-    ],
-    source: ["Doss Docs — published package pricing FAQ", "https://dossdocs.com/faqs-mortgage-loan-documents/"]
+    ]
   },
 
   "/hard-money-loan-document-software": {
     title: "Hard Money Loan Document Software",
     description: "Loan document preparation software designed for hard money lenders and short-term real estate financing transactions.",
-    intro: "Build more repeatable closing-document workflows for short-term, asset-based real estate loans.",
+    intro: "Prepare hard money loan document drafts from structured borrower, lender, collateral and interest-only loan data. ZapDocs is designed for private real estate financing teams that want a repeatable document workflow, not a hard money loan marketplace.",
     sections: [
       ["Interest-only loan terms", "Capture principal, annual interest, payment dates and the balloon amount agreed upon by the parties."],
       ["Real estate collateral", "Organize property details, legal descriptions, borrower vesting and proposed lien position."],
@@ -49,16 +48,18 @@ const PAGES = {
 
   "/private-lending-software": {
     title: "Private Lending Software for Loan Document Preparation",
-    description: "Explore ZapDocs, a document preparation platform built around the workflows of private mortgage lenders and lending teams.",
-    intro: "Manage borrower details, loan terms and closing-document preparation in a workspace designed around private lending.",
+    description: "Private lending document software for independent lenders and small mortgage brokerage teams. Reuse loan records, saved profiles and state-specific drafts.",
+    intro: "ZapDocs helps independent private lenders, small lending offices and mortgage brokerage teams organize loan terms and prepare closing document drafts from saved records. It focuses on document preparation rather than full loan origination or servicing.",
     sections: [
       ["Reusable lender information", "Reduce repetitive entry of lender, brokerage and other participant details through saved profiles."],
       ["Organized loan records", "Maintain multiple loan records rather than relying on disconnected folders and spreadsheets."],
-      ["Focused document workflow", "ZapDocs focuses on preparing documents. Servicing, underwriting and investor accounting are separate operational needs."]
+      ["Focused document workflow", "ZapDocs focuses on preparing documents. Servicing, underwriting and investor accounting are separate operational needs."],
+      ["Small lending operations", "A small team can start with a fictional loan, compare the generated drafts with its current process, and evaluate package limits before deciding whether a subscription or one-off package fits its volume."]
     ],
     faq: [
       ["What software do private lenders use?", "Private lenders may use document generation platforms, loan origination systems, servicing software and investor accounting tools."],
-      ["Is ZapDocs a loan servicing platform?", "ZapDocs primarily focuses on loan document preparation and related loan-record workflows."]
+      ["Is ZapDocs a loan servicing platform?", "ZapDocs primarily focuses on loan document preparation and related loan-record workflows."],
+      ["Can a small private lender evaluate ZapDocs without replacing its servicing software?", "Yes. Start with a fictional loan and evaluate its available documents separately from the servicing tools you already use. Review the live pricing page for current access options."]
     ]
   },
 
@@ -107,7 +108,7 @@ const PAGES = {
     ],
     faq: [
       ["What is a bridge loan document package?", "It is a set of documents for short-term financing that may include a note, security instrument and transaction-specific agreements."],
-      ["Does ZapDocs offer every bridge loan structure?", "Confirm support for the specific jurisdiction, repayment terms and additional documents during a demo."]
+      ["Does ZapDocs offer every bridge loan structure?", "No universal bridge package is promised. Confirm jurisdiction, repayment terms, extension provisions and the documents needed for the specific transaction during a demo."]
     ]
   },
 
@@ -122,7 +123,7 @@ const PAGES = {
     ],
     faq: [
       ["What documents are needed for fix-and-flip lending?", "Common documents may include a note, mortgage or deed of trust, guaranty and renovation-related agreements, depending on the transaction."],
-      ["Does ZapDocs automatically manage construction draws?", "Confirm the document templates and operational features available for your renovation financing workflow during a demo."]
+      ["Does ZapDocs automatically manage construction draws?", "ZapDocs focuses on document preparation rather than administering or approving construction draws. Confirm that the available templates fit the proposed renovation financing structure before use."]
     ]
   },
 
@@ -182,7 +183,7 @@ const PAGES = {
   "/ai-preliminary-title-report-extraction": {
     "title": "AI Preliminary Title Report Extraction for Lenders",
     "description": "Upload a preliminary title report PDF and use ZapDocs AI to extract property address, APN, county, and title order information for a loan draft.",
-    "intro": "Stop manually retyping basic property information from a prelim. Smart Prelim Import helps private lenders start a structured loan record from a preliminary title report PDF.",
+    "intro": "Smart Prelim Import is ZapDocs’ AI-assisted preliminary title report data-entry feature. It suggests property fields from a supported PDF for lender review before creating an eligible loan draft; it does not provide a title opinion or validate the report.",
     "sectionTitle": "From preliminary title report to loan draft",
     "sections": [
       [
@@ -264,7 +265,7 @@ const PAGES = {
   "/california-loan-documents": {
     "title": "California Private Lending Loan Document Software",
     "description": "Generate California private lending promissory notes, deeds of trust, closing packages, servicing agreements and lender disclosures from saved loan data.",
-    "intro": "Prepare California real estate loan document drafts from a centralized loan record, including deed-of-trust workflows and separate California disclosures.",
+    "intro": "ZapDocs helps California private money lenders and mortgage brokers prepare available note and deed-of-trust drafts from a centralized loan record, with separate lender paperwork and California MLDS workflows available for eligible access.",
     "sectionTitle": "Prepare California loan documents in one workspace",
     "sections": [
       [
@@ -304,7 +305,7 @@ const PAGES = {
   "/florida-loan-documents": {
     "title": "Florida Private Lending Loan Document Software",
     "description": "Generate Florida private money loan documents, including available promissory notes, mortgages and lender paperwork in ZapDocs.",
-    "intro": "Prepare Florida private lending closing-document drafts for eligible real estate transactions from structured borrower, lender, collateral and payment information.",
+    "intro": "ZapDocs helps Florida private real estate lenders prepare available mortgage and promissory note drafts from verified borrower, lender, property and payment information. Compare the applicable package and plan before using it for a loan.",
     "sectionTitle": "Florida mortgage document workflow",
     "sections": [
       [
@@ -462,9 +463,216 @@ const PAGES = {
   }
 };
 
-export function seoRoute() {
-  const path = window.location.pathname.replace(/\/$/, "");
-  return Object.hasOwn(PAGES, path) ? path : null;
+// Each route remains stable. The grouped hub gives users and search engines a
+// crawlable path to all existing pages; other pages link only to useful peers.
+export const SEO_PAGE_PATHS = Object.freeze(Object.keys(PAGES));
+
+const HUB_GROUPS = [
+  ["Loan document software", [
+    "/hard-money-loan-document-software",
+    "/private-lending-software",
+    "/commercial-loan-document-software",
+    "/business-purpose-loan-documents",
+    "/bridge-loan-document-software",
+    "/fix-and-flip-loan-documents",
+    "/dscr-loan-documents",
+  ]],
+  ["State-specific document workflows", [
+    "/california-loan-documents",
+    "/florida-loan-documents",
+    "/tennessee-loan-documents",
+    "/texas-loan-documents",
+    "/georgia-loan-documents",
+  ]],
+  ["Document preparation features", [
+    "/ai-preliminary-title-report-extraction",
+    "/california-mlds-generator",
+  ]],
+  ["Compare document software", [
+    "/automate-loan-docs-alternative",
+    "/docmagic-alternative",
+    "/lightning-docs-alternative",
+    "/godocs-alternative",
+    "/the-mortgage-office-alternative",
+    "/loan-document-software-comparison",
+  ]],
+];
+
+const EXTRA_LINKS = {
+  "/lightning-docs-alternative": "Lightning Docs alternative",
+  "/godocs-alternative": "GoDocs alternative",
+  "/the-mortgage-office-alternative": "The Mortgage Office alternative",
+  "/loan-document-software-comparison": "Compare loan document software",
+  "/pricing": "ZapDocs pricing and plans",
+  "/document-generation": "Loan document generation workflow",
+  "/private-lenders": "Software for private lenders",
+  "/product-guide": "ZapDocs product guide",
+};
+
+const GUIDES = {
+  "/loan-document-software": {
+    heading: "From approved loan terms to document review",
+    steps: [
+      ["Save the deal data", "Start with a fictional business-purpose real estate loan: choose the state, enter the borrower and lender, principal, annual rate, collateral and payment schedule."],
+      ["Select available documents", "Use the appropriate state workflow. Confirm whether the package or eligible standalone documents fit the transaction and whether extra agreements are needed."],
+      ["Review the output", "Check repeated names, dates, loan terms and property descriptions across files. Obtain qualified professional review before delivering a closing package."],
+    ],
+  },
+  "/hard-money-loan-document-software": {
+    heading: "Hard money document preparation checklist",
+    steps: [
+      ["Verify terms", "Record principal, agreed interest calculation, payment timing, maturity and any prepayment provisions."],
+      ["Verify collateral", "Confirm borrower vesting, property identification and the intended security instrument; do not infer lien status from the loan record alone."],
+      ["Compare the draft", "Review the scheduled payments and balloon against the note and security instrument. Flag any special terms for separate review."],
+    ],
+    related: ["/business-purpose-loan-documents", "/bridge-loan-document-software", "/fix-and-flip-loan-documents", "/pricing"],
+  },
+  "/private-lending-software": {
+    heading: "How a small lending team can evaluate ZapDocs",
+    steps: [
+      ["Choose a representative deal", "Use a fictional example that reflects the kind of real estate loan your office normally prepares, including the state and agreed repayment terms."],
+      ["Try a repeatable workflow", "Enter the loan data and reuse saved participant information where appropriate. Compare the result with your usual document preparation process."],
+      ["Assess coverage and cost", "Review actual available documents, plan limits, professional review needs and whether ZapDocs complements your existing servicing process."],
+    ],
+    related: ["/private-lenders", "/loan-document-software-comparison", "/ai-preliminary-title-report-extraction", "/pricing"],
+  },
+  "/commercial-loan-document-software": {
+    heading: "Information to review for a commercial transaction",
+    steps: [
+      ["Identify parties", "Verify the entity names, authorized representatives, guarantors and property information."],
+      ["Identify additional requirements", "Review negotiated terms and whether separate covenants, assignments or other security agreements are needed."],
+      ["Confirm coverage", "Compare those requirements with available drafts. Arrange transaction-specific documentation or counsel review where the standard workflow is not suitable."],
+    ],
+    related: ["/business-purpose-loan-documents", "/bridge-loan-document-software", "/private-lending-software", "/pricing"],
+  },
+  "/business-purpose-loan-documents": {
+    heading: "Business-purpose transaction review",
+    steps: [
+      ["Record the intended use", "Collect the stated business purpose and supporting facts; let the responsible qualified professionals determine applicable requirements."],
+      ["Identify the parties", "Check borrower entity names, signatory authority and separate guarantor information."],
+      ["Check the document set", "Compare the available note, security instrument and other drafts with the transaction and any disclosures determined to be required."],
+    ],
+    related: ["/hard-money-loan-document-software", "/commercial-loan-document-software", "/california-loan-documents", "/florida-loan-documents"],
+  },
+  "/bridge-loan-document-software": {
+    heading: "Review a short-term financing workflow",
+    steps: [
+      ["Record the financing period", "Capture agreed interest commencement, payment dates and maturity."],
+      ["Check repayment", "Distinguish periodic payments, prepayments and final balloon terms; verify any payoff assumptions against the agreement."],
+      ["Flag special terms", "Identify negotiated extension rights or other nonstandard provisions and confirm how they will be documented."],
+    ],
+    related: ["/hard-money-loan-document-software", "/commercial-loan-document-software", "/business-purpose-loan-documents", "/pricing"],
+  },
+  "/fix-and-flip-loan-documents": {
+    heading: "Review renovation financing document requirements",
+    steps: [
+      ["Identify the acquisition terms", "Record the property, loan amount, borrowing entity and expected maturity."],
+      ["Separate renovation conditions", "Identify any holdbacks, draw conditions and additional agreements. Do not assume a standard package administers draws."],
+      ["Check final documents", "Verify note terms, security instrument and any extra renovation paperwork with the closing team."],
+    ],
+    related: ["/hard-money-loan-document-software", "/bridge-loan-document-software", "/business-purpose-loan-documents", "/pricing"],
+  },
+  "/dscr-loan-documents": {
+    heading: "Evaluate rental property document coverage",
+    steps: [
+      ["Collect approved terms", "Use the agreed loan amount, rate, amortization, maturity and any prepayment terms; underwriting is not performed by this document workflow."],
+      ["Identify rental provisions", "Determine whether assignments of rents, covenants or other agreements are needed for the proposed loan."],
+      ["Verify template support", "Confirm current support for the particular DSCR structure before attempting to generate closing documents."],
+    ],
+    related: ["/commercial-loan-document-software", "/business-purpose-loan-documents", "/loan-document-software-comparison", "/pricing"],
+  },
+  "/automate-loan-docs-alternative": {
+    heading: "Compare two document platforms using the same deal",
+    steps: [
+      ["Match document scope", "Use one fictional private lending transaction to ask each provider what documents, states and special provisions it supports."],
+      ["Match workflow", "Compare data entry, previews, editable output, review steps, available integrations and support."],
+      ["Match total costs", "Use current provider quotes and plan limits; compare the same services, legal review and redraw terms."],
+    ],
+    related: ["/loan-document-software-comparison", "/lightning-docs-alternative", "/godocs-alternative", "/pricing"],
+  },
+  "/docmagic-alternative": {
+    heading: "Choose by lending workflow, not by brand alone",
+    steps: [
+      ["Define your scope", "Decide whether you need focused private loan documents or broader mortgage compliance, eClosing and origination workflows."],
+      ["Test document coverage", "Use an anonymized sample transaction to check the documents, review controls and integrations that matter to your team."],
+      ["Compare fit", "Confirm current pricing and limitations with each provider. Do not assume ZapDocs replaces every feature of a broader mortgage platform."],
+    ],
+    related: ["/loan-document-software-comparison", "/lightning-docs-alternative", "/private-lending-software", "/pricing"],
+  },
+  "/ai-preliminary-title-report-extraction": {
+    heading: "Review-first AI import workflow",
+    steps: [
+      ["Upload a supported PDF", "Work in an eligible loan draft flow. Use a report you are authorized to process."],
+      ["Verify the suggested fields", "Check property address, APN, county and title order details against the source, especially when multiple properties or references appear."],
+      ["Import and complete", "Import only selected verified fields and complete the rest of the loan record manually. Do not treat extracted data as a title opinion."],
+    ],
+    related: ["/california-loan-documents", "/florida-loan-documents", "/tennessee-loan-documents", "/product-guide"],
+  },
+  "/california-mlds-generator": {
+    heading: "Review an editable MLDS draft",
+    steps: [
+      ["Identify the form", "Use the current official instructions and transaction facts to determine whether RE 882 or RE 885 is appropriate."],
+      ["Prepare the available draft", "Use the separate generation button in an eligible California workspace to populate available fields."],
+      ["Complete and check", "Compare the PDF with source information, fill applicable missing fields and arrange proper broker or professional review before disclosure."],
+    ],
+    related: ["/california-loan-documents", "/ai-preliminary-title-report-extraction", "/product-guide", "/pricing"],
+  },
+  "/california-loan-documents": {
+    heading: "California private lending document review",
+    steps: [
+      ["Verify property and parties", "Compare borrower vesting and lender information with source documents. Independently verify collateral facts and intended lien arrangements."],
+      ["Prepare available drafts", "Use the California note and deed-of-trust workflow; identify any eligible standalone servicing or lender disclosures needed."],
+      ["Review separate disclosures", "Check whether an MLDS form applies under current instructions and review all package terms before closing."],
+    ],
+  },
+  "/florida-loan-documents": {
+    heading: "Florida mortgage package review",
+    steps: [
+      ["Record the transaction", "Enter verified borrower, lender, property and proposed loan terms in the Florida record."],
+      ["Check note and mortgage data", "Review principal, interest timing, maturity, names and property descriptions throughout the draft package."],
+      ["Check related paperwork", "Confirm requirements for any extra brokerage or lender paperwork and obtain qualified review."],
+    ],
+  },
+  "/tennessee-loan-documents": {
+    heading: "Tennessee trustee and loan data review",
+    steps: [
+      ["Verify parties", "Confirm borrower, lender and trustee details against the transaction information."],
+      ["Review collateral and terms", "Check the real estate description, scheduled payments and maturity across the note and deed of trust."],
+      ["Prepare for closing review", "Use the available combined package and confirm any additional provisions or documents required."],
+    ],
+  },
+  "/texas-loan-documents": {
+    heading: "Texas business-purpose package review",
+    steps: [
+      ["Verify transaction eligibility", "Have qualified professionals review the loan purpose, occupancy and relevant homestead facts."],
+      ["Complete parties and collateral", "Confirm borrower, lender, trustee, guarantor and legal description details needed for the available drafts."],
+      ["Review all components", "Compare the note, deed of trust, loan and security agreement, guaranty and Exhibit A with the specific transaction."],
+    ],
+  },
+  "/georgia-loan-documents": {
+    heading: "Georgia security deed package review",
+    steps: [
+      ["Verify the parties and land", "Check entity names, signers, guarantors and the property legal description."],
+      ["Check agreed loan terms", "Verify interest, payment dates and maturity in the available note and related agreements."],
+      ["Review security deed wording", "Confirm collateral and execution details in the Georgia package and obtain appropriate professional review."],
+    ],
+  },
+};
+
+const PILLAR = "/loan-document-software";
+
+function linkTitle(path) {
+  return PAGES[path]?.title || EXTRA_LINKS[path];
+}
+
+function relatedPaths(path, page) {
+  return [...new Set([PILLAR, ...(GUIDES[path]?.related || page.related || [])])]
+    .filter(url => url !== path && Boolean(linkTitle(url)));
+}
+
+export function seoRoute(pathname = typeof window !== "undefined" ? window.location.pathname : "/") {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return Object.prototype.hasOwnProperty.call(PAGES, path) ? path : null;
 }
 
 export function useHomeSeo() {
@@ -472,126 +680,84 @@ export function useHomeSeo() {
 }
 
 function usePublicPageSeo(page, path) {
-  useEffect(() => {
-    if (!page) return;
+  const title = brandTitle(page?.title || "ZapDocs");
+  const description = pageDescription(page?.description || "");
+  const canonical = page ? canonicalUrl(path) : null;
+  const isHome = path === "/";
+  const isProduct = isHome || path === PILLAR;
 
-    const canonical = SITE + path;
-    const oldTitle = document.title;
-    const cleanup = [];
+  // These IDs match the Organization and WebSite entities in index.html.
+  // Describe the software without inventing reviews, ratings or prices.
+  const app = {
+    "@type": "WebApplication",
+    "@id": SITE + "/#software",
+    name: "ZapDocs",
+    url: SITE + "/",
+    applicationCategory: "BusinessApplication",
+    browserRequirements: "Requires a web browser.",
+    description: HOME.description,
+    publisher: { "@id": SITE + "/#organization" },
+    featureList: [
+      "Private lending loan document draft generation",
+      "State-specific loan document workflows for California, Florida, Tennessee, Texas and Georgia",
+      "Reusable loan records",
+      "Review-first AI preliminary title report data extraction for supported loan drafts where enabled",
+    ],
+  };
 
-    document.title = `${page.title} | ZapDocs`;
+  const citations = page?.source ? [page.source[1]] : [];
+  if (path === "/california-mlds-generator") {
+    citations.push("https://www.dre.ca.gov/files/pdf/forms/re885.pdf");
+  }
 
-    function updateTag(selector, type, attributes) {
-      let el = document.head.querySelector(selector);
+  const schemaJson = page ? JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": canonical + "#webpage",
+        name: title,
+        description,
+        url: canonical,
+        inLanguage: "en-US",
+        isPartOf: { "@id": SITE + "/#website" },
+        publisher: { "@id": SITE + "/#organization" },
+        ...(isProduct ? { mainEntity: { "@id": app["@id"] } } : {}),
+        ...(!isHome ? { breadcrumb: { "@id": canonical + "#breadcrumb" } } : {}),
+        ...(citations.length ? { citation: citations } : {}),
+      },
+      ...(isProduct ? [app] : []),
+      ...(!isHome ? [{
+        "@type": "BreadcrumbList",
+        "@id": canonical + "#breadcrumb",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: page.title, item: canonical },
+        ],
+      }] : []),
+    ],
+  }) : "";
 
-      if (!el) {
-        el = document.createElement(type);
-        document.head.appendChild(el);
-        cleanup.push(() => el.remove());
-      } else {
-        const old = Object.keys(attributes).map(
-          key => [key, el.getAttribute(key)]
-        );
-
-        cleanup.push(() => {
-          old.forEach(([key, value]) => {
-            if (value === null) el.removeAttribute(key);
-            else el.setAttribute(key, value);
-          });
-        });
-      }
-
-      Object.entries(attributes).forEach(([key, value]) => {
-        el.setAttribute(key, value);
-      });
-    }
-
-    updateTag('meta[name="description"]', "meta", {
-      name: "description",
-      content: page.description
-    });
-
-    updateTag('link[rel="canonical"]', "link", {
-      rel: "canonical",
-      href: canonical
-    });
-
-    [
-      ["og:title", page.title + " | ZapDocs"],
-      ["og:description", page.description],
-      ["og:url", canonical],
-      ["og:type", "website"]
-    ].forEach(([property, content]) => {
-      updateTag(`meta[property="${property}"]`, "meta", {
-        property,
-        content
-      });
-    });
-
-    [
-      ["twitter:title", page.title + " | ZapDocs"],
-      ["twitter:description", page.description]
-    ].forEach(([name, content]) => {
-      updateTag(`meta[name="${name}"]`, "meta", {
-        name,
-        content
-      });
-    });
-
-    const schema = document.createElement("script");
-    schema.type = "application/ld+json";
-    schema.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "WebPage",
-          "@id": canonical + "#webpage",
-          name: page.title,
-          description: page.description,
-          url: canonical,
-          inLanguage: "en-US",
-          publisher: {
-            "@type": "Organization",
-            name: "ZapDocs",
-            url: SITE
-          },
-          ...(page.source ? { citation: page.source[1] } : {})
-        },
-        ...(path === "/" ? [] : [{
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            {
-              "@type": "ListItem",
-              position: 1,
-              name: "Home",
-              item: SITE + "/"
-            },
-            {
-              "@type": "ListItem",
-              position: 2,
-              name: page.title,
-              item: canonical
-            }
-          ]
-        }])
-      ]
-    });
-
-    document.head.appendChild(schema);
-
-    return () => {
-      schema.remove();
-      cleanup.reverse().forEach(fn => fn());
-      document.title = oldTitle;
-    };
-  }, [page, path]);
+  useSiteSeo({
+    enabled: Boolean(page),
+    title,
+    description,
+    canonical,
+    robots: "index, follow",
+    schemaJson,
+  });
 }
 
 export default function LoanSeoPage({ path }) {
-  const page = PAGES[path];
+  const page = Object.prototype.hasOwnProperty.call(PAGES, path) ? PAGES[path] : null;
   usePublicPageSeo(page, path);
 
   if (!page) return null;
+
+  const guide = GUIDES[path];
+  const relatedGroups = path === PILLAR
+    ? HUB_GROUPS
+    : [["Explore related loan document resources", relatedPaths(path, page)]];
 
   return (
     <main className="zseo-page">
@@ -632,34 +798,21 @@ export default function LoanSeoPage({ path }) {
         </div>
       </section>
 
-      <section className="zseo-background">
-        <div className="zseo-container zseo-section">
-          <h2>How ZapDocs works</h2>
-          <div className="zseo-grid">
-            <article className="zseo-card">
-              <h3>1. Enter loan information</h3>
-              <p>
-                Add your borrower, lender, property and
-                financing details.
-              </p>
-            </article>
-            <article className="zseo-card">
-              <h3>2. Prepare your documents</h3>
-              <p>
-                Select the appropriate available
-                state-specific document package.
-              </p>
-            </article>
-            <article className="zseo-card">
-              <h3>3. Review your package</h3>
-              <p>
-                Preview the documents and obtain any
-                necessary professional review before closing.
-              </p>
-            </article>
+      {guide && (
+        <section className="zseo-background">
+          <div className="zseo-container zseo-section">
+            <h2>{guide.heading}</h2>
+            <div className="zseo-grid">
+              {guide.steps.map(([heading, body], i) => (
+                <article className="zseo-card" key={heading}>
+                  <h3>{i + 1}. {heading}</h3>
+                  <p>{body}</p>
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="zseo-container zseo-section">
         <h2>Frequently asked questions</h2>
@@ -688,16 +841,30 @@ export default function LoanSeoPage({ path }) {
       </section>
 
       <section className="zseo-container zseo-section">
-        <h2>Explore more loan document solutions</h2>
-        <div className="zseo-links">
-          {Object.entries(PAGES)
-            .filter(([url]) => url !== path && (!page.related || page.related.includes(url) || url === "/loan-document-software"))
-            .map(([url, item]) => (
-              <a href={url} key={url}>
-                {item.title} →
-              </a>
+        {path === PILLAR ? (
+          <>
+            <h2>Explore loan document software by workflow</h2>
+            {relatedGroups.map(([heading, paths]) => (
+              <div key={heading}>
+                <h3>{heading}</h3>
+                <div className="zseo-links">
+                  {paths.map(url => (
+                    <a href={url} key={url}>{linkTitle(url)} →</a>
+                  ))}
+                </div>
+              </div>
             ))}
-        </div>
+          </>
+        ) : (
+          <>
+            <h2>{relatedGroups[0][0]}</h2>
+            <div className="zseo-links">
+              {relatedGroups[0][1].map(url => (
+                <a href={url} key={url}>{linkTitle(url)} →</a>
+              ))}
+            </div>
+          </>
+        )}
       </section>
 
       <section className="zseo-container zseo-section">

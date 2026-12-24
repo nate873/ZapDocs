@@ -14,6 +14,7 @@ import TheMortgageOfficeAlternative from "./TheMortageOfficeAlternative";
 import LoanSoftwareComparison from "./LoanSoftwareComparison";
 import LoanSeoPage, { seoRoute, useHomeSeo } from "./LoanSeoPages";
 import PrelimImport from "./PrelimImport.jsx";
+import { useSiteSeo } from "./SiteSeo.js";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 
@@ -3458,9 +3459,9 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
             <div className="zl-hero-frame">
               <div className="zl-hero-copy">
                 <p className="zl-kicker">Private lending document automation</p>
-                <h1>Automated loan documents for private lenders.</h1>
+                <h1>Loan document software for private lenders.</h1>
                 <p className="zl-hero-sub">
-                  Generate professional, state-specific loan document drafts from one loan record. Import prelim information with AI and explore affordable document pricing.
+                  Automate hard money and private lending document preparation from one loan record. Generate state-specific closing package drafts, review AI-extracted preliminary title report details, and explore document pricing.
                 </p>
                 <div className="zl-hero-actions">
                   <button className="zl-btn zl-btn-primary" onClick={onLaunch}>Start a loan</button>
@@ -3542,7 +3543,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           <div className="zl-section-inner">
             <div className="zl-section-head">
               <div><div className="zl-eyebrow">The ZapDocs platform</div><h2>Document preparation without the repetitive work.</h2></div>
-              <p className="zl-section-lead">Keep the data your documents depend on in one place, then generate the right set of files from that same record whenever the deal changes.</p>
+              <p className="zl-section-lead">Keep the data your documents depend on in one place, then generate the right set of files from that same record whenever the deal changes. <a href="/loan-document-software" style={{color:"inherit",textDecoration:"underline"}}>Learn more about loan document automation.</a></p>
             </div>
 
             <div className="zl-process" aria-label="How ZapDocs works">
@@ -3606,7 +3607,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           <div className="zl-section-inner zl-dark-grid">
             <div>
               <div className="zl-eyebrow">Document library</div>
-              <h2>One loan record. A complete closing package.</h2>
+              <h2>One loan record. State-specific closing documents.</h2>
               <p className="zl-section-lead" style={{ marginLeft: 0, marginTop: 22 }}>Prepare state-specific private lending documents from the same transaction data, without starting from scratch for every agreement.</p>
               <div className="zl-dark-list">
                 <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Florida, California and Tennessee closing packages.</span></div>
@@ -3832,7 +3833,7 @@ function screenFromLocation() {
   if (["/free-trial", "/signup", "/beta", "/demo", "/pricing"].includes(path)) return path;
   if (path === "/app") return "app";
   if (Object.prototype.hasOwnProperty.call(COMPARISON_ROUTES, path)) return path;
-  return seoRoute() || siteRoute() || legalRoute() || "landing";
+  return seoRoute() || siteRoute() || legalRoute() || (path === "/" ? "landing" : "not-found");
 }
 
 function BillingWorkspaceGate({ user, onHome, onSignOut }) {
@@ -3930,6 +3931,24 @@ export default function App() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [setupError, setSetupError] = useState("");
 
+  // These routes are intentionally not search landing pages. This is a
+  // client-side indexing directive, not a replacement for authentication.
+  const noIndexTitle = {
+    app: "ZapDocs Workspace",
+    "/signup": "Create a ZapDocs Account",
+    "/beta": "ZapDocs Beta Access",
+    "not-found": "Page Not Found | ZapDocs",
+  }[screen];
+  useSiteSeo({
+    enabled: Boolean(noIndexTitle),
+    title: noIndexTitle || "ZapDocs",
+    description: screen === "not-found"
+      ? "The requested ZapDocs page could not be found."
+      : "Access your ZapDocs account or private loan document workspace.",
+    robots: "noindex, follow",
+    canonical: null,
+  });
+
   useEffect(() => {
     if (!supabase) {
       setSetupError(supabaseConfigError || "Supabase could not be initialized. Check your frontend .env file and restart Vite.");
@@ -3972,7 +3991,7 @@ export default function App() {
 
   const navigateLegal = (path) => {
     window.history.pushState({}, "", path);
-    setScreen(path === "/app" ? "app" : path === "/" ? "landing" : path);
+    setScreen(screenFromLocation());
     window.scrollTo(0, 0);
   };
   if (["/free-trial", "/signup", "/beta"].includes(screen)) return <FreeTrial supabase={supabase} beta={screen === "/beta"} />;
@@ -4007,6 +4026,16 @@ export default function App() {
     );
   }
   if (screen !== "app" && screen !== "landing" && siteRoute() === screen) return <SitePages path={screen} />;
+  if (screen === "not-found") return (
+    <>
+      <Header onLaunch={openApp} onHome={goHome} onPricing={() => navigateLegal("/pricing")} onDemo={() => navigateLegal("/demo")} />
+      <main style={{ maxWidth: 680, margin: "0 auto", padding: "150px 24px 80px", fontFamily: "Inter, system-ui, sans-serif", color: "#080d36" }}>
+        <h1>Page not found</h1>
+        <p>We couldn't find that ZapDocs page. You can return home or browse our loan document software.</p>
+        <p><a href="/">Return to homepage</a> · <a href="/loan-document-software">Loan document software</a></p>
+      </main>
+    </>
+  );
   if (screen !== "app") return <ZapDocsLanding onLaunch={openApp} onLegal={navigateLegal} />;
 
   if (setupError) return <div role="alert" style={{ padding: 32, fontFamily: "system-ui", color: "#b42318" }}><h2>ZapDocs configuration error</h2><p>{setupError}</p><button onClick={goHome}>Back home</button></div>;
