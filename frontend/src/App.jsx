@@ -14,6 +14,7 @@ import TheMortgageOfficeAlternative from "./TheMortageOfficeAlternative";
 import LoanSoftwareComparison from "./LoanSoftwareComparison";
 import LoanSeoPage, { seoRoute, useHomeSeo } from "./LoanSeoPages";
 import PrelimImport from "./PrelimImport.jsx";
+import PublicResources, { resourceRoute } from "./PublicResources.jsx";
 import { useSiteSeo } from "./SiteSeo.js";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -3105,11 +3106,11 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zl-footer-main {
           width: min(1280px, calc(100% - 56px));
           margin: 0 auto;
-          padding: 42px 0 54px;
-          border-top: 1px solid #cfd4df;
+          padding: 30px 0 24px;
+          border-top: 1px solid #d9dde6;
           display: grid;
-          grid-template-columns: 190px repeat(5, minmax(120px, 1fr));
-          gap: 38px;
+          grid-template-columns: minmax(180px, 1.15fr) repeat(4, minmax(0, 1fr));
+          gap: 28px;
           align-items: start;
         }
 
@@ -3117,11 +3118,12 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          gap: 18px;
+          min-width: 0;
+          gap: 11px;
         }
 
         .zl-footer-trial {
-          min-height: 48px;
+          min-height: 42px;
           border-radius: 999px;
           padding: 0 28px;
           border: 2px solid var(--zl-green);
@@ -3140,12 +3142,15 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
 
         .zl-footer-cta-note {
           color: #4d5870;
-          font-size: 14px;
+          font-size: 13px;
           line-height: 1.5;
+          max-width: 205px;
+          margin: 0;
         }
 
+        .zl-footer-col { min-width: 0; }
         .zl-footer-col h4 {
-          margin: 0 0 22px;
+          margin: 0 0 12px;
           color: var(--zl-navy);
           font-size: 16px;
           line-height: 1.2;
@@ -3154,7 +3159,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
 
         .zl-footer-links {
           display: grid;
-          gap: 16px;
+          justify-items: start;
+          gap: 9px;
         }
 
         .zl-footer-link {
@@ -3170,6 +3176,53 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         }
 
         .zl-footer-link:hover {
+          color: var(--zl-blue);
+          text-decoration: underline;
+        }
+        .zl-footer .zl-footer-link:focus-visible,
+        .zl-footer .zl-footer-trial:focus-visible {
+          outline: 2px solid var(--zl-blue);
+          outline-offset: 4px;
+          border-radius: 3px;
+        }
+        .zl-footer .zl-footer-open {
+          color: var(--zl-blue);
+          font-weight: 700;
+        }
+        .zl-footer-directory {
+          width: min(1280px, calc(100% - 56px));
+          margin: 0 auto;
+          padding: 14px 0 20px;
+          border-top: 1px solid #e2e5ed;
+          display: grid;
+          gap: 11px;
+        }
+        .zl-footer-directory-row {
+          display: grid;
+          grid-template-columns: 126px minmax(0, 1fr);
+          align-items: start;
+          gap: 10px 16px;
+        }
+        .zl-footer-directory-row h4 {
+          font-size: 12px;
+          line-height: 1.5;
+          font-weight: 800;
+          color: var(--zl-navy);
+          margin: 0;
+        }
+        .zl-footer-inline-links {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: baseline;
+          gap: 7px 18px;
+          min-width: 0;
+        }
+        .zl-footer-inline-links .zl-footer-link {
+          color: #4d5870;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+        .zl-footer-inline-links .zl-footer-link:hover {
           color: var(--zl-blue);
         }
 
@@ -3245,13 +3298,25 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         }
 
         @media (max-width: 1120px) {
+          .zl-footer-main { gap: 20px; }
+        }
+        @media (max-width: 920px) {
           .zl-footer-main {
-            grid-template-columns: 170px repeat(3, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 24px 20px;
           }
-          .zl-footer-col:nth-of-type(5),
-          .zl-footer-col:nth-of-type(6) {
-            margin-top: 8px;
+          .zl-footer-cta {
+            grid-column: 1 / -1;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 20px;
           }
+          .zl-footer-cta-note { margin-right: auto; }
+        }
+        @media (max-width: 680px) {
+          .zl-footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .zl-footer-directory-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
         }
 
         @media (max-width: 930px) {
@@ -3360,10 +3425,20 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           .zl-footer-main {
             width: min(100% - 28px, 1280px);
             grid-template-columns: 1fr 1fr;
-            gap: 34px 26px;
-            padding: 38px 0 44px;
+            gap: 24px 18px;
+            padding: 26px 0 24px;
           }
-          .zl-footer-cta { grid-column: 1 / -1; }
+          .zl-footer-cta {
+            grid-column: 1 / -1;
+            flex-direction: column;
+            align-items: flex-start;
+          }
+          .zl-footer-cta-note { max-width: none; }
+          .zl-footer-directory {
+            width: min(100% - 28px, 1280px);
+            padding: 14px 0 18px;
+            gap: 15px;
+          }
           .zl-footer-bottom-inner {
             width: min(100% - 28px, 1280px);
             min-height: 0;
@@ -3412,13 +3487,37 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         @media(max-width:1100px) and (min-width:931px) { .zd-mega {gap:12px;} .zl-nav {gap:14px;padding:0 16px;} .zl-brand {min-width:180px;} .zl-nav-cta {padding:0 18px;} }
         @media(prefers-reduced-motion:reduce) { .zd-mega-panel {animation:none;} .zd-mega-trigger::after,.zd-mega-trigger svg,.zd-mega-arrow {transition:none;} }
         /* Large, diagonally staggered product previews. */
-        .zl-hero-visual .zl-hero-screen-pair {
+        .zl-hero-visual {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+        }
+        .zl-hero-visual .zl-hero-doc-gallery {
+          width: 88%;
+          min-height: 0;
+          margin: 66px 3% 22px 9%;
+          padding: 38px 10px;
+          background: transparent;
+          border-radius: 0;
+          overflow: visible;
+        }
+        .zl-hero-doc-gallery::before { display: none; }
+        .zl-hero-doc-gallery figure { width: 45%; }
+        .zl-hero-visual .zl-float-badge { z-index: 6; }
+        .zl-doc-stage.zl-workflow-dashboard {
+          display: block;
+          min-width: 0;
+          min-height: 0;
+          padding: clamp(18px, 3vw, 36px);
+          background: #dce6ff;
+        }
+        .zl-workflow-dashboard .zl-hero-screen-pair {
           position: relative;
           z-index: 2;
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          margin: 86px 4% 32px 12%;
+          width: 100%;
         }
         .zl-hero-screen-pair .zl-product-window {
           position: relative;
@@ -3439,15 +3538,303 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         .zl-hero-screen-pair img { display: block; width: 100%; height: auto; background: #fff; }
         .zl-hero-visual .zl-float-badge { left: 14%; top: 32px; }
         @media (max-width: 930px) {
-          .zl-hero-visual .zl-hero-screen-pair { margin: 86px 5% 32px; }
+          .zl-hero-visual .zl-hero-doc-gallery { width: 90%; margin: 70px 5% 24px; }
           .zl-hero-visual .zl-float-badge { left: 5%; }
           .zl-hero-screen-pair .zl-product-window { max-width: 620px; }
         }
         @media (max-width: 620px) {
           .zl-hero-visual { min-height: 0; }
-          .zl-hero-visual .zl-hero-screen-pair { margin: 72px 5% 24px; }
+          .zl-hero-visual .zl-hero-doc-gallery { padding: 24px 6px; margin: 66px 5% 15px; }
           .zl-hero-screen-pair .zl-product-window { width: 94%; }
           .zl-hero-screen-pair .zl-product-window:nth-child(2) { margin-top: 12px; }
+        }
+        /* Smart Prelim Import — public, illustrative AI extraction showcase. */
+        .zd-ai-feature {
+          position: relative;
+          overflow: hidden;
+          isolation: isolate;
+          background:
+            radial-gradient(ellipse at 88% 16%, rgba(210,225,255,.72), transparent 46%),
+            radial-gradient(ellipse at 10% 100%, rgba(233,226,255,.48), transparent 44%),
+            #f7f9ff;
+          padding-block: clamp(64px, 7vw, 106px);
+          scroll-margin-top: 110px;
+        }
+        .zd-ai-feature .zd-ai-grid {
+          display: grid;
+          grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+          gap: clamp(32px, 5vw, 78px);
+          align-items: center;
+        }
+        .zd-ai-copy { min-width: 0; }
+        .zd-ai-feature .zd-ai-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+          color: #3730a3;
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: .10em;
+          text-transform: uppercase;
+          margin-bottom: 22px;
+        }
+        .zd-ai-icon-box {
+          display: inline-grid;
+          place-items: center;
+          width: 48px;
+          height: 48px;
+          flex: 0 0 48px;
+          background: #fff;
+          border: 1px solid #e0e4ff;
+          border-radius: 15px;
+          box-shadow: 0 8px 24px rgba(68,56,180,.10);
+        }
+        .zd-ai-sparkle {
+          display: inline-block;
+          position: relative;
+          width: 30px;
+          height: 30px;
+          flex: 0 0 30px;
+        }
+        .zd-ai-sparkle::before,
+        .zd-ai-sparkle::after {
+          position: absolute;
+          content: "";
+          clip-path: polygon(50% 0%, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0% 50%, 35% 35%);
+          background: linear-gradient(145deg, #30b5f4 5%, #3959f8 44%, #9248f9 78%, #e879f9);
+        }
+        .zd-ai-sparkle::before { width: 23px; height: 23px; left: 0; bottom: 0; }
+        .zd-ai-sparkle::after { width: 12px; height: 12px; top: 0; right: 0; }
+        .zd-ai-feature .zd-ai-heading {
+          font-size: clamp(36px, 4vw, 56px);
+          line-height: 1.08;
+          letter-spacing: -.045em;
+          margin: 0 0 22px;
+          color: #0c123b;
+        }
+        .zd-ai-heading span {
+          display: block;
+          color: #3d37c5;
+          margin-top: 7px;
+        }
+        .zd-ai-feature .zd-ai-lead {
+          color: #515e76;
+          font-size: 16px;
+          line-height: 1.75;
+          margin: 0 0 25px;
+          max-width: 535px;
+        }
+        .zd-ai-feature .zd-ai-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 18px;
+          min-height: 52px;
+          padding: 14px 25px;
+          border-radius: 999px;
+          background: #302dfb;
+          color: #fff;
+          font-size: 15px;
+          font-weight: 750;
+          text-decoration: none;
+          box-shadow: 0 10px 24px rgba(48,45,251,.20);
+          transition: background .18s ease, transform .18s ease;
+        }
+        .zd-ai-feature .zd-ai-button:hover { background: #2421d5; transform: translateY(-2px); }
+        .zd-ai-feature .zd-ai-button:focus-visible {
+          outline: 3px solid #625cfe; outline-offset: 4px;
+        }
+        .zd-ai-feature .zd-ai-availability {
+          margin: 19px 0 0;
+          font-size: 13px;
+          line-height: 1.6;
+          color: #596780;
+        }
+        .zd-ai-preview {
+          min-width: 0;
+          position: relative;
+          margin: 0;
+          padding: clamp(20px, 3vw, 36px);
+          border: 1px solid #d9e2fb;
+          border-radius: 28px;
+          background:
+            radial-gradient(circle at 92% 4%, rgba(255,255,255,.85), transparent 44%),
+            linear-gradient(140deg, #e3edff, #e7e5ff 63%, #f0eaff);
+          box-shadow: 0 24px 56px rgba(50,67,135,.12);
+        }
+        .zd-ai-preview-header {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          margin-bottom: 20px;
+        }
+        .zd-ai-preview-header strong { color: #141c40; font-size: 15px; font-weight: 750; }
+        .zd-ai-preview-header span {
+          font-size: 11px;
+          font-weight: 650;
+          color: #525e79;
+        }
+        .zd-ai-file, .zd-ai-results {
+          background: #fff;
+          border: 1px solid #dce3f0;
+          border-radius: 16px;
+          box-shadow: 0 12px 24px rgba(37,48,103,.08);
+        }
+        .zd-ai-file {
+          padding: 14px 17px;
+          display: flex;
+          align-items: center;
+          gap: 15px;
+        }
+        .zd-ai-file-icon {
+          width: 48px;
+          height: 58px;
+          flex: 0 0 48px;
+          display: grid;
+          place-items: end center;
+          position: relative;
+          border: 1px solid #d8e1ff;
+          border-radius: 8px;
+          background: linear-gradient(180deg, #f6f8ff, #e8eeff);
+          padding: 9px 0;
+          color: #4338ca;
+          font-size: 11px;
+          font-weight: 850;
+        }
+        .zd-ai-file-icon::before {
+          content: "";
+          position: absolute;
+          top: 12px; left: 12px; right: 12px;
+          height: 3px;
+          border-radius: 2px;
+          background: #9aa9dd;
+          box-shadow: 0 7px 0 #c0c9e8, 0 14px 0 #c0c9e8;
+        }
+        .zd-ai-file-copy { min-width: 0; }
+        .zd-ai-file-copy strong, .zd-ai-file-copy small { display: block; overflow-wrap: anywhere; }
+        .zd-ai-file-copy strong { color: #17213d; font-size: 14px; line-height: 1.4; }
+        .zd-ai-file-copy small { color: #68748a; font-size: 12px; margin-top: 5px; }
+        .zd-ai-connector {
+          min-height: 66px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+        }
+        .zd-ai-connector::before {
+          content: "";
+          position: absolute;
+          width: 2px;
+          height: 100%;
+          left: 50%;
+          background: #aaa9e9;
+        }
+        .zd-ai-connector-label {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          z-index: 1;
+          padding: 8px 14px;
+          border-radius: 999px;
+          background: #fff;
+          border: 1px solid #d9ddfb;
+          font-size: 12px;
+          font-weight: 750;
+          color: #3933a6;
+          box-shadow: 0 4px 12px rgba(58,55,163,.09);
+        }
+        .zd-ai-connector-label .zd-ai-sparkle { width: 20px; height: 20px; flex-basis: 20px; }
+        .zd-ai-connector-label .zd-ai-sparkle::before { width: 16px; height: 16px; }
+        .zd-ai-connector-label .zd-ai-sparkle::after { width: 8px; height: 8px; }
+        .zd-ai-results { padding: 18px; }
+        .zd-ai-results-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+          margin-bottom: 14px;
+        }
+        .zd-ai-results-heading strong { color: #17213d; font-weight: 750; font-size: 14px; }
+        .zd-ai-review-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #f0edff;
+          color: #5146a5;
+          border-radius: 999px;
+          padding: 5px 9px;
+          font-size: 10px;
+          font-weight: 750;
+        }
+        .zd-ai-review-status::before {
+          content: "";
+          width: 6px;
+          height: 6px;
+          background: #7761d9;
+          border-radius: 50%;
+        }
+        .zd-ai-fields {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          margin: 0;
+          gap: 9px;
+        }
+        .zd-ai-field {
+          min-width: 0;
+          border: 1px solid #e1e7f2;
+          background: #f8faff;
+          border-radius: 9px;
+          padding: 10px 11px;
+        }
+        .zd-ai-field dt { font-size: 10px; color: #66738a; font-weight: 650; margin-bottom: 5px; }
+        .zd-ai-field dd {
+          margin: 0;
+          overflow-wrap: anywhere;
+          font-size: 12px;
+          font-weight: 700;
+          color: #17213d;
+          line-height: 1.4;
+        }
+        .zd-ai-feature .zd-ai-review-note {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          color: #47546f;
+          font-size: 11px;
+          line-height: 1.6;
+          margin: 14px 0 0;
+        }
+        .zd-ai-review-note::before {
+          content: "i";
+          display: inline-grid;
+          place-items: center;
+          flex: 0 0 16px;
+          height: 16px;
+          border: 1px solid #939ed2;
+          color: #4f56a5;
+          border-radius: 50%;
+          font-size: 11px;
+          font-weight: 800;
+        }
+        @media (max-width: 870px) {
+          .zd-ai-feature .zd-ai-grid { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+          .zd-ai-feature .zd-ai-heading { max-width: 680px; }
+          .zd-ai-preview { width: 100%; max-width: 680px; }
+        }
+        @media (max-width: 460px) {
+          .zd-ai-feature .zd-ai-heading { font-size: clamp(30px, 8.4vw, 38px); }
+          .zd-ai-feature .zd-ai-button { width: 100%; padding-inline: 16px; gap: 10px; font-size: 14px; }
+          .zd-ai-preview { padding: 14px; border-radius: 20px; }
+          .zd-ai-results { padding: 12px; }
+          .zd-ai-file { padding: 12px; gap: 10px; }
+          .zd-ai-field { padding: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .zd-ai-feature .zd-ai-button { transition: none; }
+          .zd-ai-feature .zd-ai-button:hover { transform: none; }
         }
 `}</style>
 
@@ -3475,20 +3862,17 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                 </div>
               </div>
 
-              <div className="zl-hero-visual" aria-label="ZapDocs product preview">
-                <div className="zl-float-badge">Loan ready to generate</div>
-                <div className="zl-hero-screen-pair">
+              <div className="zl-hero-visual" aria-label="Examples of ZapDocs loan documents">
+                <div className="zl-float-badge">Document package preview</div>
+                <div className="zl-doc-stage zap-document-gallery zl-hero-doc-gallery">
                   {[
-                    [loanScreen, "Dashboard", "ZapDocs loan dashboard"],
-                    [loanScreen2, "Loan information", "ZapDocs loan information editor"],
-                  ].map(([src, label, alt]) => (
-                    <div className="zl-product-window" key={label}>
-                      <div className="zl-window-bar">
-                        <span className="zl-window-dot" /><span className="zl-window-dot" /><span className="zl-window-dot" />
-                        <div className="zl-window-url">{label}</div>
-                      </div>
-                      <img src={src} alt={alt} />
-                    </div>
+                    [notePreview, "Secured Note"],
+                    [mortgagePreview, "Florida Mortgage"],
+                    [deedPreview, "California Deed of Trust"],
+                  ].map(([src, label]) => (
+                    <figure key={label}>
+                      <img src={src} alt={`Example ${label}`} loading="eager" />
+                    </figure>
                   ))}
                 </div>
 
@@ -3501,14 +3885,59 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         <ZapImpactStats />
 
 
-        <section className="zl-section zl-section-soft" id="ai-prelim">
-          <div className="zl-section-inner">
-            <div className="zl-section-head">
-              <div><div className="zl-eyebrow">Smart Prelim Import</div><h2>Upload a preliminary title report. Start with AI-extracted property details.</h2></div>
-              <p className="zl-section-lead">Review suggested address, APN, county and title order details from a supported PDF, then import selected fields into a loan draft. Confirm the information against the source report before generating documents.</p>
+        <section className="zl-section zl-section-soft zd-ai-feature" id="ai-prelim" aria-labelledby="zd-ai-title">
+          <div className="zl-section-inner zd-ai-grid">
+            <div className="zd-ai-copy">
+              <div className="zd-ai-eyebrow">
+                <span className="zd-ai-icon-box" aria-hidden="true"><span className="zd-ai-sparkle" /></span>
+                Smart Prelim Import
+              </div>
+              <h2 className="zd-ai-heading" id="zd-ai-title">
+                Upload a preliminary title report. <span>Start with AI-extracted property details.</span>
+              </h2>
+              <p className="zd-ai-lead">
+                Review suggested address, APN, county and title order details from a supported PDF, then import selected fields into a loan draft. Confirm the information against the source report before generating documents.
+              </p>
+              <a className="zd-ai-button" href="/ai-preliminary-title-report-extraction">
+                Explore AI prelim extraction <span aria-hidden="true">→</span>
+              </a>
+              <p className="zd-ai-availability">Available for supported California, Florida and Tennessee loan drafts when enabled.</p>
             </div>
-            <p>Available for supported California, Florida and Tennessee loan drafts when enabled.</p>
-            <a className="zl-btn zl-btn-outline" href="/ai-preliminary-title-report-extraction">Explore AI prelim extraction</a>
+            <figure className="zd-ai-preview">
+              <figcaption className="zd-ai-preview-header">
+                <strong>Smart Prelim Import</strong>
+                <span>Illustrative preview</span>
+              </figcaption>
+              <div className="zd-ai-file">
+                <span className="zd-ai-file-icon" aria-hidden="true">PDF</span>
+                <div className="zd-ai-file-copy">
+                  <strong>Preliminary title report</strong>
+                  <small>sample-prelim.pdf</small>
+                </div>
+              </div>
+              <div className="zd-ai-connector">
+                <span className="zd-ai-connector-label"><span className="zd-ai-sparkle" aria-hidden="true" />AI extraction</span>
+              </div>
+              <div className="zd-ai-results">
+                <div className="zd-ai-results-heading">
+                  <strong>Suggested property details</strong>
+                  <span className="zd-ai-review-status">Needs review</span>
+                </div>
+                <dl className="zd-ai-fields">
+                  {[
+                    ["Property address", "100 Example Avenue"],
+                    ["County", "Orange"],
+                    ["APN", "000-000-000"],
+                    ["Title order", "SAMPLE-001"],
+                  ].map(([label, value]) => (
+                    <div className="zd-ai-field" key={label}>
+                      <dt>{label}</dt><dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="zd-ai-review-note">Confirm suggested values against the source report before importing.</p>
+              </div>
+            </figure>
           </div>
         </section>
 
@@ -3543,7 +3972,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           <div className="zl-section-inner">
             <div className="zl-section-head">
               <div><div className="zl-eyebrow">The ZapDocs platform</div><h2>Document preparation without the repetitive work.</h2></div>
-              <p className="zl-section-lead">Keep the data your documents depend on in one place, then generate the right set of files from that same record whenever the deal changes. <a href="/loan-document-software" style={{color:"inherit",textDecoration:"underline"}}>Learn more about loan document automation.</a></p>
+              <p className="zl-section-lead">Keep the data your documents depend on in one place, then generate the right set of files from that same record whenever the deal changes. <a href="/features" style={{color:"inherit",textDecoration:"underline"}}>Explore ZapDocs features.</a></p>
             </div>
 
             <div className="zl-process" aria-label="How ZapDocs works">
@@ -3589,16 +4018,21 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
               </div>
             </div>
 
-            <div className="zl-doc-stage zap-document-gallery" aria-label="Examples of ZapDocs loan documents">
-              {[
-                [notePreview, "Secured Note"],
-                [mortgagePreview, "Florida Mortgage"],
-                [deedPreview, "California Deed of Trust"],
-              ].map(([src, label]) => (
-                <figure key={label}>
-                  <img src={src} alt={`Example ${label}`} loading="lazy" />
-                </figure>
-              ))}
+            <div className="zl-doc-stage zl-workflow-dashboard" aria-label="ZapDocs dashboard and loan information previews">
+              <div className="zl-hero-screen-pair">
+                {[
+                  [loanScreen, "Dashboard", "ZapDocs loan dashboard"],
+                  [loanScreen2, "Loan information", "ZapDocs loan information editor"],
+                ].map(([src, label, alt]) => (
+                  <div className="zl-product-window" key={label}>
+                    <div className="zl-window-bar">
+                      <span className="zl-window-dot" /><span className="zl-window-dot" /><span className="zl-window-dot" />
+                      <div className="zl-window-url">{label}</div>
+                    </div>
+                    <img src={src} alt={alt} loading="lazy" />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -3618,6 +4052,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
             <div>
               <ZapStateDocumentMap />
               <nav aria-label="State loan document guides" style={{display:"flex",gap:"10px 16px",flexWrap:"wrap",marginTop:16}}>
+                <a href="/supported-states" style={{color:"#d9e5ff",textDecoration:"underline"}}>Compare all supported states</a>
                 {STATE_GUIDES.map(([href, label]) => <a key={href} href={href} style={{color:"#d9e5ff",textDecoration:"underline"}}>{label}</a>)}
               </nav>
             </div>
@@ -3647,23 +4082,24 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         <div className="zl-footer-main">
           <div className="zl-footer-cta">
             <a href="/" aria-label="ZapDocs home"><ZapDocsLogo width={165} height={46} /></a>
+            <p className="zl-footer-cta-note">Loan document automation for private lenders.</p>
             <button className="zl-footer-trial" onClick={() => window.location.assign("/signup")}>Create account</button>
-            <div className="zl-footer-cta-note">
-              Build your first loan record and see the document workflow in action.
-            </div>
+            <button className="zl-footer-link zl-footer-open" onClick={onLaunch}>Open ZapDocs <span aria-hidden="true">→</span></button>
           </div>
 
-          <div className="zl-footer-col">
+          <nav className="zl-footer-col" aria-label="Platform">
             <h4>Platform</h4>
             <div className="zl-footer-links">
               <a className="zl-footer-link" href="/platform">Product overview</a>
+              <a className="zl-footer-link" href="/features">Features</a>
               <a className="zl-footer-link" href="/loan-workflow">Loan workflow</a>
               <a className="zl-footer-link" href="/document-generation">Document generation</a>
               <a className="zl-footer-link" href="/team-workspace">Team workspace</a>
+              <a className="zl-footer-link" href="/ai-preliminary-title-report-extraction">AI prelim extraction</a>
             </div>
-          </div>
+          </nav>
 
-          <div className="zl-footer-col">
+          <nav className="zl-footer-col" aria-label="Solutions">
             <h4>Solutions</h4>
             <div className="zl-footer-links">
               <a className="zl-footer-link" href="/private-lenders">Private lenders</a>
@@ -3671,56 +4107,60 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
               <a className="zl-footer-link" href="/servicing-teams">Servicing teams</a>
               <a className="zl-footer-link" href="/broker-workflows">Broker workflows</a>
             </div>
-          </div>
+          </nav>
 
-          <div className="zl-footer-col">
+          <nav className="zl-footer-col" aria-label="Resources">
             <h4>Resources</h4>
             <div className="zl-footer-links">
               <a className="zl-footer-link" href="/how-it-works">How it works</a>
               <a className="zl-footer-link" href="/document-outputs">Document outputs</a>
+              <a className="zl-footer-link" href="/sample-documents">Sample document library</a>
               <a className="zl-footer-link" href="/product-guide">Product guide</a>
               <a className="zl-footer-link" href="/getting-started">Getting started</a>
-              <a className="zl-footer-link" href="/loan-document-software-comparison">Compare loan software</a>
-              <a className="zl-footer-link" href="/lightning-docs-alternative">Lightning Docs alternative</a>
-              <a className="zl-footer-link" href="/godocs-alternative">GoDocs alternative</a>
-              <a className="zl-footer-link" href="/the-mortgage-office-alternative">The Mortgage Office alternative</a>
-              <a className="zl-footer-link" href="/loan-document-software">Automated loan document software</a>
-              <a className="zl-footer-link" href="/ai-preliminary-title-report-extraction">AI preliminary title report extraction</a>
-              {STATE_GUIDES.map(([href,label]) => <a key={href} className="zl-footer-link" href={href}>{label}</a>)}
-              <a className="zl-footer-link" href="/hard-money-loan-document-software">Hard money loan software</a>
-              <a className="zl-footer-link" href="/private-lending-software">Private lending software</a>
-              <a className="zl-footer-link" href="/commercial-loan-document-software">Commercial loan document software</a>
-              <a className="zl-footer-link" href="/automate-loan-docs-alternative">Automate Loan Docs alternative</a>
-              <a className="zl-footer-link" href="/docmagic-alternative">DocMagic alternative</a>
             </div>
-          </div>
+          </nav>
 
-          <div className="zl-footer-col">
-            <h4>Company</h4>
+          <nav className="zl-footer-col" aria-label="Company and support">
+            <h4>Company &amp; support</h4>
             <div className="zl-footer-links">
               <a className="zl-footer-link" href="/about">About ZapDocs</a>
               <a className="zl-footer-link" href="/contact">Contact</a>
               <a className="zl-footer-link" href="/security">Security</a>
               <a className="zl-footer-link" href="/updates">Updates</a>
-            </div>
-          </div>
-
-          <div className="zl-footer-col">
-            <h4>Get Started</h4>
-            <div className="zl-footer-links">
-              <button className="zl-footer-link" onClick={onLaunch}>Open ZapDocs</button>
-              <button className="zl-footer-link" onClick={() => window.location.assign("/signup")}>Create account</button>
-              <button className="zl-footer-link" onClick={onLaunch}>Create a loan</button>
-            </div>
-          </div>
-
-          <div className="zl-footer-col">
-            <h4>Support</h4>
-            <div className="zl-footer-links">
               <a className="zl-footer-link" href="/help-center">Help center</a>
               <a className="zl-footer-link" href="/contact-support">Contact support</a>
             </div>
-          </div>
+          </nav>
+        </div>
+
+        <div className="zl-footer-directory">
+          <nav className="zl-footer-directory-row" aria-label="Loan software guides">
+            <h4>Loan software</h4>
+            <div className="zl-footer-inline-links">
+              <a className="zl-footer-link" href="/loan-document-software">Automated loan documents</a>
+              <a className="zl-footer-link" href="/hard-money-loan-document-software">Hard money loan software</a>
+              <a className="zl-footer-link" href="/private-lending-software">Private lending software</a>
+              <a className="zl-footer-link" href="/commercial-loan-document-software">Commercial loan document software</a>
+            </div>
+          </nav>
+          <nav className="zl-footer-directory-row" aria-label="State loan document guides">
+            <h4>State guides</h4>
+            <div className="zl-footer-inline-links">
+              <a className="zl-footer-link" href="/supported-states">All supported states</a>
+              {STATE_GUIDES.map(([href,label]) => <a key={href} className="zl-footer-link" href={href}>{label}</a>)}
+            </div>
+          </nav>
+          <nav className="zl-footer-directory-row" aria-label="Software comparisons">
+            <h4>Comparisons</h4>
+            <div className="zl-footer-inline-links">
+              <a className="zl-footer-link" href="/loan-document-software-comparison">Compare loan software</a>
+              <a className="zl-footer-link" href="/lightning-docs-alternative">Lightning Docs alternative</a>
+              <a className="zl-footer-link" href="/godocs-alternative">GoDocs alternative</a>
+              <a className="zl-footer-link" href="/the-mortgage-office-alternative">The Mortgage Office alternative</a>
+              <a className="zl-footer-link" href="/automate-loan-docs-alternative">Automate Loan Docs alternative</a>
+              <a className="zl-footer-link" href="/docmagic-alternative">DocMagic alternative</a>
+            </div>
+          </nav>
         </div>
 
         <div className="zl-footer-bottom">
@@ -3833,7 +4273,7 @@ function screenFromLocation() {
   if (["/free-trial", "/signup", "/beta", "/demo", "/pricing"].includes(path)) return path;
   if (path === "/app") return "app";
   if (Object.prototype.hasOwnProperty.call(COMPARISON_ROUTES, path)) return path;
-  return seoRoute() || siteRoute() || legalRoute() || (path === "/" ? "landing" : "not-found");
+  return resourceRoute() || seoRoute() || siteRoute() || legalRoute() || (path === "/" ? "landing" : "not-found");
 }
 
 function BillingWorkspaceGate({ user, onHome, onSignOut }) {
@@ -4009,6 +4449,14 @@ export default function App() {
           onDemo={() => navigateLegal("/demo")}
         />
         <Comparison contactHref="/demo" pricingHref="/pricing" />
+      </>
+    );
+  }
+  if (resourceRoute() === screen) {
+    return (
+      <>
+        <Header onLaunch={openApp} onHome={goHome} onPricing={() => navigateLegal("/pricing")} onDemo={() => navigateLegal("/demo")} />
+        <PublicResources path={screen} />
       </>
     );
   }

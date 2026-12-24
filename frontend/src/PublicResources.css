@@ -1,0 +1,88 @@
+/* Scoped styles: no changes to the workspace or other marketing pages. */
+.zpr{--ink:#0c1236;--muted:#566176;--line:#dce3ed;--blue:#3425f5;--wash:#f1f4fa;--teal:#087a76;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#fff;line-height:1.6}
+.zpr *{box-sizing:border-box}
+.zpr a{color:inherit;text-decoration:none}
+.zpr a:hover{text-decoration:underline;text-underline-offset:4px}
+.zpr :focus-visible{outline:3px solid #6256ff;outline-offset:4px}
+.zpr .zpr-wrap{width:min(1240px,calc(100% - 64px));margin:0 auto}
+.zpr .zpr-hero{background:linear-gradient(115deg,#edf1fa 0%,#edf1fa 48%,#deeeeb 100%);padding:28px 0 76px;border-bottom:1px solid var(--line)}
+.zpr .zpr-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--muted);margin-bottom:34px}
+.zpr .zpr-breadcrumb a{color:#4034d8}
+.zpr .zpr-hero-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(28px,5vw,80px);align-items:center}
+.zpr .zpr-hero-simple{grid-template-columns:minmax(0,800px)}
+.zpr h1,.zpr h2,.zpr h3{line-height:1.14;letter-spacing:-.035em;margin:0;color:var(--ink)}
+.zpr h1{font-size:clamp(36px,5.3vw,67px);font-weight:780;letter-spacing:-.055em}
+.zpr h2{font-size:clamp(25px,3.3vw,40px);font-weight:750}
+.zpr h3{font-size:21px;font-weight:720}
+.zpr p{margin:12px 0 0;color:var(--muted)}
+.zpr .zpr-lead{font-size:clamp(17px,1.5vw,21px);max-width:750px;line-height:1.65;margin-top:22px}
+.zpr .zpr-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.zpr .zpr-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:999px;font:inherit;font-size:15px;font-weight:720;line-height:1.3;padding:14px 24px;cursor:pointer;text-decoration:none;text-align:center}
+.zpr .zpr-button.primary{background:var(--blue);color:#fff}
+.zpr .zpr-button.primary:hover{background:#261abc;text-decoration:none}
+.zpr .zpr-button.secondary{background:#fff;border-color:#cbd3e4;color:var(--ink)}
+.zpr .zpr-button.secondary:hover{border-color:var(--blue);text-decoration:none}
+.zpr .zpr-section{padding:66px 0;scroll-margin-top:180px}
+.zpr .zpr-band{background:#f6f8fc;border-block:1px solid #e3e8f1}
+.zpr .zpr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+.zpr .zpr-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.zpr .zpr-card{background:white;border:1px solid var(--line);border-radius:18px;padding:25px;display:flex;flex-direction:column;min-width:0;gap:8px;box-shadow:0 8px 26px rgba(15,24,58,.035)}
+.zpr .zpr-card p{margin:0}
+.zpr .zpr-card .zpr-category{font-size:12px;font-weight:800;color:#4337d7;text-transform:uppercase;letter-spacing:.12em}
+.zpr .zpr-card .zpr-link{margin-top:auto;padding-top:12px}
+.zpr .zpr-link{display:inline-block;color:#3526db;font-weight:740}
+.zpr .zpr-muted{font-size:14px;color:var(--muted);max-width:850px}
+.zpr .zpr-preview,.zpr .zpr-coverage-summary{margin:0;background:#fff;border:1px solid #d7e0ed;border-radius:22px;padding:clamp(18px,3vw,29px);box-shadow:0 22px 48px rgba(25,40,74,.12);min-width:0}
+.zpr .zpr-preview figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#647084;font-size:12px;font-weight:650;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.zpr .zpr-sample-tag{background:#edf2ff;color:#3631bd;border-radius:6px;padding:3px 7px;font-size:11px;letter-spacing:.05em}
+.zpr .zpr-preview h2,.zpr .zpr-coverage-summary h2{font-size:23px;letter-spacing:-.035em}
+.zpr .zpr-preview dl{margin:16px 0;display:grid;gap:11px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.zpr .zpr-preview dl div{border:1px solid #e1e5ed;border-radius:10px;padding:12px;min-width:0}
+.zpr .zpr-preview dt{font-size:12px;color:#657187}
+.zpr .zpr-preview dd{margin:6px 0 0;font-weight:740;color:var(--ink);overflow-wrap:anywhere}
+.zpr .zpr-preview p{font-size:12px;line-height:1.5}
+.zpr .zpr-coverage-summary ul{list-style:none;padding:0;margin:13px 0 0}
+.zpr .zpr-coverage-summary li{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.zpr .zpr-coverage-summary li a{color:#3526db;font-size:13px;font-weight:700}
+.zpr .zpr-state-code{display:inline-grid;place-items:center;width:39px;height:39px;border-radius:10px;font-size:13px;font-weight:800;background:#eeecff;color:#382bc5;flex-shrink:0}
+.zpr .zpr-state-head{display:flex;align-items:center;gap:12px}
+.zpr .zpr-available{color:#08766d;font-size:12px;font-weight:750}
+.zpr .zpr-checklist,.zpr .zpr-review-list{padding-left:22px;color:var(--muted);margin:15px 0}
+.zpr .zpr-checklist li,.zpr .zpr-review-list li{padding:4px 0}
+.zpr .zpr-table-scroll{overflow:auto;margin-top:24px;border:1px solid var(--line);border-radius:15px}
+.zpr .zpr-table{width:100%;min-width:700px;border-collapse:collapse;text-align:left;background:#fff;font-size:14px}
+.zpr .zpr-table th,.zpr .zpr-table td{padding:16px;vertical-align:top;border-bottom:1px solid var(--line)}
+.zpr .zpr-table thead th{background:#f4f6fa;font-weight:750}
+.zpr .zpr-table tbody th a{color:#382bc5}
+.zpr .zpr-table tr:last-child th,.zpr .zpr-table tr:last-child td{border-bottom:0}
+.zpr .zpr-note{border:1px solid #d8e4ee;background:#f2f7f9;padding:19px 22px;border-radius:12px;margin-top:26px;color:var(--ink)}
+.zpr .zpr-note p{margin:4px 0 0;font-size:14px}
+.zpr .zpr-related{display:flex;gap:10px 20px;flex-wrap:wrap;margin:26px 0 0}
+.zpr .zpr-related a{font-size:14px;color:#382bc5;font-weight:700}
+.zpr .zpr-filters{display:flex;gap:15px;flex-wrap:wrap;align-items:end;margin-top:24px}
+.zpr .zpr-filters label{display:flex;flex-direction:column;font-size:13px;font-weight:750;gap:5px;flex:1;min-width:180px}
+.zpr .zpr-filters input,.zpr .zpr-filters select{width:100%;padding:12px;border:1px solid #cbd4e4;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:500}
+.zpr .zpr-results{font-size:14px}
+.zpr .zpr-document-thumbnail{background:#eef2fb;border-radius:13px;height:150px;display:grid;place-items:center;overflow:hidden;margin-bottom:10px}
+.zpr .zpr-paper{width:145px;min-height:135px;background:#fff;border:1px solid #d2dceb;border-radius:5px 5px 0 0;padding:14px 12px;transform:translateY(13px);box-shadow:0 8px 20px #26396922}
+.zpr .zpr-paper span{display:block;font-size:12px;font-weight:780;line-height:1.2;margin-bottom:13px}
+.zpr .zpr-paper i{height:5px;background:#dce3ef;border-radius:4px;display:block;width:100%;margin-top:10px}
+.zpr .zpr-paper i:last-child{width:62%}
+.zpr .zpr-state-pills{display:flex;gap:6px;flex-wrap:wrap}
+.zpr .zpr-state-pills span{font-size:11px;line-height:1.25;font-weight:720;padding:4px 7px;background:#eef0ff;border-radius:5px;color:#3f35bf}
+.zpr .zpr-empty,.zpr .zpr-mls{padding:22px;border:1px solid var(--line);border-radius:12px;margin-top:22px;background:#f7f8fc}
+.zpr .zpr-mls a{margin-top:12px}
+.zpr .zpr-spaced-heading{margin-top:44px}
+.zpr .zpr-final{padding:42px 0;background:#11153c;color:#fff}
+.zpr .zpr-final .zpr-wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.zpr .zpr-final h2{color:white;font-size:clamp(25px,3vw,34px)}
+.zpr .zpr-final p{color:#cbd4ef}
+.zpr .zpr-final .zpr-button{background:white;color:var(--ink)}
+.zpr .zpr-footer{border-top:1px solid var(--line);background:white;padding:30px 0;font-size:14px}
+.zpr .zpr-footer-inner{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.zpr .zpr-footer-brand{font-size:21px;font-weight:800}
+.zpr .zpr-footer nav{display:flex;flex-wrap:wrap;gap:10px 20px}
+.zpr .zpr-footer p{margin:0;font-size:13px}
+@media(max-width:850px){.zpr .zpr-wrap{width:calc(100% - 40px)}.zpr .zpr-hero-grid{grid-template-columns:1fr;gap:30px}.zpr .zpr-hero{padding:24px 0 48px}.zpr .zpr-section{padding:44px 0}.zpr .zpr-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.zpr .zpr-wrap{width:calc(100% - 32px)}.zpr .zpr-grid,.zpr .zpr-grid.three{grid-template-columns:1fr}.zpr .zpr-card{padding:20px}.zpr .zpr-preview dl{grid-template-columns:1fr 1fr}.zpr .zpr-filters label{min-width:100%}.zpr .zpr-breadcrumb{margin-bottom:22px}.zpr .zpr-button{padding:12px 18px}}
+@media(prefers-reduced-motion:reduce){.zpr *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

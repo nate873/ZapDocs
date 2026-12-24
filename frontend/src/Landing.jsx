@@ -2113,16 +2113,35 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
           .zap-footer-inner { align-items: flex-start; flex-direction: column; }
         }
 
-        /* Side-by-side product screenshots */
+        /* Document previews in the hero and dashboard previews in the workflow. */
+        .zap-landing .zap-product-stage .zap-hero-doc-gallery {
+          position: relative;
+          z-index: 2;
+          min-height: 0;
+          padding: 48px 14px;
+        }
+        .zap-hero-doc-gallery figure { width: 45%; }
+        .zap-landing .zap-doc-stack.zap-workflow-dashboard {
+          display: block;
+          min-width: 0;
+          min-height: 0;
+          padding: clamp(18px, 3vw, 36px);
+          border-radius: 30px;
+          background: #dce6ff;
+          overflow: hidden;
+        }
         .zap-landing .zap-screen-pair {
-          position: relative; z-index: 2; display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 14px; align-items: start; padding: 24px 0;
+          position: relative; z-index: 2; display: flex;
+          flex-direction: column; align-items: flex-start;
+          width: 100%; gap: 0; padding: 0;
         }
         .zap-landing .zap-screen-panel {
-          min-width: 0; margin: 0; overflow: hidden;
+          width: 83%; min-width: 0; margin: 0; overflow: hidden;
           border: 1px solid #dbe2e8; border-radius: 15px;
           background: #fff; box-shadow: 0 18px 40px rgba(11,29,44,.12);
+        }
+        .zap-landing .zap-screen-panel:nth-child(2) {
+          align-self: flex-end; margin-top: -18px; z-index: 3;
         }
         .zap-landing .zap-screen-toolbar {
           display: flex; align-items: center; gap: 4px;
@@ -2142,7 +2161,9 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
           padding: 10px 12px; font-size: 12px; font-weight: 700; color: #101031;
         }
         @media (max-width: 600px) {
-          .zap-landing .zap-screen-pair { grid-template-columns: 1fr; padding: 12px 0; }
+          .zap-landing .zap-product-stage .zap-hero-doc-gallery { padding: 28px 10px; }
+          .zap-landing .zap-screen-panel { width: 94%; }
+          .zap-landing .zap-screen-panel:nth-child(2) { margin-top: 12px; }
         }
 
         /* Connected four-step platform workflow */
@@ -2167,6 +2188,294 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
         @media (max-width: 800px) { .zap-process-track { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 30px 24px; } .zap-process-track::before, .zap-process-track::after { display: none; } .zap-process-step { border-top: 2px solid #c5d4ff; } }
         @media (max-width: 480px) { .zap-process-track { grid-template-columns: 1fr; gap: 24px; } .zap-process-step { padding-top: 18px; } }
         @media (prefers-reduced-motion: reduce) { .zap-process-track::after { animation: none; } .zap-process-icon { transition: none; } }
+        /* Smart Prelim Import — public, illustrative AI extraction showcase. */
+        .zd-ai-feature {
+          position: relative;
+          overflow: hidden;
+          isolation: isolate;
+          background:
+            radial-gradient(ellipse at 88% 16%, rgba(210,225,255,.72), transparent 46%),
+            radial-gradient(ellipse at 10% 100%, rgba(233,226,255,.48), transparent 44%),
+            #f7f9ff;
+          padding-block: clamp(64px, 7vw, 106px);
+          scroll-margin-top: 110px;
+        }
+        .zd-ai-feature .zd-ai-grid {
+          display: grid;
+          grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+          gap: clamp(32px, 5vw, 78px);
+          align-items: center;
+        }
+        .zd-ai-copy { min-width: 0; }
+        .zd-ai-feature .zd-ai-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+          color: #3730a3;
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: .10em;
+          text-transform: uppercase;
+          margin-bottom: 22px;
+        }
+        .zd-ai-icon-box {
+          display: inline-grid;
+          place-items: center;
+          width: 48px;
+          height: 48px;
+          flex: 0 0 48px;
+          background: #fff;
+          border: 1px solid #e0e4ff;
+          border-radius: 15px;
+          box-shadow: 0 8px 24px rgba(68,56,180,.10);
+        }
+        .zd-ai-sparkle {
+          display: inline-block;
+          position: relative;
+          width: 30px;
+          height: 30px;
+          flex: 0 0 30px;
+        }
+        .zd-ai-sparkle::before,
+        .zd-ai-sparkle::after {
+          position: absolute;
+          content: "";
+          clip-path: polygon(50% 0%, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0% 50%, 35% 35%);
+          background: linear-gradient(145deg, #30b5f4 5%, #3959f8 44%, #9248f9 78%, #e879f9);
+        }
+        .zd-ai-sparkle::before { width: 23px; height: 23px; left: 0; bottom: 0; }
+        .zd-ai-sparkle::after { width: 12px; height: 12px; top: 0; right: 0; }
+        .zd-ai-feature .zd-ai-heading {
+          font-size: clamp(36px, 4vw, 56px);
+          line-height: 1.08;
+          letter-spacing: -.045em;
+          margin: 0 0 22px;
+          color: #0c123b;
+        }
+        .zd-ai-heading span {
+          display: block;
+          color: #3d37c5;
+          margin-top: 7px;
+        }
+        .zd-ai-feature .zd-ai-lead {
+          color: #515e76;
+          font-size: 16px;
+          line-height: 1.75;
+          margin: 0 0 25px;
+          max-width: 535px;
+        }
+        .zd-ai-feature .zd-ai-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 18px;
+          min-height: 52px;
+          padding: 14px 25px;
+          border-radius: 999px;
+          background: #302dfb;
+          color: #fff;
+          font-size: 15px;
+          font-weight: 750;
+          text-decoration: none;
+          box-shadow: 0 10px 24px rgba(48,45,251,.20);
+          transition: background .18s ease, transform .18s ease;
+        }
+        .zd-ai-feature .zd-ai-button:hover { background: #2421d5; transform: translateY(-2px); }
+        .zd-ai-feature .zd-ai-button:focus-visible {
+          outline: 3px solid #625cfe; outline-offset: 4px;
+        }
+        .zd-ai-feature .zd-ai-availability {
+          margin: 19px 0 0;
+          font-size: 13px;
+          line-height: 1.6;
+          color: #596780;
+        }
+        .zd-ai-preview {
+          min-width: 0;
+          position: relative;
+          margin: 0;
+          padding: clamp(20px, 3vw, 36px);
+          border: 1px solid #d9e2fb;
+          border-radius: 28px;
+          background:
+            radial-gradient(circle at 92% 4%, rgba(255,255,255,.85), transparent 44%),
+            linear-gradient(140deg, #e3edff, #e7e5ff 63%, #f0eaff);
+          box-shadow: 0 24px 56px rgba(50,67,135,.12);
+        }
+        .zd-ai-preview-header {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          margin-bottom: 20px;
+        }
+        .zd-ai-preview-header strong { color: #141c40; font-size: 15px; font-weight: 750; }
+        .zd-ai-preview-header span {
+          font-size: 11px;
+          font-weight: 650;
+          color: #525e79;
+        }
+        .zd-ai-file, .zd-ai-results {
+          background: #fff;
+          border: 1px solid #dce3f0;
+          border-radius: 16px;
+          box-shadow: 0 12px 24px rgba(37,48,103,.08);
+        }
+        .zd-ai-file {
+          padding: 14px 17px;
+          display: flex;
+          align-items: center;
+          gap: 15px;
+        }
+        .zd-ai-file-icon {
+          width: 48px;
+          height: 58px;
+          flex: 0 0 48px;
+          display: grid;
+          place-items: end center;
+          position: relative;
+          border: 1px solid #d8e1ff;
+          border-radius: 8px;
+          background: linear-gradient(180deg, #f6f8ff, #e8eeff);
+          padding: 9px 0;
+          color: #4338ca;
+          font-size: 11px;
+          font-weight: 850;
+        }
+        .zd-ai-file-icon::before {
+          content: "";
+          position: absolute;
+          top: 12px; left: 12px; right: 12px;
+          height: 3px;
+          border-radius: 2px;
+          background: #9aa9dd;
+          box-shadow: 0 7px 0 #c0c9e8, 0 14px 0 #c0c9e8;
+        }
+        .zd-ai-file-copy { min-width: 0; }
+        .zd-ai-file-copy strong, .zd-ai-file-copy small { display: block; overflow-wrap: anywhere; }
+        .zd-ai-file-copy strong { color: #17213d; font-size: 14px; line-height: 1.4; }
+        .zd-ai-file-copy small { color: #68748a; font-size: 12px; margin-top: 5px; }
+        .zd-ai-connector {
+          min-height: 66px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+        }
+        .zd-ai-connector::before {
+          content: "";
+          position: absolute;
+          width: 2px;
+          height: 100%;
+          left: 50%;
+          background: #aaa9e9;
+        }
+        .zd-ai-connector-label {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          z-index: 1;
+          padding: 8px 14px;
+          border-radius: 999px;
+          background: #fff;
+          border: 1px solid #d9ddfb;
+          font-size: 12px;
+          font-weight: 750;
+          color: #3933a6;
+          box-shadow: 0 4px 12px rgba(58,55,163,.09);
+        }
+        .zd-ai-connector-label .zd-ai-sparkle { width: 20px; height: 20px; flex-basis: 20px; }
+        .zd-ai-connector-label .zd-ai-sparkle::before { width: 16px; height: 16px; }
+        .zd-ai-connector-label .zd-ai-sparkle::after { width: 8px; height: 8px; }
+        .zd-ai-results { padding: 18px; }
+        .zd-ai-results-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+          margin-bottom: 14px;
+        }
+        .zd-ai-results-heading strong { color: #17213d; font-weight: 750; font-size: 14px; }
+        .zd-ai-review-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #f0edff;
+          color: #5146a5;
+          border-radius: 999px;
+          padding: 5px 9px;
+          font-size: 10px;
+          font-weight: 750;
+        }
+        .zd-ai-review-status::before {
+          content: "";
+          width: 6px;
+          height: 6px;
+          background: #7761d9;
+          border-radius: 50%;
+        }
+        .zd-ai-fields {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          margin: 0;
+          gap: 9px;
+        }
+        .zd-ai-field {
+          min-width: 0;
+          border: 1px solid #e1e7f2;
+          background: #f8faff;
+          border-radius: 9px;
+          padding: 10px 11px;
+        }
+        .zd-ai-field dt { font-size: 10px; color: #66738a; font-weight: 650; margin-bottom: 5px; }
+        .zd-ai-field dd {
+          margin: 0;
+          overflow-wrap: anywhere;
+          font-size: 12px;
+          font-weight: 700;
+          color: #17213d;
+          line-height: 1.4;
+        }
+        .zd-ai-feature .zd-ai-review-note {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          color: #47546f;
+          font-size: 11px;
+          line-height: 1.6;
+          margin: 14px 0 0;
+        }
+        .zd-ai-review-note::before {
+          content: "i";
+          display: inline-grid;
+          place-items: center;
+          flex: 0 0 16px;
+          height: 16px;
+          border: 1px solid #939ed2;
+          color: #4f56a5;
+          border-radius: 50%;
+          font-size: 11px;
+          font-weight: 800;
+        }
+        @media (max-width: 870px) {
+          .zd-ai-feature .zd-ai-grid { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+          .zd-ai-feature .zd-ai-heading { max-width: 680px; }
+          .zd-ai-preview { width: 100%; max-width: 680px; }
+        }
+        @media (max-width: 460px) {
+          .zd-ai-feature .zd-ai-heading { font-size: clamp(30px, 8.4vw, 38px); }
+          .zd-ai-feature .zd-ai-button { width: 100%; padding-inline: 16px; gap: 10px; font-size: 14px; }
+          .zd-ai-preview { padding: 14px; border-radius: 20px; }
+          .zd-ai-results { padding: 12px; }
+          .zd-ai-file { padding: 12px; gap: 10px; }
+          .zd-ai-field { padding: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .zd-ai-feature .zd-ai-button { transition: none; }
+          .zd-ai-feature .zd-ai-button:hover { transform: none; }
+        }
       `}</style>
 
       <Header onLaunch={onLaunch} onPricing={onPricing} onDemo={onDemo} />
@@ -2191,21 +2500,19 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
             </div>
           </div>
 
-          <div className="zap-product-stage" aria-label="Private lending professionals using ZapDocs">
+          <div className="zap-product-stage" aria-label="Examples of ZapDocs loan documents">
             <div className="zap-product-glow" />
-            <div className="zap-screen-pair">
-              {[
-                [loanScreen, "Dashboard", "Loan portfolio overview"],
-                [loanScreen2, "Loan information", "Loan details and document preparation"],
-              ].map(([src, label, alt]) => (
-                <figure className="zap-screen-panel" key={label}>
-                  <div className="zap-screen-toolbar">
-                    <i /><i /><i /><span>{label}</span>
-                  </div>
-                  <img src={src} alt={alt} />
-                </figure>
-              ))}
-            </div>
+            <div className="zap-doc-stack zap-document-gallery zap-hero-doc-gallery">
+                {[
+                  [notePreview, "Secured Note"],
+                  [mortgagePreview, "Florida Mortgage"],
+                  [deedPreview, "California Deed of Trust"],
+                ].map(([src, label]) => (
+                  <figure key={label}>
+                    <img src={src} alt={`Example ${label}`} loading="eager" />
+                  </figure>
+                ))}
+              </div>
           </div>
         </div>
       </section>
@@ -2286,17 +2593,21 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
             </div>
           </div>
 
-          <div className="zap-doc-stack zap-document-gallery" aria-label="Examples of ZapDocs loan documents">
+          <div className="zap-doc-stack zap-workflow-dashboard" aria-label="ZapDocs dashboard and loan information previews">
+            <div className="zap-screen-pair">
               {[
-                [notePreview, "Secured Note"],
-                [mortgagePreview, "Florida Mortgage"],
-                [deedPreview, "California Deed of Trust"],
-              ].map(([src, label]) => (
-                <figure key={label}>
-                  <img src={src} alt={`Example ${label}`} loading="lazy" />
+                [loanScreen, "Dashboard", "Loan portfolio overview"],
+                [loanScreen2, "Loan information", "Loan details and document preparation"],
+              ].map(([src, label, alt]) => (
+                <figure className="zap-screen-panel" key={label}>
+                  <div className="zap-screen-toolbar">
+                    <i /><i /><i /><span>{label}</span>
+                  </div>
+                  <img src={src} alt={alt} loading="lazy" />
                 </figure>
               ))}
             </div>
+          </div>
         </div>
       </section>
 
@@ -2336,14 +2647,59 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
         </section>
 
 
-      <section className="zap-section zap-section-soft" id="ai-prelim">
-        <div className="zap-section-inner">
-          <div className="zap-section-head">
-            <div><div className="zap-eyebrow">Smart Prelim Import</div><h2>Upload a preliminary title report. Start with AI-extracted property details.</h2></div>
-            <p className="zap-section-lead">Review suggested address, APN, county and title order details from a supported PDF, then import selected fields into a loan draft. Confirm the information against the source report before generating documents.</p>
+      <section className="zap-section zap-section-soft zd-ai-feature" id="ai-prelim" aria-labelledby="zd-ai-title">
+        <div className="zap-section-inner zd-ai-grid">
+          <div className="zd-ai-copy">
+            <div className="zd-ai-eyebrow">
+              <span className="zd-ai-icon-box" aria-hidden="true"><span className="zd-ai-sparkle" /></span>
+              Smart Prelim Import
+            </div>
+            <h2 className="zd-ai-heading" id="zd-ai-title">
+              Upload a preliminary title report. <span>Start with AI-extracted property details.</span>
+            </h2>
+            <p className="zd-ai-lead">
+              Review suggested address, APN, county and title order details from a supported PDF, then import selected fields into a loan draft. Confirm the information against the source report before generating documents.
+            </p>
+            <a className="zd-ai-button" href="/ai-preliminary-title-report-extraction">
+              Explore AI prelim extraction <span aria-hidden="true">→</span>
+            </a>
+            <p className="zd-ai-availability">Available for supported California, Florida and Tennessee loan drafts when enabled.</p>
           </div>
-          <p>Available for supported California, Florida and Tennessee loan drafts when enabled.</p>
-          <a className="zap-btn zap-btn-ghost" href="/ai-preliminary-title-report-extraction">Explore AI prelim extraction</a>
+          <figure className="zd-ai-preview">
+            <figcaption className="zd-ai-preview-header">
+              <strong>Smart Prelim Import</strong>
+              <span>Illustrative preview</span>
+            </figcaption>
+            <div className="zd-ai-file">
+              <span className="zd-ai-file-icon" aria-hidden="true">PDF</span>
+              <div className="zd-ai-file-copy">
+                <strong>Preliminary title report</strong>
+                <small>sample-prelim.pdf</small>
+              </div>
+            </div>
+            <div className="zd-ai-connector">
+              <span className="zd-ai-connector-label"><span className="zd-ai-sparkle" aria-hidden="true" />AI extraction</span>
+            </div>
+            <div className="zd-ai-results">
+              <div className="zd-ai-results-heading">
+                <strong>Suggested property details</strong>
+                <span className="zd-ai-review-status">Needs review</span>
+              </div>
+              <dl className="zd-ai-fields">
+                {[
+                  ["Property address", "100 Example Avenue"],
+                  ["County", "Orange"],
+                  ["APN", "000-000-000"],
+                  ["Title order", "SAMPLE-001"],
+                ].map(([label, value]) => (
+                  <div className="zd-ai-field" key={label}>
+                    <dt>{label}</dt><dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="zd-ai-review-note">Confirm suggested values against the source report before importing.</p>
+            </div>
+          </figure>
         </div>
       </section>
 

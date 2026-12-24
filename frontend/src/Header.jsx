@@ -15,6 +15,8 @@ export function ZapDocsLogo({ className, width, height, style, alt = "ZapDocs" }
 const menuDetails = {
   "Product overview": ["layers", "Explore the ZapDocs platform", "#315cff"],
   "Loan workflow": ["flow", "From loan data to closing documents", "#0899ae"],
+  "Features": ["grid", "Explore the ZapDocs automation tools", "#315cff"],
+  "State coverage": ["map", "Compare supported state packages", "#0899ae"],
   "Private lenders": ["home", "Prepare private lending packages", "#315cff"],
   "Loan originators": ["file", "Capture terms and prepare documents", "#a34be7"],
   "Servicing teams": ["calendar", "Organize payment and servicing details", "#0899ae"],
@@ -23,6 +25,7 @@ const menuDetails = {
   "Book a Demo": ["calendar", "See ZapDocs in action", "#0899ae"],
   "Document outputs": ["layers", "Explore available loan documents", "#a34be7"],
   "Document generation": ["file", "Prepare state-specific documents", "#315cff"],
+  "Sample document library": ["layers", "Explore fictional document field examples", "#0899ae"],
   "View pricing plans": ["price", "Compare plans and package costs", "#315cff"],
   "Privacy": ["shield", "Learn how information is handled", "#0899ae"],
   "Terms": ["file", "Review website and service terms", "#a34be7"],
@@ -30,6 +33,8 @@ const menuDetails = {
 
 const iconPaths = {
   layers: "M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5",
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  map: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15M15 6v15",
   flow: "M3 4h7v6H3zM14 14h7v6h-7zM7 10v7h7M11 14l3 3-3 3",
   home: "m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7",
   file: "M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h8",
@@ -174,7 +179,6 @@ export default function Header({
   };
 
   const openApp = () => navigate("/app", onLaunch);
-  const openPricing = () => navigate("/pricing", onPricing);
   const openDemo = () => navigate("/demo", onDemo);
 
   const goHome = () => {
@@ -192,66 +196,80 @@ export default function Header({
     }
   };
 
-  const scrollTo = (id) => {
+  // Ordinary navigation uses real anchor URLs rather than click-only
+  // buttons. This makes the public pages discoverable even without JS.
+  // Preserve the existing App callbacks for pricing and demo when supplied.
+  const handleMenuLink = (event, callback) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) return;
+
     cancelClose();
     setActive(null);
     setMenuOpen(false);
 
-    const target =
-      window.location.pathname === "/" &&
-      document.getElementById(id);
-
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth" });
-    } else {
-      window.location.assign("/#" + id);
+    if (typeof callback === "function") {
+      event.preventDefault();
+      callback();
     }
   };
+
+  const currentPath = typeof window === "undefined"
+    ? ""
+    : window.location.pathname.replace(/\/+$/, "") || "/";
 
   const menus = [
     [
       "Platform",
       [
-        ["Product overview", () => scrollTo("platform")],
-        ["Loan workflow", () => scrollTo("workflow")],
+        ["Product overview", "/platform"],
+        ["Loan workflow", "/loan-workflow"],
+        ["Features", "/features"],
+        ["State coverage", "/supported-states"],
       ],
     ],
     [
       "Lenders",
       [
-        ["Private lenders", () => navigate("/private-lenders")],
-        ["Loan originators", () => navigate("/loan-originators")],
-        ["Servicing teams", () => navigate("/servicing-teams")],
-        ["Broker workflows", () => navigate("/broker-workflows")],
+        ["Private lenders", "/private-lenders"],
+        ["Loan originators", "/loan-originators"],
+        ["Servicing teams", "/servicing-teams"],
+        ["Broker workflows", "/broker-workflows"],
       ],
     ],
     [
       "How it works",
       [
-        ["Loan preparation workflow", () => scrollTo("workflow")],
-        ["Book a Demo", openDemo],
+        ["Loan preparation workflow", "/how-it-works"],
+        ["Book a Demo", "/demo", onDemo],
       ],
     ],
     [
       "Documents",
       [
-        ["Document outputs", () => scrollTo("outputs")],
-        ["Document generation", () => scrollTo("workflow")],
+        ["Document outputs", "/document-outputs"],
+        ["Document generation", "/document-generation"],
+        ["Sample document library", "/sample-documents"],
       ],
     ],
     [
       "Pricing",
       [
-        ["View pricing plans", openPricing],
-        ["Book a Demo", openDemo],
+        ["View pricing plans", "/pricing", onPricing],
+        ["Book a Demo", "/demo", onDemo],
       ],
     ],
     [
       "Company",
       [
-        ["Book a Demo", openDemo],
-        ["Privacy", () => navigate("/privacy")],
-        ["Terms", () => navigate("/terms")],
+        ["Book a Demo", "/demo", onDemo],
+        ["Privacy", "/privacy"],
+        ["Terms", "/terms"],
       ],
     ],
   ];
@@ -280,21 +298,22 @@ export default function Header({
         <div
           className="zap-header-dropdown"
           data-open={active === name}
-          inert={active !== name ? true : undefined}
           aria-hidden={active !== name}
         >
           <div className="zap-dropdown-label">{name}</div>
 
-          {items.map(([label, action]) => {
+          {items.map(([label, href, callback]) => {
             const [icon, description, color] =
               menuDetails[label] || ["file", "", "#315cff"];
 
             return (
-              <button
-                type="button"
+              <a
+                href={href}
                 key={label}
-                onClick={action}
+                onClick={(event) => handleMenuLink(event, callback)}
                 className="zap-dropdown-entry"
+                aria-current={currentPath === href ? "page" : undefined}
+                tabIndex={active === name ? undefined : -1}
               >
                 <MenuIcon name={icon} color={color} />
 
@@ -302,7 +321,7 @@ export default function Header({
                   <strong>{label}</strong>
                   <small>{description}</small>
                 </span>
-              </button>
+              </a>
             );
           })}
         </div>
@@ -381,6 +400,7 @@ export default function Header({
           line-height: 1;
           white-space: nowrap;
           cursor: pointer;
+          text-decoration: none;
         }
 
         .zap-nav-wrap .zap-brand {
@@ -585,12 +605,17 @@ export default function Header({
           background: transparent;
           color: var(--zap-ink);
           text-align: left;
+          text-decoration: none;
+          font-family: inherit;
           cursor: pointer;
           transition: background .16s ease;
         }
 
-        .zap-nav-wrap .zap-dropdown-entry:hover {
+        .zap-nav-wrap .zap-dropdown-entry:hover,
+        .zap-nav-wrap .zap-dropdown-entry:focus-visible,
+        .zap-nav-wrap .zap-dropdown-entry[aria-current="page"] {
           background: #f1f5ff;
+          text-decoration: none;
         }
 
         .zap-nav-wrap .zap-menu-icon {
@@ -859,14 +884,20 @@ export default function Header({
 
         {/* ZapDocs logo */}
 
-        <button
-          type="button"
+        <a
+          href="/"
           className="zap-brand"
-          onClick={goHome}
+          onClick={(event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (typeof onHome === "function" || window.location.pathname === "/") {
+              event.preventDefault();
+              goHome();
+            }
+          }}
           aria-label="ZapDocs home"
         >
           <ZapDocsLogo className="zap-brand-logo" />
-        </button>
+        </a>
 
         {/* Upper-right login */}
 

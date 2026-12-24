@@ -1,4 +1,3 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
@@ -117,6 +116,68 @@
   </url>
   <url>
     <loc>https://zapdocs.app/updates</loc>
+  </url>
+
+
+  <!-- State and document feature guides -->
+  <url>
+    <loc>https://zapdocs.app/california-loan-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/florida-loan-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/tennessee-loan-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/texas-loan-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/georgia-loan-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/ai-preliminary-title-report-extraction</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/california-mlds-generator</loc>
+  </url>
+
+  <!-- Features, coverage and sample document library -->
+  <url>
+    <loc>https://zapdocs.app/features</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/features/document-preview</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/features/saved-profiles</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/supported-states</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/sample-documents</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/documents/promissory-note</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/documents/deed-of-trust</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/documents/mortgage</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/documents/security-deed</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/documents/guaranty</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/documents/loan-and-security-agreement</loc>
+  </url>
+  <url>
+    <loc>https://zapdocs.app/documents/servicing-agreement</loc>
   </url>
 
 </urlset>
