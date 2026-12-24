@@ -1,140 +1,197 @@
 import { useEffect, useState } from "react";
+import { useSiteSeo } from "./SiteSeo.js";
 
-const PLAN_DETAILS = [
-  {id:"beta", tag:"Invitation only", name:"Beta", amount:0,
-   desc:"Complimentary access for approved lending professionals.",
-   features:["No card required", "No fixed expiration", "Owner approval required", "Optional paid upgrade"]},
-  {id:"professional", tag:"Monthly subscription", name:"Professional",
-   desc:"For lending professionals who want a paid ZapDocs subscription.",
-   features:["Monthly Stripe subscription", "Loan document preparation workspace", "Saved loan records", "Manage billing in Stripe"]},
-  {id:"business", tag:"Monthly subscription", name:"Business",
-   desc:"A separate monthly subscription option for lending businesses.",
-   features:["Monthly Stripe subscription", "Loan document preparation workspace", "Saved loan records", "Manage billing in Stripe"]},
+// Proposed commercial pricing from the ZapDocs Pricing & FAQ guide.
+// A plan is purchasable only when the existing billing API confirms live checkout.
+const PLANS = [
+  { id: "pay_as_you_go", name: "Pay As You Go", rate: 99, limit: null, unit: "package",
+    audience: "For occasional transactions.", features: ["One new loan document package per purchase", "No monthly subscription under the proposed plan"] },
+  { id: "professional", name: "Professional", rate: 399, limit: 10, unit: "month",
+    audience: "For active, independent lenders.", features: ["Saved loan records", "Loan document preparation workspace"] },
+  { id: "business", name: "Business", rate: 799, limit: 25, unit: "month",
+    audience: "For higher-volume lending teams.", features: ["Saved loan records", "Loan document preparation workspace"] },
 ];
-const money = n => new Intl.NumberFormat("en-US", {
-  style:"currency", currency:"USD", maximumFractionDigits:Number.isInteger(n)?0:2,
-}).format(n);
 
-export default function Pricing({ onLaunch, onHome }) {
-  const [openFaq, setOpenFaq] = useState(null);
-  const [volume, setVolume] = useState(10);
-  const [benchmark, setBenchmark] = useState(500);
+const FAQ = [
+  ["How does Beta access work?", "Approved lending professionals receive complimentary, invitation-only beta access. No card is required. Request access or discuss your eligibility with ZapDocs. Use fictional or redacted loan examples while testing."],
+  ["How does Pay As You Go work?", "The proposed option is $99 per new loan document package with no monthly subscription. It is not available for purchase until ZapDocs enables live checkout for this plan. Confirm package scope and final purchase terms before paying."],
+  ["How do Professional and Business differ?", "The proposed Professional plan is $399 per month for up to 10 new loan packages; Business is $799 per month for up to 25. When live pricing is available, the cards show the configured prices and any confirmed monthly allowance. Your applicable agreement governs final terms."],
+  ["What if I need more than 25 packages per month?", "Contact ZapDocs to discuss higher-volume requirements. Enterprise pricing, overages and additional fees are subject to confirmation."],
+  ["Can I change a loan after creating it?", "Saved loan records can be edited and affected documents regenerated where supported. Commercial revision, redraw and billing policies depend on your applicable agreement."],
+  ["How will I be billed?", "Available paid plans are managed through Settings → Billing after account access. Commercial payment methods, billing policies, overages and treatment of canceled transactions should be confirmed before paid access begins. The checkout and signed agreement govern your fees and terms."],
+  ["Can I cancel or change my subscription?", "For an active subscription, open Settings → Billing to view available management options. Confirm timing, renewal, cancellation and any applicable fees under your agreement."],
+  ["What do I need to get started?", "Request a complimentary demo or beta access. Coordinate account access with ZapDocs, complete the client intake form and review and sign the applicable license agreement when required for onboarding."],
+  ["Can I integrate my LOS or customize documents?", "Discuss your requirements with ZapDocs. Specific integrations and custom template work are not promised by the published pricing guide."],
+  ["Which states are supported?", "Available document workflows are listed for California, Florida, Tennessee, Texas and Georgia. Scope varies by state and transaction. Review the supported-states guide and confirm the documents needed for your transaction."],
+  ["Do documents replace legal review?", "No. ZapDocs is a document automation tool, not a law firm. Have qualified counsel review the generated documents and transaction terms before use."],
+];
+const currency = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value);
+
+function configuredPlan(data, proposed) {
+  if (data?.mode !== "live" || data?.checkout_enabled !== true || !Array.isArray(data.plans)) return null;
+  const plan = data.plans.find(item => item && item.id === proposed.id);
+  if (!plan || !Number.isSafeInteger(plan.amount) || plan.amount <= 0) return null;
+  if (proposed.id === "pay_as_you_go" && plan.billing_type !== "payment") return null;
+  if (proposed.id !== "pay_as_you_go" && plan.billing_type && plan.billing_type !== "subscription") return null;
+  if (plan.currency && String(plan.currency).toLowerCase() !== "usd") return null;
+  if (plan.enabled === false || plan.available === false) return null;
+  return plan;
+}
+
+export function resolvePricingPlans(data) {
+  return PLANS.map(proposed => {
+    const live = configuredPlan(data, proposed);
+    const limit = live
+      ? (Number.isSafeInteger(live.monthly_limit) && live.monthly_limit > 0 ? live.monthly_limit : null)
+      : proposed.limit;
+    return { ...proposed, rate: live ? live.amount / 100 : proposed.rate,
+      limit: proposed.id === "pay_as_you_go" ? null : limit, live: Boolean(live),
+      proposedLimit: proposed.limit };
+  });
+}
+
+export function estimatePlanCost(plan, volume) {
+  if (!plan || !Number.isSafeInteger(volume) || volume < 1) return null;
+  if (plan.id === "pay_as_you_go") return plan.rate * volume;
+  if (!Number.isSafeInteger(plan.limit) || volume > plan.limit) return null;
+  return plan.rate;
+}
+
+export default function Pricing({ onLaunch }) {
   const [billing, setBilling] = useState(null);
-  const [pricingError, setPricingError] = useState("");
+  const [status, setStatus] = useState("loading");
+  const [volume, setVolume] = useState(5);
+  const [benchmark, setBenchmark] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("professional");
 
+  useSiteSeo({
+    title: "ZapDocs Pricing | Loan Document Software for Private Lenders",
+    description: "Compare ZapDocs beta access and proposed per-package and monthly loan document pricing for private lenders. See plan availability and package allowances.",
+    canonical: "https://zapdocs.app/pricing",
+    schemaJson: JSON.stringify({ "@context": "https://schema.org", "@type": "WebPage", "@id": "https://zapdocs.app/pricing#webpage", name: "ZapDocs Pricing", url: "https://zapdocs.app/pricing", isPartOf: { "@id": "https://zapdocs.app/#website" }, publisher: { "@id": "https://zapdocs.app/#organization" } })
+  });
+
   useEffect(() => {
-    document.title = "ZapDocs Pricing | Beta and Monthly Subscriptions";
-    window.scrollTo(0,0);
+    window.scrollTo(0, 0);
+    const controller = new AbortController();
     let active = true;
-    fetch("/api/billing/plans").then(async response => {
-      const data = await response.json();
-      if (!response.ok || !Array.isArray(data.plans)) throw new Error("Pricing unavailable.");
-      if (active) setBilling(data);
-    }).catch(() => { if (active) setPricingError("Current paid pricing is temporarily unavailable. Please check again later."); });
-    return () => { active = false; };
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    fetch("/api/billing/plans", { signal: controller.signal, cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Pricing unavailable");
+        const data = await response.json();
+        if (!Array.isArray(data.plans)) throw new Error("Invalid billing response");
+        if (active) { setBilling(data); setStatus("ready"); }
+      })
+      .catch(() => { if (active) setStatus("error"); })
+      .finally(() => clearTimeout(timeout));
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, []);
 
-  const paidPlans = (billing?.plans || []).filter(p =>
-    (p.id === "professional" || p.id === "business") && Number.isInteger(p.amount) && p.amount > 0
-  );
-  const cards = PLAN_DETAILS.map(d => ({...d, ...(paidPlans.find(p=>p.id===d.id) || {})}));
-  const plan = paidPlans.find(p=>p.id===selectedPlan) || paidPlans[0];
-  const cost = plan ? plan.amount/100 : null;
-  const live = billing?.mode === "live" && billing.checkout_enabled === true;
-  const canCompare = live && cost !== null;
-  const other = volume * benchmark;
-  const savings = cost === null ? 0 : other - cost;
-  const max = Math.max(other, cost || 0, 1);
-  const signup = () => window.location.assign("/signup");
-  const betaSignup = () => window.location.assign("/beta");
+  const plans = resolvePricingPlans(billing);
+  const selected = plans.find(plan => plan.id === selectedPlan) || plans[1];
+  const costs = plans.map(plan => ({ ...plan, total: estimatePlanCost(plan, volume) }));
+  const cost = estimatePlanCost(selected, volume);
+  const hasBenchmark = benchmark.trim() !== "" && Number.isFinite(Number(benchmark)) && Number(benchmark) >= 0;
+  const quoted = hasBenchmark ? Number(benchmark) * volume : null;
+  const difference = cost !== null && quoted !== null ? quoted - cost : null;
   const signIn = () => onLaunch ? onLaunch() : window.location.assign("/app");
-  return <div className="zp-page">
+  const hasLive = plans.some(plan => plan.live);
+  const signUp = <a className="zpp-button" href="/beta">Join with an invitation</a>;
+
+  return <div className="zpp">
     <style>{`
-      .zp-page{--ink:#0b1d2c;--navy:#0a2238;--blue:#3f6df6;--muted:#5f6f7c;--line:#dbe2e8;min-height:100vh;background:#f7f8f6;color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.5}
-      .zp-page *{box-sizing:border-box}.zp-page button,.zp-page input{font:inherit}.zp-page button{cursor:pointer}.zp-page a{color:#2d55cf}.zp-wrap{max-width:1220px;margin:auto;padding:0 28px}.zp-btn{border:1px solid var(--line);background:white;color:var(--ink);border-radius:999px;padding:12px 20px;font-weight:750!important;text-decoration:none;display:inline-block;text-align:center}.zp-primary{background:var(--blue);color:white!important;border-color:var(--blue)}.zp-btn:hover:not(:disabled){filter:brightness(.96)}.zp-btn:disabled{cursor:not-allowed;opacity:.5}.zp-calc select{max-width:100%;padding:10px 12px;border-radius:8px;border:1px solid #c9d4dd;background:white;color:var(--ink);font:inherit}.zp-page :focus-visible{outline:3px solid #7ca4ff;outline-offset:4px}.zp-hero{text-align:center;padding:78px 0 42px;background:radial-gradient(ellipse at 50% 0%,#dce9ff 0,transparent 65%)}.zp-kicker{font-size:12px;text-transform:uppercase;letter-spacing:.11em;font-weight:800;color:#3155c2}.zp-hero h1{font-size:clamp(42px,6vw,76px);line-height:1;letter-spacing:-.06em;margin:16px auto;max-width:900px}.zp-hero p{max-width:680px;margin:20px auto;color:var(--muted);font-size:18px}.zp-beta{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:24px 30px;border:1px solid #cbdcd7;background:#eaf5ef;border-radius:20px;margin-bottom:30px}.zp-beta h2{margin:0 0 4px;font-size:24px}.zp-beta p{margin:0;color:#415d55}.zp-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.zp-plan{background:white;border:1px solid var(--line);border-radius:22px;padding:30px;display:flex;flex-direction:column;position:relative}.zp-plan.featured{border:1px solid var(--line);box-shadow:0 12px 32px #0a22380b}.zp-plan h2{font-size:22px;margin:0}.zp-price{font-size:54px;letter-spacing:-.055em;font-weight:800;line-height:1.2;margin:18px 0 4px}.zp-price small{font-size:14px;color:var(--muted);letter-spacing:0;font-weight:500}.zp-plan p{color:var(--muted);min-height:48px}.zp-plan ul{list-style:none;padding:20px 0;margin:0;border-top:1px solid var(--line);flex:1}.zp-plan li{margin:12px 0;font-size:14px}.zp-plan li::before{content:'✓';color:#23865a;font-weight:800;margin-right:9px}.zp-tag{font-size:11px;font-weight:800;color:#3155c2;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}.zp-enterprise{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0;color:var(--muted)}.zp-enterprise strong{color:var(--ink)}.zp-section{padding:65px 0}.zp-section h2{font-size:clamp(30px,4vw,50px);line-height:1.1;letter-spacing:-.045em;margin:10px 0 16px}.zp-calc{background:var(--navy);color:white;border-radius:26px;padding:36px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.zp-calc .zp-kicker{color:#a9c1ff}.zp-calc p{color:#c4d2dd}.zp-calc label{display:block;font-weight:700;margin:20px 0 8px}.zp-calc input[type=range]{width:100%;accent-color:#91b1ff}.zp-calc input[type=number]{width:150px;padding:10px 12px;border-radius:8px;border:1px solid #c9d4dd;background:white;color:var(--ink)}.zp-range-labels,.zp-bar-label{display:flex;justify-content:space-between;gap:10px}.zp-range-labels{font-size:12px;color:#b8c7d2}.zp-results{background:#fff;border-radius:18px;padding:25px;color:var(--ink);align-self:center;min-width:0}.zp-track{height:19px;background:#edf1f6;border-radius:5px;overflow:hidden;margin:8px 0 20px}.zp-fill{height:100%;border-radius:5px;transition:width .2s;background:var(--blue)}.zp-fill.other{background:#9daebc}.zp-saving{font-size:38px;font-weight:800;letter-spacing:-.04em;color:#176b50;margin:8px 0}.zp-saving.negative{color:var(--ink)}.zp-results small{color:var(--muted)}.zp-footnote{font-size:12px;color:var(--muted);line-height:1.7;margin:16px 0}.zp-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:white}.zp-table{border-collapse:collapse;width:100%;min-width:530px;text-align:left}.zp-table th,.zp-table td{padding:18px;border-bottom:1px solid var(--line)}.zp-table tr:last-child td{border-bottom:0}.zp-table thead{background:#eef2f6}.zp-faq{max-width:850px;margin:auto}.zp-faq details{border-bottom:1px solid var(--line);padding:19px 0}.zp-faq summary{cursor:pointer;font-weight:750}.zp-faq p{color:var(--muted)}.zp-footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px}.zp-footer .zp-wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.zp-footer a{margin-left:12px}
-      @media(max-width:850px){.zp-plans,.zp-calc{grid-template-columns:1fr}.zp-plan p{min-height:0}.zp-hero{padding-top:48px}.zp-beta,.zp-enterprise{align-items:flex-start;flex-direction:column}.zp-calc{padding:24px;gap:22px}}@media(max-width:480px){.zp-wrap{padding:0 16px}.zp-plan,.zp-beta{padding:22px}.zp-results{padding:18px}.zp-section{padding:44px 0}}
-
-      /* Interactive pricing cards: no layout shift, with keyboard support. */
-      .zp-plan{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease;isolation:isolate}
-      .zp-plan .zp-btn{transition:background-color .24s ease,color .24s ease,border-color .24s ease,box-shadow .24s ease}
-      .zp-plan:focus-within{border-color:var(--line);box-shadow:0 18px 42px rgba(40,76,180,.15)}
-      @media(hover:hover) and (pointer:fine){
-        .zp-plan:hover{transform:translateY(-8px);border-color:var(--line);box-shadow:0 22px 48px rgba(40,76,180,.17);z-index:1}
-        .zp-plan:hover .zp-btn:not(:disabled){background:var(--blue);color:white;border-color:var(--blue);box-shadow:0 6px 16px rgba(63,109,246,.18)}
-      }
-      @media(prefers-reduced-motion:reduce){.zp-plan,.zp-plan .zp-btn{transition:none}.zp-plan:hover{transform:none}}
-
-      /* Refined comparison table */
-      .zp-table-wrap{border-radius:22px;box-shadow:0 12px 36px #0a22380b}
-      .zp-table{min-width:620px;font-variant-numeric:tabular-nums}
-      .zp-table thead{background:var(--navy);color:white}
-      .zp-table th{font-size:13px;letter-spacing:.025em;font-weight:700;padding:20px 24px}
-      .zp-table td{padding:20px 24px;transition:background-color .2s ease}
-      .zp-table tbody tr:nth-child(even){background:#f8fafc}
-      .zp-table tbody td:nth-child(3){background:#edf3ff;color:#234fce}
-      .zp-table thead th:nth-child(3){background:#315bd8}
-      .zp-table tbody tr:hover td{background:#eef4ff}
-      .zp-table tbody tr:hover td:nth-child(3){background:#dfeaff}
-      .zp-volume-chip{display:inline-grid;place-items:center;min-width:38px;height:34px;padding:0 10px;border-radius:9px;background:#edf1f6;font-weight:750}
-      .zp-difference{display:inline-block;background:#e5f4ec;color:#176b50;border-radius:8px;padding:7px 12px;font-weight:750;white-space:nowrap}
-      .zp-difference.negative{background:#fff0ed;color:#a33b29}
-      /* Accessible animated FAQ cards */
-      .zp-faq{max-width:900px}
-      .zp-faq>.zp-kicker,.zp-faq>h2{text-align:center}
-      .zp-faq>h2{margin-bottom:32px}
-      .zp-faq-card{background:white;border:1px solid var(--line);border-radius:16px;margin:12px 0;box-shadow:0 4px 14px #0a223805;transition:border-color .25s,box-shadow .25s}
-      .zp-faq-card:hover,.zp-faq-card.is-open{border-color:#a6baff;box-shadow:0 8px 24px #3452eb0d}
-      .zp-faq-toggle{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;padding:20px 24px;text-align:left;background:transparent;border:0;color:var(--ink);font-weight:750!important;border-radius:16px}
-      .zp-faq-icon{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#edf3ff;color:#315bd8;transition:transform .3s ease,background .3s ease,color .3s ease}
-      .zp-faq-card.is-open .zp-faq-icon{transform:rotate(180deg);background:var(--blue);color:white}
-      .zp-faq-answer{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s ease,opacity .25s ease;visibility:hidden;transition-property:grid-template-rows,opacity,visibility}
-      .zp-faq-card.is-open .zp-faq-answer{grid-template-rows:1fr;opacity:1;visibility:visible}
-      .zp-faq-answer>div{overflow:hidden;min-height:0}
-      .zp-faq-answer p{margin:0 24px 24px;padding-top:2px;line-height:1.7}
-      @media(max-width:480px){.zp-faq-toggle{padding:16px}.zp-faq-answer p{margin:0 16px 18px}.zp-table th,.zp-table td{padding:16px}}
-      @media(prefers-reduced-motion:reduce){.zp-faq-card,.zp-faq-answer,.zp-faq-icon,.zp-table td{transition:none}}
-
-      /* Floating recommendation badge */
-      .zp-plans{padding-top:18px}
-      .zp-plan{overflow:visible}
-      .zp-value-badge{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#16834b,#08713b);color:#fff;border:2px solid #fff;border-radius:999px;padding:7px 20px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;line-height:1.4;box-shadow:0 5px 15px #16834b35;z-index:2}
-      @media(max-width:850px){.zp-plans{gap:30px}}
+      .zpp{--ink:#101333;--blue:#3823ee;--muted:#535e73;--line:#e0e5ee;--soft:#f4f6fb;color:var(--ink);background:white;font-family:Inter,system-ui,sans-serif;line-height:1.55;min-height:100vh}
+      .zpp *{box-sizing:border-box}.zpp button,.zpp input,.zpp select{font:inherit}.zpp a{color:var(--blue);text-decoration:none}.zpp a:hover{text-decoration:underline}.zpp :focus-visible{outline:3px solid #6587f5;outline-offset:4px}
+      .zpp-wrap{max-width:1240px;margin:auto;padding:0 28px}.zpp-hero{background:radial-gradient(ellipse at top,#e7e9ff 0,transparent 75%);text-align:center;padding:72px 0 42px}
+      .zpp-kicker{text-transform:uppercase;color:var(--blue);font-size:12px;font-weight:800;letter-spacing:.11em;margin:0 0 12px}
+      .zpp h1{font-size:clamp(38px,5.7vw,66px);line-height:1.05;letter-spacing:-.055em;max-width:850px;margin:0 auto 18px}.zpp-hero p{max-width:730px;margin:auto;color:var(--muted);font-size:19px}
+      .zpp-beta{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:24px 28px;margin:0 0 20px;background:#eef1ff;border:1px solid #dce2ff;border-radius:18px}.zpp-beta h2{font-size:25px;margin:0 0 4px}.zpp-beta p{margin:0;color:var(--muted)}.zpp-beta .zpp-right{display:flex;gap:12px;flex-wrap:wrap}
+      .zpp-button{border:1px solid #d7dce8;background:white;color:var(--blue);border-radius:999px;padding:12px 18px;font-weight:750!important;font-size:14px!important;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none!important;text-align:center;min-height:46px}
+      .zpp-button.primary{background:var(--blue);border-color:var(--blue);color:white}.zpp-button:hover{filter:brightness(.97)}
+      .zpp-status{font-size:14px;line-height:1.55;margin:20px 0;color:var(--muted)}.zpp-status strong{color:var(--ink)}
+      .zpp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.zpp-card{border:1px solid var(--line);border-radius:20px;padding:25px;background:#fff;display:flex;flex-direction:column;min-width:0}.zpp-card.featured{border:2px solid #7164f6;padding:24px;box-shadow:0 12px 35px #3823ee12}.zpp-card h2{font-size:25px;line-height:1.3;margin:10px 0 0}.zpp-tag{align-self:flex-start;border-radius:6px;background:#eef1ff;color:#3935ac;padding:4px 9px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+      .zpp-price{font-size:clamp(38px,4.3vw,52px);font-weight:850;letter-spacing:-.05em;line-height:1.2;margin:16px 0 3px}.zpp-price small{font-size:14px;font-weight:550;color:var(--muted);letter-spacing:normal}.zpp-card>p{color:var(--muted);margin:10px 0 17px;min-height:48px}.zpp-card ul{list-style:none;padding:17px 0;margin:0;border-top:1px solid var(--line);flex:1}.zpp-card li{display:flex;gap:9px;align-items:baseline;margin:10px 0;font-size:15px}.zpp-card li::before{content:'✓';color:#20764b;font-weight:800}.zpp-card .zpp-button{width:100%;margin-top:8px}
+      .zpp-note{font-size:13px;color:var(--muted);margin:14px 0;line-height:1.65}.zpp-enterprise{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 0;border-bottom:1px solid var(--line)}.zpp-enterprise strong{display:block;font-size:17px}.zpp-enterprise p{margin:5px 0;color:var(--muted)}
+      .zpp-section{padding:56px 0}.zpp-section h2{font-size:clamp(28px,3.4vw,42px);line-height:1.15;letter-spacing:-.035em;margin:0 0 16px}
+      .zpp-calculator{background:#121533;border-radius:22px;padding:32px;color:white;display:grid;grid-template-columns:1fr 1fr;gap:28px}.zpp-calculator p{color:#d5d8ed;margin:0 0 20px}.zpp-calculator label{display:block;font-weight:750;margin:16px 0 7px}.zpp-calculator input[type=range]{width:100%;accent-color:#a7a3ff}.zpp-calculator input[type=number],.zpp-calculator select{display:block;max-width:100%;width:100%;background:white;border:1px solid #cdd2e2;color:#101333;padding:10px 12px;border-radius:8px}
+      .zpp-results{border-radius:14px;background:white;color:var(--ink);padding:22px;align-self:stretch;min-width:0}.zpp-results p{color:var(--muted);margin:0 0 10px}.zpp-results strong.zpp-result-price{display:block;font-size:35px;letter-spacing:-.035em;margin:4px 0 12px}.zpp-result-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.zpp-result-row strong{text-align:right}.zpp-difference{color:#176b50}.zpp-difference.higher{color:#955120}.zpp-faq{max-width:860px;margin:auto}.zpp-faq details{padding:0;margin:12px 0;background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden}.zpp-faq summary{cursor:pointer;font-weight:750;padding:18px 20px}.zpp-faq details[open] summary{color:var(--blue);background:#f5f5ff}.zpp-faq details p{color:var(--muted);padding:0 20px;margin:14px 0 20px}.zpp-faq a{text-decoration:underline}
+      .zpp-footer{border-top:1px solid var(--line);padding:26px 0;font-size:13px;color:var(--muted)}.zpp-footer .zpp-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.zpp-footer nav{display:flex;flex-wrap:wrap;gap:15px}.zpp-final{display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--soft);padding:24px;border-radius:15px;margin:12px 0 55px}.zpp-final p{margin:3px 0;color:var(--muted)}
+      @media(max-width:900px){.zpp-grid{grid-template-columns:1fr}.zpp-card>p{min-height:0}.zpp-calculator{grid-template-columns:1fr}}@media(max-width:640px){.zpp-wrap{padding:0 18px}.zpp-hero{padding:45px 0 30px}.zpp-beta,.zpp-enterprise,.zpp-final{align-items:flex-start;flex-direction:column}.zpp-calculator{padding:20px}.zpp-section{padding:35px 0}.zpp-beta .zpp-right{width:100%}.zpp-card{padding:21px}.zpp-card.featured{padding:20px}}
     `}</style>
-    <section className="zp-hero"><div className="zp-wrap"><h1>Built for lenders.<br/>Choose your plan.</h1><p>Start with approved Beta access or choose a monthly ZapDocs subscription.</p></div></section>
-    <main className="zp-wrap">
-      {pricingError && <div className="zp-beta" role="alert"><p>{pricingError}</p></div>}
-      {!billing && !pricingError && <div className="zp-beta" role="status"><p>Checking available plans…</p></div>}
-      {billing && !live && <div className="zp-beta"><div><h2>{billing.mode==="test"?"Stripe test mode":"Paid checkout is not open yet"}</h2><p>{billing.mode==="test"?"Paid prices in this environment are test prices, not live offers.":"New paid subscriptions are currently paused. Invited Beta members can still register."}</p></div><a href="/beta" className="zp-btn">Beta enrollment</a></div>}
-      <section className="zp-plans" aria-label="ZapDocs subscription plans">
-        {cards.map(p=>{
-          const isBeta = p.id==="beta";
-          const available = isBeta || (live && Number.isInteger(p.amount));
-          return <article className={`zp-plan${isBeta?" featured":""}`} key={p.id}>
-            <div className="zp-tag">{p.tag}</div><h2>{p.name}</h2>
-            <div className="zp-price" style={Number.isInteger(p.amount)?undefined:{fontSize:30}}>{Number.isInteger(p.amount)?money(p.amount/100):"Not available"}{Number.isInteger(p.amount)&&<small> / month</small>}</div>
-            <p>{p.desc}</p><ul>{p.features.map(f=><li key={f}>{f}</li>)}</ul>
-            <button type="button" className={`zp-btn${isBeta?" zp-primary":""}`} disabled={!available} onClick={isBeta?betaSignup:signup}>{isBeta?"Join with an invitation":available?"Create account & subscribe":"Paid checkout unavailable"}</button>
-          </article>;
-        })}
+    <section className="zpp-hero"><div className="zpp-wrap">
+      <div className="zpp-kicker">ZapDocs pricing</div>
+      <h1>Flexible pricing for private lenders.</h1>
+      <p>Choose the document package option that fits your monthly loan volume. Start with complimentary beta access or explore commercial pricing.</p>
+    </div></section>
+    <main className="zpp-wrap">
+      <section className="zpp-beta" aria-labelledby="zpp-beta-title">
+        <div><div className="zpp-kicker">Invitation only</div><h2 id="zpp-beta-title">Beta · Free</h2>
+          <p>Complimentary access for approved lending professionals. No card required.</p></div>
+        <div className="zpp-right"><a className="zpp-button primary" href="/demo">Request beta access</a>{signUp}</div>
       </section>
-      <div className="zp-enterprise"><div><strong>Already registered?</strong><br/>Manage your subscription or upgrade from Settings → Billing.</div><button type="button" className="zp-btn" onClick={signIn}>Sign in</button></div>
-      {canCompare && <>
-        <section className="zp-section" aria-labelledby="zp-compare"><div className="zp-calc">
-          <div><div className="zp-kicker">Cost comparison</div><h2 id="zp-compare">Compare monthly document costs.</h2><p>Use a quoted per-package rate to compare it with your selected ZapDocs monthly subscription.</p>
-          <label htmlFor="zp-compare-plan">ZapDocs subscription</label>
-          <select id="zp-compare-plan" value={plan.id} onChange={e=>setSelectedPlan(e.target.value)}>{paidPlans.map(p=><option value={p.id} key={p.id}>{p.label} — {money(p.amount/100)}/month</option>)}</select>
-          <label htmlFor="zp-volume">Monthly loan packages: {volume}</label><input id="zp-volume" type="range" min="1" max="25" step="1" value={volume} onChange={e=>setVolume(Number(e.target.value))}/><div className="zp-range-labels"><span>1</span><span>10</span><span>25</span></div>
-          <label htmlFor="zp-rate">Your quoted rate per package ($)</label><input id="zp-rate" type="number" min="0" max="100000" value={benchmark} onChange={e=>setBenchmark(Math.max(0,Math.min(100000,Number(e.target.value)||0)))}/></div>
-          <div className="zp-results" aria-live="polite"><div className="zp-bar-label"><strong>Per-package provider</strong><strong>{money(other)}</strong></div><div className="zp-track"><div className="zp-fill other" style={{width:`${other/max*100}%`}}/></div><div className="zp-bar-label"><strong>ZapDocs · {plan.label}</strong><strong>{money(cost)}</strong></div><div className="zp-track"><div className="zp-fill" style={{width:`${cost/max*100}%`}}/></div><small>{savings>=0?"Illustrative monthly savings":"Illustrative additional monthly cost"}</small><div className={`zp-saving${savings<0?" negative":""}`}>{money(Math.abs(savings))}</div><small>{savings>=0?"Annualized savings":"Annualized additional cost"}: {money(Math.abs(savings)*12)} at constant volume.</small></div></div>
-          <p className="zp-footnote">The default $500 rate is illustrative, not a current provider quote. The comparison uses the actual configured monthly Stripe price and assumes the quoted rate applies to every package. It excludes taxes, usage limits, extra services and other fees. Confirm plan eligibility and document scope; the illustration is not a guarantee of savings.</p>
-        </section>
-        <section aria-label="Illustrative monthly costs"><div className="zp-kicker">Side by side</div><h2>Compare monthly costs</h2>
-          <div className="zp-table-wrap"><table className="zp-table"><thead><tr><th>Monthly packages</th><th>Per-package provider</th><th>ZapDocs · {plan.label}</th><th>Monthly difference</th></tr></thead><tbody>{[1,5,10,15,25].map(n=><tr key={n}><td><span className="zp-volume-chip">{n}</span></td><td>{money(n*benchmark)}</td><td><strong>{money(cost)}</strong></td><td><span className={`zp-difference${n*benchmark-cost<0?" negative":""}`}>{money(n*benchmark-cost)}</span></td></tr>)}</tbody></table></div>
-          <p className="zp-footnote">Uses the editable benchmark above. Positive differences indicate lower illustrative ZapDocs subscription cost. This is not a comparison of equivalent features or legal services.</p>
-        </section>
-      </>}
-      <section className="zp-section zp-faq"><div className="zp-kicker">Frequently asked questions</div><h2>Pricing questions, answered.</h2>{[["How does Beta access work?","Beta is invite-only and free, with no payment card or fixed expiration. ZapDocs must approve your confirmed account. You can voluntarily upgrade to a paid subscription at any time."],["How do I subscribe?","Create an account, sign in and choose an available paid plan from Settings → Billing. Checkout and recurring payments are handled through Stripe."],["Can I cancel a subscription?","Go to Settings → Billing to manage payments or cancel through the Stripe customer portal. Complimentary Beta approval is separate from any recurring payment."],["Which states are supported?","The current document workflows focus on California and Florida."],["Do generated documents replace legal review?","No. ZapDocs is a document automation tool, not a law firm. Generated documents should be independently reviewed by qualified counsel before use. During Beta, use fictional or redacted data."]].map(([q,a],i)=><div className={`zp-faq-card${openFaq===i?" is-open":""}`} key={q}><button type="button" className="zp-faq-toggle" aria-expanded={openFaq===i} aria-controls={`zp-faq-answer-${i}`} id={`zp-faq-question-${i}`} onClick={()=>setOpenFaq(openFaq===i?null:i)}><span>{q}</span><span className="zp-faq-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button><div id={`zp-faq-answer-${i}`} role="region" aria-labelledby={`zp-faq-question-${i}`} aria-hidden={openFaq!==i} className="zp-faq-answer"><div><p>{a}</p></div></div></div>)}</section>
-    </main><footer className="zp-footer"><div className="zp-wrap"><span>© 2026 ZapDocs · Loan document automation</span><nav aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav></div></footer>
+      <div className="zpp-status" role="status">
+        {status === "loading" ? "Checking live plan availability. Listed estimates are proposed until confirmed."
+          : status === "error" ? "We could not verify live checkout. Proposed prices are shown; contact ZapDocs to confirm availability."
+          : hasLive ? "Plans marked Available use current configured pricing. Other plans show proposed commercial rates and are not open for purchase."
+          : "Paid checkout is not currently confirmed as live. All commercial rates below are proposed and subject to confirmation."}
+      </div>
+      <section className="zpp-grid" aria-label="Commercial plans">
+        {plans.map(plan => <article key={plan.id} className={`zpp-card${plan.id === "professional" ? " featured" : ""}`}>
+          <span className="zpp-tag">{plan.live ? "Available" : "Proposed pricing"}</span>
+          <h2>{plan.name}</h2>
+          <div className="zpp-price">{currency(plan.rate)}<small> / {plan.unit === "month" ? "month" : "new package"}</small></div>
+          <p>{plan.audience}</p>
+          <ul>
+            {plan.id !== "pay_as_you_go" && <li>{plan.limit !== null ? `Up to ${plan.limit} new loan packages per month` : `Planned allowance: up to ${plan.proposedLimit} new packages/month; confirm current allowance`}</li>}
+            {plan.features.map(feature => <li key={feature}>{feature}</li>)}
+          </ul>
+          <a href={plan.live ? "/signup" : "/demo"} className={`zpp-button${plan.id === "professional" ? " primary" : ""}`}>
+            {plan.live ? "Create account & view billing" : "Discuss this plan"}
+          </a>
+          {plan.live && <span className="zpp-note">Select an eligible plan in Settings → Billing after account access.</span>}
+        </article>)}
+      </section>
+      <p className="zpp-note">Proposed rates are not an invoice or binding offer. Your applicable license agreement and checkout terms govern fees, package entitlements and billing. Confirm revision, overage, cancellation and additional-service terms before purchase.</p>
+      <div className="zpp-enterprise">
+        <div><strong>More than 25 new packages per month?</strong><p>Contact ZapDocs about higher-volume requirements and pricing.</p></div>
+        <a className="zpp-button" href="/demo">Contact sales</a>
+      </div>
+      <div className="zpp-enterprise">
+        <div><strong>Already registered?</strong><p>View account access and available subscription options in Settings → Billing.</p></div>
+        <button type="button" className="zpp-button" onClick={signIn}>Sign in</button>
+      </div>
+      <section className="zpp-section" aria-labelledby="zpp-compare-title">
+        <h2 id="zpp-compare-title">Estimate your document costs.</h2>
+        <div className="zpp-calculator">
+          <div><p>Compare estimated monthly costs at your expected number of new packages. Enter an optional quoted per-package price from your current provider.</p>
+            <label htmlFor="zpp-volume">New packages per month: {volume}</label>
+            <input id="zpp-volume" type="range" min="1" max="25" step="1" value={volume} onChange={e => setVolume(Number(e.target.value))}/>
+            <label htmlFor="zpp-plan">ZapDocs plan</label>
+            <select id="zpp-plan" value={selectedPlan} onChange={e => setSelectedPlan(e.target.value)}>
+              {plans.map(plan => <option key={plan.id} value={plan.id}>{plan.name} · {currency(plan.rate)}/{plan.unit}{plan.live ? "" : " (proposed)"}</option>)}
+            </select>
+            <label htmlFor="zpp-benchmark">Current provider quote ($/package, optional)</label>
+            <input id="zpp-benchmark" type="number" min="0" max="100000" step="0.01" placeholder="Enter a quoted price" value={benchmark} onChange={e => { const v = e.target.value; if (v === "" || (Number(v) >= 0 && Number(v) <= 100000)) setBenchmark(v); }}/>
+          </div>
+          <div className="zpp-results" aria-live="polite">
+            <p>{selected.name} · {selected.live ? "Configured rate estimate" : "Proposed rate estimate"}</p>
+            <strong className="zpp-result-price">{cost === null ? "Not estimated" : currency(cost)}</strong>
+            {cost === null ? <p>{selected.limit === null ? "Confirm the current package allowance." : "This volume exceeds the selected allowance. Choose a different plan or contact ZapDocs."}</p> : <p>Estimated monthly cost for {volume} new {volume === 1 ? "package" : "packages"}.</p>}
+            {costs.map(plan => <div className="zpp-result-row" key={plan.id}><span>{plan.name}{plan.live ? "" : " (proposed)"}</span><strong>{plan.total === null ? "Not estimated" : currency(plan.total)}</strong></div>)}
+            {quoted !== null && <div className="zpp-result-row"><span>Your quoted monthly cost</span><strong>{currency(quoted)}</strong></div>}
+            {difference !== null && <div className="zpp-result-row"><span>{difference >= 0 ? "Illustrative monthly savings" : "Illustrative additional monthly cost"}</span><strong className={`zpp-difference${difference < 0 ? " higher" : ""}`}>{currency(Math.abs(difference))}</strong></div>}
+          </div>
+        </div>
+        <p className="zpp-note">Estimates assume one new package per transaction, a constant chosen rate and no taxes or additional fees. They do not establish equivalent documents or legal services, savings guarantees, overage rates or purchase eligibility. When an allowance is unknown or exceeded, no subscription cost is estimated.</p>
+      </section>
+      <section className="zpp-section zpp-faq" aria-labelledby="zpp-faq-title">
+        <h2 id="zpp-faq-title">Pricing questions, answered.</h2>
+        {FAQ.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+        <p className="zpp-note">More questions? <a href="/help-center">Visit the Help Center</a> or <a href="/supported-states">review state coverage</a>.</p>
+      </section>
+      <section className="zpp-final"><div><strong>See how ZapDocs fits your work.</strong><p>Request a complimentary walkthrough or discuss beta eligibility.</p></div><a className="zpp-button primary" href="/demo">Book a demo</a></section>
+    </main>
+    <footer className="zpp-footer"><div className="zpp-wrap"><span>© {new Date().getFullYear()} ZapDocs · Loan document automation</span><nav aria-label="Legal and support"><a href="/help-center">Help center</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav></div></footer>
   </div>;
 }
