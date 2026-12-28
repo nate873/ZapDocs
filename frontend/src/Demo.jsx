@@ -133,7 +133,7 @@ export default function Demo({ onHome, onLaunch, onPricing, onDemo } = {}) {
           <div className="zd-demo-bottom-actions"><a href="/platform" className="zd-demo-bottom-primary">Explore the Platform →</a><a href="/pricing" className="zd-demo-bottom-secondary" onClick={typeof onPricing === "function" ? e => { e.preventDefault(); onPricing(); } : undefined}>View Pricing</a></div>
         </div></div></section>
       </main>
-      <footer className="zd-demo-footer"><div className="zd-demo-container"><div className="zd-demo-footer-top"><div><h3>ZapDocs</h3><p>Document preparation software built for private lending professionals.</p></div><div className="zd-demo-footer-links"><a href="/platform">Platform</a><a href="/pricing">Pricing</a><a href="/help-center">Help Center</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div><div className="zd-demo-footer-bottom"><span>© {new Date().getFullYear()} ZapDocs. All rights reserved.</span><span>ZapDocs is not a law firm and does not provide legal advice.</span></div></div></footer>
+
       <style>{`
         .zd-demo-page{min-height:100vh;background:#fff;color:#101c32;font-family:Inter,system-ui,Arial,sans-serif;line-height:1.6}
         .zd-demo-page *{box-sizing:border-box}

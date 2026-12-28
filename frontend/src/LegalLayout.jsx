@@ -186,15 +186,7 @@ export default function LegalLayout({ policy, path, onNavigate }) {
           </div>
         </div>
 
-        <footer className="zd-legal-footer">
-          <div className="zd-legal-container zd-legal-footer-row">
-            <span>© {new Date().getFullYear()} ZapDocs. All rights reserved.</span>
-            <nav aria-label="Footer navigation">
-              {legalPages.map(([href, label]) => <a key={href} href={href} onClick={(e) => follow(e, href)}>{label}</a>)}
-              <a href="/contact" onClick={(e) => follow(e, "/contact")}>Contact</a>
-            </nav>
-          </div>
-        </footer>
+
       </div>
     </div>
   );

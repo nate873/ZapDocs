@@ -209,20 +209,7 @@ export default function SitePageLayout({ page, children }) {
           </article>
         </div>
       </main>
-      <footer>
-        <div className="wrap footergrid">
-          {groups.map(g => (
-            <div key={g}>
-              <strong>{g}</strong>
-              {siteLinks.filter(x => x.group === g).map(x => <a key={x.path} href={x.path}>{x.label}</a>)}
-            </div>
-          ))}
-        </div>
-        <div className="wrap bottom">
-          <span>© {new Date().getFullYear()} ZapDocs. All rights reserved.</span>
-          <a href="/terms">Terms</a><a href="/privacy">Privacy Policy</a><a href="/accessibility">Accessibility</a>
-        </div>
-      </footer>
+
     </div>
   );
 }

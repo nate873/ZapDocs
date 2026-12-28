@@ -27,11 +27,13 @@ const menuDetails = {
   "Document generation": ["file", "Prepare state-specific documents", "#315cff"],
   "Sample document library": ["layers", "Explore fictional document field examples", "#0899ae"],
   "View pricing plans": ["price", "Compare plans and package costs", "#315cff"],
+  "Contact": ["mail", "Get in touch with ZapDocs", "#315cff"],
   "Privacy": ["shield", "Learn how information is handled", "#0899ae"],
   "Terms": ["file", "Review website and service terms", "#a34be7"],
 };
 
 const iconPaths = {
+  mail: "M3 5h18v14H3zM3 5l9 8 9-8",
   layers: "M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   map: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15M15 6v15",
@@ -267,6 +269,7 @@ export default function Header({
     [
       "Company",
       [
+        ["Contact", "/contact"],
         ["Book a Demo", "/demo", onDemo],
         ["Privacy", "/privacy"],
         ["Terms", "/terms"],
@@ -845,7 +848,7 @@ export default function Header({
           }
         }
 
-      
+
         /* Beta announcement */
         .zap-nav-wrap .zap-beta-banner {
           width: 100%; min-height: 38px; padding: 8px 18px;

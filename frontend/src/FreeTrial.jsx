@@ -31,7 +31,7 @@ export default function FreeTrial({ supabase, beta = false, onHome, onLaunch, on
   }
   return <div className="ztrial">
 <style>{`
-    
+
     .ztrial{font-family:Inter,system-ui,sans-serif;color:#101c32;background:#fff;min-height:100vh;line-height:1.6}
     .ztrial *{box-sizing:border-box}
     .ztrial main a,.ztrial footer a{color:#315cff;text-underline-offset:3px}
@@ -170,14 +170,6 @@ export default function FreeTrial({ supabase, beta = false, onHome, onLaunch, on
 </div>
 </section>
 </main>
-<footer>
-<div className="wrap foot">
-<span>© {new Date().getFullYear()} ZapDocs. All rights reserved.</span>
-<a href="/terms">Terms</a>
-<a href="/privacy">Privacy Policy</a>
-<a href="/accessibility">Accessibility</a>
-<a href="/">Home</a>
-</div>
-</footer>
+
 </div>;
 }

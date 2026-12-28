@@ -192,6 +192,6 @@ export default function Pricing({ onLaunch }) {
       </section>
       <section className="zpp-final"><div><strong>See how ZapDocs fits your work.</strong><p>Request a complimentary walkthrough or discuss beta eligibility.</p></div><a className="zpp-button primary" href="/demo">Book a demo</a></section>
     </main>
-    <footer className="zpp-footer"><div className="zpp-wrap"><span>© {new Date().getFullYear()} ZapDocs · Loan document automation</span><nav aria-label="Legal and support"><a href="/help-center">Help center</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav></div></footer>
+
   </div>;
 }

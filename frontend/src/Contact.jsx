@@ -89,7 +89,7 @@ export default function Contact({ onHome, onLaunch, onPricing, onDemo } = {}) {
         </section>
         <section className="zc-section"><div className="zc-wrap"><div className="zc-cta"><div className="zc-label">EXPERIENCE ZAPDOCS</div><h2>See the platform in action.</h2><p>Explore a simpler way to prepare private lending documents.</p><a className="zc-primary" href="/demo">Book a Demo →</a></div></div></section>
       </main>
-      <footer className="zc-footer"><div className="zc-wrap zc-foot"><div><strong>ZapDocs</strong><p>Document preparation for private lending professionals.</p></div><div className="zc-links"><a href="/platform">Platform</a><a href="/pricing">Pricing</a><a href="/help-center">Help Center</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div><div className="zc-legal">© {new Date().getFullYear()} ZapDocs. All rights reserved. <span>ZapDocs is not a law firm and does not provide legal advice.</span></div></div></footer>
+
       <style>{`
         .zcontact{min-height:100vh;background:#fff;color:#101c32;font-family:Inter,system-ui,Arial,sans-serif;line-height:1.65}
         .zcontact *{box-sizing:border-box}

@@ -320,39 +320,7 @@ export default function LoanWorkflow() {
         </section>
       </main>
 
-      <footer className="workflow-footer">
-        <div className="workflow-container">
-          <div className="workflow-footer-top">
-            <div>
-              <h3>ZapDocs</h3>
-              <p>
-                Document preparation software
-                for private lending professionals.
-              </p>
-            </div>
 
-            <div className="workflow-footer-links">
-              <a href="/platform">Platform</a>
-              <a href="/pricing">Pricing</a>
-              <a href="/help-center">Help Center</a>
-              <a href="/privacy">Privacy</a>
-              <a href="/terms">Terms</a>
-            </div>
-          </div>
-
-          <div className="workflow-footer-bottom">
-            <span>
-              © {new Date().getFullYear()} ZapDocs.
-              All rights reserved.
-            </span>
-
-            <span>
-              ZapDocs is not a law firm and does not
-              provide legal advice.
-            </span>
-          </div>
-        </div>
-      </footer>
 
       <style>{`
         .workflow-page {

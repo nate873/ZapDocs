@@ -275,7 +275,7 @@ export default function ContactSupport() {
             <section className="zcs-next"><h2>What happens next?</h2><p>Review your prepared request and send it through your email application to the ZapDocs support contact. Keep any correspondence for reference and provide only redacted examples if additional information is requested.</p></section>
           </div>
         </main>
-        <footer className="zcs-footer"><div className="zcs-wrap"><span>© {new Date().getFullYear()} ZapDocs</span><nav aria-label="Footer"><a href="/help-center">Help Center</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a></nav></div></footer>
+
       </div>
     </>
   );

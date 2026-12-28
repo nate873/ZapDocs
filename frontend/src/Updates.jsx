@@ -69,7 +69,7 @@ export default function Updates({ onHome, onLaunch, onPricing, onDemo, showHeade
         </section>
         <section className="zu-section"><div className="zu-wrap"><div className="zu-cta"><div className="zu-label">EXPERIENCE ZAPDOCS</div><h2>See the platform in action.</h2><p>Discover how ZapDocs can fit into your private lending document preparation workflow.</p><div className="zu-actions"><a href="/demo" className="zu-primary">Book a Demo →</a><a href="/contact" className="zu-secondary">Share product feedback</a></div></div></div></section>
       </main>
-      <footer className="zu-footer"><div className="zu-wrap"><div className="zu-foot"><div><strong>ZapDocs</strong><p>Document preparation for private lending professionals.</p></div><div className="zu-links"><a href="/platform">Platform</a><a href="/pricing">Pricing</a><a href="/help-center">Help Center</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/">Home</a></div></div><div className="zu-legal"><span>© {new Date().getFullYear()} ZapDocs. All rights reserved.</span><span>ZapDocs is not a law firm and does not provide legal advice.</span></div></div></footer>
+
       <style>{`
         .zu-page{min-height:100vh;background:#fff;color:#101c32;font-family:Inter,system-ui,Arial,sans-serif}
         .zu-page *{box-sizing:border-box}

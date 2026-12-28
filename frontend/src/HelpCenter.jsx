@@ -157,7 +157,7 @@ export default function HelpCenter() {
           </section>
         </section>
       </main>
-      <footer className="zhc2-footer"><div className="zhc2-wrap"><span>© {new Date().getFullYear()} ZapDocs</span><nav aria-label="Legal and support"><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav></div></footer>
+
     </div>
   </>;
 }

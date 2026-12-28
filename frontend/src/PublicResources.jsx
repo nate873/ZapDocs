@@ -168,16 +168,6 @@ function Related({paths}) {
   </nav>;
 }
 
-function Footer() {
-  return <footer className="zpr-footer">
-    <div className="zpr-wrap zpr-footer-inner">
-      <a href="/" className="zpr-footer-brand">ZapDocs</a>
-      <nav aria-label="Footer"><a href="/features">Features</a><a href="/supported-states">States</a><a href="/sample-documents">Sample documents</a><a href="/pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
-      <p>© {new Date().getFullYear()} ZapDocs</p>
-    </div>
-  </footer>;
-}
-
 function ReviewNote({children}) {
   return <div className="zpr-note"><strong>Review before use</strong><p>{children || "ZapDocs prepares document drafts. Coverage depends on the transaction, plan and applicable template. Obtain qualified professional review before using any generated document."}</p></div>;
 }
@@ -334,6 +324,6 @@ export default function PublicResources({path}) {
         <a className="zpr-button primary" href="/demo">Book a demo</a>
       </div></section>
     </main>
-    <Footer/>
+
   </div>;
 }

@@ -807,40 +807,7 @@ export default function DocumentOutputs() {
 
       {/* FOOTER */}
 
-      <footer className="dout-footer">
-        <div className="dout-container">
-          <div className="dout-footer-top">
-            <div>
-              <h3>ZapDocs</h3>
 
-              <p>
-                Document preparation software built
-                for private lending professionals.
-              </p>
-            </div>
-
-            <div className="dout-footer-links">
-              <a href="/platform">Platform</a>
-              <a href="/pricing">Pricing</a>
-              <a href="/help-center">Help Center</a>
-              <a href="/privacy">Privacy</a>
-              <a href="/terms">Terms</a>
-            </div>
-          </div>
-
-          <div className="dout-footer-bottom">
-            <span>
-              © {new Date().getFullYear()} ZapDocs.
-              All rights reserved.
-            </span>
-
-            <span>
-              ZapDocs is not a law firm and does
-              not provide legal advice.
-            </span>
-          </div>
-        </div>
-      </footer>
 
       {/* SELF-CONTAINED CSS */}
 

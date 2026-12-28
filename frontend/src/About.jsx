@@ -232,19 +232,7 @@ export default function About() {
             </div>
           </section>
         </main>
-        <footer className="zad-footer">
-          <div className="zad-wrap">
-            <span>© {new Date().getFullYear()} ZapDocs · Loan document automation</span>
-            <nav aria-label="Legal and company resources">
-              <a href="/contact">Contact</a>
-              <a href="/sample-documents">Sample documents</a>
-              <a href="/help-center">Help Center</a>
-              <a href="/terms">Terms</a>
-              <a href="/privacy">Privacy</a>
-              <a href="/accessibility">Accessibility</a>
-            </nav>
-          </div>
-        </footer>
+
       </div>
     </>
   );
