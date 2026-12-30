@@ -127,6 +127,7 @@ def require_auth(handler):
                 return jsonify({"error": "Invalid session."}), 401
 
             g.user_id = str(response.user.id)
+            g.user_email_confirmed = bool(getattr(response.user, "email_confirmed_at", None))
 
         except TransportError as exc:
             app.logger.warning("Session verification unavailable: %s", type(exc).__name__)
@@ -146,6 +147,9 @@ def require_auth(handler):
 from billing import register_billing
 
 resolve_billing_access = register_billing(app, _db, require_auth)
+
+from beta_routes import register_beta_routes
+register_beta_routes(app, _db, require_auth)
 
 
 def require_workspace_access(handler):

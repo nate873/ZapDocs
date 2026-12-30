@@ -7,6 +7,7 @@ import DashboardLoader, { useDashboardEntrance } from "./DashboardLoader.jsx";
 import Demo from "./Demo";
 import Pricing from "./Pricing";
 import FreeTrial from "./FreeTrial";
+import AdminDashboard from "./AdminDashboard.jsx";
 import SitePages, { siteRoute } from "./SitePages";
 import ZapDocsLegal, { legalRoute } from "./ZapDocsLegal";
 import LightningDocsAlternative from "./LightningDocsAlternative";
@@ -1446,7 +1447,7 @@ function LoanWorkspace({ onHome, onSignOut, user, workspaceAccess, onAccessChang
       </aside>
       <main className="zd-main">
         <header className="zd-top">
-          <div><h1>{view==="dashboard"?"Dashboard":view==="loans"?"Loans":view==="settings"?"Settings":"Loan Information"}</h1><small>{view==="settings" ? "Manage your account and preferences" : activeId ? `Current loan: ${labelInput||"New Loan"}` : "Manage and generate your loan documents"}</small>{workspaceAccess && <small style={{marginTop:5,fontSize:11,color:"#4859ba",fontWeight:700}}>{workspaceAccess.mode === "test" ? "Test environment · " : ""}{workspaceAccess.access_type === "paid" ? `${workspaceAccess.plan} · ${workspaceAccess.monthly_used}/${workspaceAccess.monthly_limit} new packages used` : workspaceAccess.access_type === "package" ? `Pay As You Go · ${workspaceAccess.packages_available} new packages · ${workspaceAccess.packages_ready} ready downloads` : workspaceAccess.access_type === "beta" ? "Beta plan · $0/month" : "Open beta setup"}</small>}</div>
+          <div><h1>{view==="dashboard"?"Dashboard":view==="loans"?"Loans":view==="settings"?"Settings":"Loan Information"}</h1><small>{view==="settings" ? "Manage your account and preferences" : activeId ? `Current loan: ${labelInput||"New Loan"}` : "Manage and generate your loan documents"}</small>{workspaceAccess && <small style={{marginTop:5,fontSize:11,color:"#4859ba",fontWeight:700}}>{workspaceAccess.mode === "test" ? "Test environment · " : ""}{workspaceAccess.access_type === "paid" ? `${workspaceAccess.plan} · ${workspaceAccess.monthly_used}/${workspaceAccess.monthly_limit} new packages used` : workspaceAccess.access_type === "package" ? `Pay As You Go · ${workspaceAccess.packages_available} new packages · ${workspaceAccess.packages_ready} ready downloads` : workspaceAccess.access_type === "beta" ? `Beta plan · $0/month${workspaceAccess.beta_expires_at ? " · Ends "+new Date(workspaceAccess.beta_expires_at).toLocaleString() : ""}` : "Open beta setup"}</small>}</div>
           <div className="zd-top-actions"><button className="zd-button" onClick={onHome}>Home</button><button className="zd-button" onClick={onSignOut}>Sign out</button><button className="zd-button primary" onClick={handleAddLoan} disabled={creatingLoan}>＋ New Loan</button></div>
         </header>
         <div className="zd-content">
@@ -4047,6 +4048,7 @@ function screenFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (["/free-trial", "/signup", "/beta", "/demo", "/pricing"].includes(path)) return path;
   if (path === "/app") return "app";
+  if (path === "/admin") return "admin";
   if (Object.prototype.hasOwnProperty.call(COMPARISON_ROUTES, path)) return path;
   return resourceRoute() || seoRoute() || siteRoute() || legalRoute() || (path === "/" ? "landing" : "not-found");
 }
@@ -4129,7 +4131,10 @@ function BillingWorkspaceGate({ user, onHome, onSignOut }) {
           <p style={{fontSize:12,color:"#c7d2fb",margin:"14px 0 0",overflowWrap:"anywhere"}}>Signed in as {user.email || "your account"}</p>
         </section>
         <section style={{background:"white",border:"1px solid #e0e6ef",borderRadius:15,padding:"clamp(16px,3vw,28px)"}}>
-          {loading ? <p role="status">Checking your subscription…</p> : <>
+          {loading ? <p role="status">Checking your subscription…</p> : !access ? <>
+            <p role="alert" style={{background:"#fff1f2",padding:12,borderRadius:8,color:"#a51d35"}}>{error || "Workspace access could not be verified."}</p>
+            <button type="button" onClick={checkAccess}>Retry access verification</button>
+          </> : <>
             {error && <p role="alert" style={{background:"#fff1f2",padding:12,borderRadius:8,color:"#a51d35"}}>{error}</p>}
             <BillingSettings apiJson={apiJson} onAccessChange={updateAccess} />
             <button type="button" onClick={checkAccess} style={{background:"white",border:"1px solid #d1d9e6",borderRadius:8,padding:"10px 14px",marginTop:15,color:"#4236d8",cursor:"pointer"}}>Recheck workspace access</button>
@@ -4150,6 +4155,7 @@ export default function App() {
   // client-side indexing directive, not a replacement for authentication.
   const noIndexTitle = {
     app: "ZapDocs Workspace",
+    admin: "ZapDocs Beta Administration",
     "/signup": "Create a ZapDocs Account",
     "/beta": "ZapDocs Beta Access",
     "not-found": "Page Not Found | ZapDocs",
@@ -4209,7 +4215,7 @@ export default function App() {
     setScreen(screenFromLocation());
     window.scrollTo(0, 0);
   };
-  if (screen !== "app") {
+  if (screen !== "app" && screen !== "admin") {
     return (
       <>
         <PublicPage screen={screen} openApp={openApp} goHome={goHome} navigateLegal={navigateLegal} />
@@ -4221,6 +4227,7 @@ export default function App() {
   if (setupError) return <div role="alert" style={{ padding: 32, fontFamily: "system-ui", color: "#b42318" }}><h2>ZapDocs configuration error</h2><p>{setupError}</p><button onClick={goHome}>Back home</button></div>;
   if (checkingAuth) return <DashboardLoader message="Checking your ZapDocs session…" />;
   if (!session) return <ZapDocsAuth />;
+  if (screen === "admin") return <AdminDashboard key={session.user.id} user={session.user} apiJson={apiJson} onHome={goHome} onSignOut={async()=>{await supabase.auth.signOut();}} />;
 
   return (
     <div>

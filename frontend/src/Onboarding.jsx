@@ -118,6 +118,7 @@ export default function Onboarding({
   const actionLock = useRef(false);
   const active = useRef(false);
   const cache = useRef({data:null,pending:null});
+  const betaApproved = access?.allowed === true && (access.access_type === "beta" || access.access_type === "legacy_beta");
 
   useEffect(() => {
     active.current = true;
@@ -146,6 +147,11 @@ export default function Onboarding({
       if (saveError) throw saveError;
       if (!active.current) return;
       setCompanySaved(true);
+      // Re-check in case an invitation was approved or revoked during setup.
+      const latest = await apiJson("/api/billing/access");
+      if (typeof latest?.allowed !== "boolean") throw new Error("Workspace access could not be verified.");
+      if (!active.current) return;
+      onAccessChange(latest);
       setStep("plan");
     } catch (err) {
       if (active.current) setError(err.message || "Unable to save your company profile.");
@@ -238,7 +244,7 @@ export default function Onboarding({
             <span className="zo-step-num" aria-hidden="true">{step === "plan" ? "✓" : "2"}</span>Company profile
           </li>
           <li className={step === "plan" ? "current" : ""} aria-current={step === "plan" ? "step" : undefined}>
-            <span className="zo-step-num" aria-hidden="true">3</span>Choose a plan
+            <span className="zo-step-num" aria-hidden="true">3</span>{betaApproved ? "Beta access" : "Choose a plan"}
           </li>
         </ol>
         {step === "company" ? (
@@ -255,23 +261,32 @@ export default function Onboarding({
               {error && <div className="zo-error" role="alert">{error}</div>}
               <div className="zo-actions">
                 <span className="zo-help">No borrower or loan details are required.</span>
-                <button type="submit" className="zo-button primary" disabled={busy}>{busy ? "Saving…" : "Save & choose a plan"}</button>
+                <button type="submit" className="zo-button primary" disabled={busy}>{busy ? "Saving…" : betaApproved ? "Save & continue" : "Save & choose a plan"}</button>
               </div>
             </form>
           </section>
         ) : (
           <section className="zo-card">
-            <h2>Choose how you want to use ZapDocs</h2>
-            <p>Purchase a one-time package or choose a monthly plan. Free Beta access requires an invitation and approval.</p>
-            <div style={{marginTop:24}}>
-              <BillingSettings apiJson={apiJson} onAccessChange={onAccessChange} billingCache={cache.current} onboarding/>
-            </div>
+            {betaApproved ? <>
+              <h2>Welcome to the ZapDocs Beta</h2>
+              <p>Your complimentary membership is active. No credit card or subscription selection is required.</p>
+              <div style={{marginTop:20,padding:20,border:"1px solid #cdebdc",borderRadius:12,background:"#eaf8f0",color:"#176b50"}}>
+                <strong style={{display:"block",fontSize:23}}>Beta · $0 / month</strong>
+                <p style={{margin:"8px 0 0",fontSize:13,color:"#176b50"}}>{access.beta_expires_at ? "Access ends "+new Date(access.beta_expires_at).toLocaleString()+"." : "No fixed expiration."} You can upgrade later in Settings → Billing.</p>
+              </div>
+            </> : <>
+              <h2>Choose how you want to use ZapDocs</h2>
+              <p>Purchase a one-time package or choose a monthly plan. Invited Beta users can refresh billing to verify their approved email.</p>
+              <div style={{marginTop:24}}>
+                <BillingSettings apiJson={apiJson} onAccessChange={onAccessChange} billingCache={cache.current} onboarding/>
+              </div>
+            </>}
             {error && <div className="zo-error" role="alert">{error}</div>}
             <div className="zo-actions">
               <button type="button" className="zo-button" disabled={busy} onClick={()=>{setStep("company");setError("");}}>Back to company profile</button>
               {access?.allowed ? (
                 <button type="button" className="zo-button primary" disabled={busy} onClick={finish}>
-                  {busy ? "Verifying access…" : access.access_type === "beta" || access.access_type === "legacy_beta" ? "Continue with Beta" : "Open my workspace"}
+                  {busy ? "Verifying access…" : "Open my workspace"}
                 </button>
               ) : <p className="zo-help">Your workspace opens after your payment or approved invitation is verified.</p>}
             </div>

@@ -249,11 +249,11 @@ export default function BillingSettings({ apiJson, onAccessChange, billingCache,
       {testMode && <div className="zbill-note"><strong>Stripe test environment</strong><p>No real payments are collected. Use test cards and fictional loan data only.</p></div>}
       {isBeta && <div className="zbill-note">
         <strong>{legacy ? "Open beta setup mode" : "Beta subscription"}</strong>
-        <p>{legacy ? "Paid checkout is disabled for all accounts until billing is switched to test or live." : "Your account is on the invite-only Beta plan. No card or recurring charge is required. You can upgrade whenever you want."}{!legacy && (access.beta_expires_at ? ` Access ends ${date(access.beta_expires_at)}.` : " No fixed expiration; ZapDocs can end Beta access.")}</p>
+        <p>{legacy ? "Paid checkout is disabled for all accounts until billing is switched to test or live." : "Your account is on the invite-only Beta plan. No card or recurring charge is required. You can upgrade whenever paid checkout is available."}{!legacy && (access.beta_expires_at ? ` Access ends ${date(access.beta_expires_at)}.` : " No fixed expiration; ZapDocs can end Beta access.")}</p>
         {hasExistingSub && <p style={{marginTop:7}}>Beta access does not cancel your existing Stripe subscription. Use the billing portal to review or cancel recurring charges.</p>}
         {paidStatusUnknown && <p style={{marginTop:7}}>We could not verify paid billing right now. Beta access remains available; refresh before starting or managing a paid plan.</p>}
       </div>}
-      {paid && betaAvailable && <div className="zbill-note"><strong>Beta invitation retained</strong><p>Your paid plan is now active. Complimentary access remains available if your paid subscription ends, until ZapDocs revokes the invitation. This does not cancel your recurring charges.</p></div>}
+      {paid && betaAvailable && <div className="zbill-note"><strong>Beta invitation retained</strong><p>Your paid plan is now active. Complimentary access remains available if your paid subscription ends, while your Beta grant is active. This does not cancel your recurring charges.</p></div>}
       <div className="zbill-current">
         <div>
           <small>Current access</small>
@@ -262,7 +262,7 @@ export default function BillingSettings({ apiJson, onAccessChange, billingCache,
           {subscriptions.map((s,i)=><p key={i}>{s.plan} · {STATE_LABELS[s.status] || s.status}{s.cancel_at_period_end ? " · Cancels at period end" : ""}</p>)}
           {packageOnly && <p>{access.packages_available} unassigned packages · {access.packages_ready} ready downloads · {access.packages_downloaded} used downloads</p>}
           {paid && onboarding && monthlyLoanUsage(access) && <p>{access.monthly_remaining} of {access.monthly_limit} loan packages remaining</p>}
-          {!isBeta && !paid && !packageOnly && <p>Choose a one-time package or recurring subscription.</p>}
+          {!isBeta && !paid && !packageOnly && <p>{data.mode === "beta" ? "Private Beta is invitation-only. Paid checkout is currently disabled." : "Choose a one-time package or recurring subscription."}</p>}
         </div>
         <span className={`zbill-badge ${access.allowed ? "good" : "warn"}`}>{access.allowed ? "Workspace unlocked" : "Workspace locked"}</span>
         {data.has_customer && <button type="button" className="zbill-button" disabled={busy || loading || !verified} onClick={()=>open("/api/billing/portal")}>Manage billing in Stripe</button>}
@@ -270,7 +270,7 @@ export default function BillingSettings({ apiJson, onAccessChange, billingCache,
       {!onboarding && <LoanUsage access={access} paid={paid} isBeta={isBeta} packageOnly={packageOnly} loading={loading} verified={verified} />}
       {!legacy && !hasExistingSub && !paidStatusUnknown && <>
         <h3>{isBeta ? "Upgrade your plan" : "Choose your plan"}</h3>
-        {!isBeta && betaOffer && <div className="zbill-note"><strong>Beta · $0/month · Invitation only</strong><p>Already invited? Ask ZapDocs to approve this signed-in account. Registration does not activate free access.</p></div>}
+        {!isBeta && betaOffer && <div className="zbill-note"><strong>Beta · $0/month · Invitation only</strong><p>Already invited? Verify that you signed in with the exact invited email address, then refresh. Registration alone does not activate free access.</p></div>}
         {isBeta && <p style={{marginTop:8}}>Stay on Beta for free or voluntarily start a monthly paid plan. Opening or cancelling checkout does not remove your Beta access.</p>}
         {plans.length ? <div className="zbill-plans">{plans.map(p=><article className="zbill-plan" key={p.id}>
           <h4>{p.label}</h4>

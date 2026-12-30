@@ -180,10 +180,9 @@ def subscription_period(subscription, prices, now=None):
 
 
 def entitlement(mode, beta, subscriptions, prices):
+    # Beta-only mode disables Stripe, but never unlocks uninvited accounts.
     if mode == 'beta':
-        return {'allowed': True, 'access_type': 'legacy_beta', 'mode': mode,
-                'plan_id': 'legacy_beta', 'plan': 'Open beta', 'beta_grant_active': False,
-                'message': 'Open beta setup mode — paid checkout is disabled.'}
+        subscriptions = []
     # A successfully paid upgrade takes precedence over complimentary access.
     # An owner-controlled grant persists until explicitly revoked; a canceled
     # paid subscription can fall back to that grant while it remains active.
@@ -242,7 +241,7 @@ def register_billing(app, db, require_auth):
     def setup(*, checkout=False):
         m = billing_mode()
         if m == 'beta':
-            raise ValueError('Paid billing is disabled in open beta setup mode.')
+            raise ValueError('Paid billing is disabled in invite-only beta mode.')
         if stripe is None:
             raise ValueError('Stripe dependency is missing.')
         key = os.getenv('STRIPE_SECRET_KEY', '').strip()
@@ -263,6 +262,16 @@ def register_billing(app, db, require_auth):
                     parsed.scheme == 'https' or (m == 'test' and localhost and parsed.scheme == 'http'))):
             raise ValueError('Invalid application URL.')
         return m, base + '/app?settings=billing'
+
+    def claim_invitation(uid):
+        # Supabase verifies the confirmed email and atomically redeems a pending
+        # administrator invitation. Never trust user-editable metadata.
+        result = db.rpc('zapdocs_claim_beta', {'p_user_id':str(uid)}).execute().data
+        if result not in ('redeemed', 'not_invited', 'unverified', 'existing_inactive'):
+            raise ValueError('Invitation verification unavailable.')
+        if result == 'redeemed':
+            invalidate(uid=str(uid))
+        return result
 
     def beta_grant(uid):
         rows = (db.table('billing_beta_grants').select('expires_at,revoked_at')
@@ -333,9 +342,14 @@ def register_billing(app, db, require_auth):
     def resolve_access(uid, *, force=False):
         uid = str(uid)
         m = billing_mode()
-        if m == 'beta':
-            return entitlement(m, False, [], {})
+        if force:
+            claim_invitation(uid)
         beta, row = beta_grant(uid)
+        if m == 'beta':
+            answer = entitlement(m, beta, [], {})
+            if beta:
+                answer['beta_expires_at'] = row.get('expires_at')
+            return answer
         summary = package_summary(m, uid)
         try:
             answer = None if force or beta else cached(m, uid)
@@ -433,11 +447,15 @@ def register_billing(app, db, require_auth):
         uid = str(g.user_id)
         try:
             m = billing_mode()
+            claim_invitation(uid)
+            is_beta, grant = beta_grant(uid)
             if m == 'beta':
-                return jsonify(access=entitlement(m, False, [], {}), mode=m,
+                access = entitlement(m, is_beta, [], {})
+                if is_beta:
+                    access['beta_expires_at'] = grant.get('expires_at')
+                return jsonify(access=access, mode=m,
                                plans=[], subscriptions=[], invoices=[], has_customer=False,
                                checkout_enabled=False, beta_plan=BETA_PLAN)
-            is_beta, grant = beta_grant(uid)
             summary = package_summary(m, uid)
             # Free testers should not need configured Stripe to read their beta grant.
             try:
@@ -497,7 +515,7 @@ def register_billing(app, db, require_auth):
     def billing_checkout():
         try:
             if billing_mode() == 'beta':
-                return jsonify(error='Paid checkout is disabled in open beta setup mode.'), 403
+                return jsonify(error='Paid checkout is disabled in invite-only beta mode.'), 403
             uid = str(g.user_id)
             # Beta users can voluntarily upgrade just like other signed-in users.
             data = request.get_json(silent=True)
@@ -583,7 +601,7 @@ def register_billing(app, db, require_auth):
     def billing_portal():
         try:
             if billing_mode() == 'beta':
-                return jsonify(error='Billing portal is disabled in open beta setup mode.'), 403
+                return jsonify(error='Billing portal is disabled in invite-only beta mode.'), 403
             m, return_url = setup()
             cid = account(m, str(g.user_id))
             if not cid:
