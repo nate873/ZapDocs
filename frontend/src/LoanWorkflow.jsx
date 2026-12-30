@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+
 import Header from "./Header";
 
 const steps = [
@@ -33,9 +33,7 @@ const steps = [
 ];
 
 export default function LoanWorkflow() {
-  useEffect(() => {
-    document.title = "Loan Workflow | ZapDocs";
-  }, []);
+  
 
   return (
     <div className="workflow-page">

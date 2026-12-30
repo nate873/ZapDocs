@@ -44,9 +44,7 @@ const steps = [
 ];
 
 export default function HowItWorks() {
-  useEffect(() => {
-    document.title = "How It Works | ZapDocs";
-  }, []);
+  
 
   return (
     <div className="hiw-page">

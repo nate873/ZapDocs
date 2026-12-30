@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { track } from "./metrics.js";
+import { useSiteSeo } from "./SiteSeo.js";
+import { useState } from "react";
 
 // Only public configuration belongs in VITE_ environment variables.
 const bookingUrl = (import.meta.env.VITE_DEMO_BOOKING_URL || "").trim();
@@ -26,11 +28,7 @@ const faqs = [
   ["Can multiple members of my company attend?", "You are welcome to invite relevant members of your lending team to the walkthrough."],
 ];
 export default function Demo({ onHome, onLaunch, onPricing, onDemo } = {}) {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = "Book a Demo | ZapDocs";
-    return () => { document.title = previous; };
-  }, []);
+  useSiteSeo({title:"Book a Loan Document Software Demo | ZapDocs",description:"Request a free walkthrough of saved loans, document packages and pricing with the ZapDocs team.",canonical:"https://zapdocs.app/demo"});
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -54,7 +52,7 @@ export default function Demo({ onHome, onLaunch, onPricing, onDemo } = {}) {
         throw new Error(result?.error || "Unable to submit your request. Please try again.");
       }
       form.reset();
-      setSubmitted(true);
+      setSubmitted(true); track("demo_request");
     } catch (error) {
       setNotice(error.message === "Failed to fetch" ? "Could not connect. Please try again." : error.message);
     } finally {

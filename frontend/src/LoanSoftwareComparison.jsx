@@ -8,10 +8,10 @@ const PAGE = {
   breadcrumb: "Loan Document Software Comparison",
 
   title:
-    "Loan Document Software Comparison for Private Lenders | ZapDocs",
+    "Private Lending Document Software Alternatives | ZapDocs",
 
   description:
-    "Compare ZapDocs, Lightning Docs, GoDocs and The Mortgage Office. Explore loan document automation, commercial lending documentation and private lending software solutions.",
+    "Compare ZapDocs, DossDocs, DocMagic, Lightning Docs, GoDocs and The Mortgage Office for private loan drafting, origination and servicing.",
 
   heading: "Compare Loan Document Software for Private Lenders",
 

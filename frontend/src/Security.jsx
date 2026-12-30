@@ -35,11 +35,7 @@ function SecurityIcon({ name, size = 24 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name] || paths.shield}/></svg>;
 }
 export default function Security({ showHeader = true, onHome, onLaunch, onPricing, onDemo } = {}) {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = "Security | ZapDocs";
-    return () => { document.title = previous; };
-  }, []);
+  
   return (
     <div className="zs-page">
       {showHeader && <Header onHome={onHome} onLaunch={onLaunch} onPricing={onPricing} onDemo={onDemo}/>}

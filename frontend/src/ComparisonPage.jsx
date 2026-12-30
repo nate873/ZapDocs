@@ -1,3 +1,5 @@
+import { TileIcon } from "./Marketing"
+import { Layers, ListChecks, Scale } from "lucide-react"
 
 import React, { useEffect } from "react";
 import "./ComparisonPage.css";
@@ -253,9 +255,9 @@ export default function ComparisonPage({
             </thead>
 
             <tbody>
-              {page.rows.map(([label, ...values]) => (
+              {page.rows.map(([label, ...values],i) => (
                 <tr key={label}>
-                  <th scope="row">{label}</th>
+                  <th scope="row"><TileIcon icon={[Scale,Layers,ListChecks][i%3]}/>{label}</th>
 
                   {values.map((value, index) => (
                     <td

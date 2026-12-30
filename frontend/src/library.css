@@ -1,0 +1,19 @@
+﻿.zd-extra{box-sizing:border-box;width:min(100%,960px);margin:auto;padding:130px 24px 70px;font:16px/1.7 Inter,system-ui,sans-serif;color:#344466;overflow-wrap:anywhere;text-align:left}
+.zd-extra.zd-extra{padding-block:44px}
+.zd-extra h1,.zd-extra h2{color:#080d36;line-height:1.17;letter-spacing:-.035em;margin:1.4em 0 .6em}
+.zd-extra h1{font-size:clamp(34px,5vw,56px);margin-top:.6em}
+.zd-extra h2{font-size:24px}
+.zd-extra a{color:#214ad1;text-underline-offset:4px;font-weight:650}
+.zd-extra small{color:#435580;font-weight:650}
+.zd-extra nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px}
+.zd-extra .zd-button{background:#224ee0;color:white;border-radius:10px;padding:12px 20px;text-decoration:none}
+.zd-intro{font-size:20px}
+.zd-extra .zd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px;margin:28px 0}
+.zd-extra .zd-grid article,.zd-extra .zd-result{padding:22px;border:1px solid #dbe4f6;border-radius:16px;background:#f6f9ff}
+.zd-extra .zd-grid h2{margin-top:8px;font-size:21px}
+.zd-extra label{font-weight:650}
+.zd-extra input,.zd-extra select{display:block;box-sizing:border-box;width:100%;font:inherit;padding:10px;color:#111847;background:white;border:1px solid #899ac2;border-radius:8px}
+.zd-extra input:invalid{border-color:#b12612}
+.zd-extra table{width:100%;border-collapse:collapse;font-size:clamp(14px,2vw,16px)}
+.zd-extra th,.zd-extra td{padding:10px 6px;border-bottom:1px solid #dbe4f6;vertical-align:top;text-align:left}
+.zd-extra :focus-visible{outline:3px solid #3664eb;outline-offset:3px}

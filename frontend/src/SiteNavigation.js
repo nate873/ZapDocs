@@ -31,7 +31,7 @@ export const siteLinks = [
   },
   {
     label: "Private lenders", path: "/private-lenders", group: "Solutions",
-    seoTitle: "Document Automation for Private and Hard Money Lenders",
+    seoTitle: "Private Lender Loan Document Software",
     description: "Learn how independent private lenders and hard money lending teams can organize loan terms and prepare state-specific closing document drafts with ZapDocs.",
     related: ["/private-lending-software", "/hard-money-loan-document-software", "/pricing"],
   },
@@ -49,7 +49,7 @@ export const siteLinks = [
   },
   {
     label: "Broker workflows", path: "/broker-workflows", group: "Solutions",
-    seoTitle: "Loan Document Workflows for Private Mortgage Brokers",
+    seoTitle: "Mortgage Broker Document Software for Private Loans",
     description: "Explore document preparation workflows for private mortgage brokers, including structured loan data and available lender-facing paperwork and disclosures.",
     related: ["/california-mlds-generator", "/business-purpose-loan-documents", "/private-lending-software"],
   },

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Header from "./Header";
 
 const guideSections = [
@@ -148,9 +148,7 @@ export default function ProductGuide() {
     (section) => section.id === activeSection
   );
 
-  useEffect(() => {
-    document.title = "Product Guide | ZapDocs";
-  }, []);
+  
 
   return (
     <div className="pg-page">

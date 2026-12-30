@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Header from "./Header";
 
 const onboardingSteps = [
@@ -112,9 +112,7 @@ export default function GettingStarted() {
     );
   }
 
-  useEffect(() => {
-    document.title = "Getting Started | ZapDocs";
-  }, []);
+  
 
   return (
     <div className="gs-page">

@@ -28,7 +28,7 @@ from datetime import datetime
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-from flask import Flask, request, send_file, send_from_directory, jsonify, g, abort
+from flask import Flask, redirect, request, send_file, send_from_directory, jsonify, g, abort
 
 from functools import wraps
 
@@ -3399,10 +3399,6 @@ def generate_key_provisions(loan_id):
 
 # =====================
 
-@app.route("/app", defaults={"path": ""})
-
-@app.route("/app/", defaults={"path": ""})
-
 @app.route("/", defaults={"path": ""})
 
 @app.route("/<path:path>")
@@ -3411,7 +3407,15 @@ def serve_react(path):
 
     if path == "api" or path.startswith("api/"):
         abort(404)
-
+    if path in {"sitemap-loan-document.xml", "sitemap-loan-documents.xml"}:
+        return redirect("/sitemap.xml", code=301)
+    if path.endswith(".html"):
+        if path in {"workspace.html", "index.html"}:
+            return redirect("/app" if path == "workspace.html" else "/", code=301)
+        if (re.fullmatch(r"[a-z0-9-]+(?:/[a-z0-9-]+)*", path[:-5])
+                and (Path(app.static_folder) / path).is_file()):
+            return redirect("/" + path[:-5], code=301)
+        abort(404)
     if path:
         from werkzeug.utils import safe_join
         candidate = safe_join(app.static_folder, path)
@@ -3420,7 +3424,14 @@ def serve_react(path):
         if path.startswith("assets/") or Path(path).suffix:
             abort(404)
 
-    return send_from_directory(app.static_folder, "index.html")
+    route = path.rstrip("/")
+    if route in {"app", "admin", "signup", "beta", "free-trial"}:
+        return send_from_directory(app.static_folder, "workspace.html")
+    if not route:
+        return send_from_directory(app.static_folder, "index.html")
+    if route != "workspace" and re.fullmatch(r"[a-z0-9-]+(?:/[a-z0-9-]+)*", route):
+        return send_from_directory(app.static_folder, route + ".html")
+    abort(404)
 
 if __name__ == "__main__":
 

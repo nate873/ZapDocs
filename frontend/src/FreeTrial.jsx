@@ -1,3 +1,4 @@
+import { track } from "./metrics.js";
 import { useEffect, useState } from "react";
 import Header from "./Header";
 
@@ -24,6 +25,7 @@ export default function FreeTrial({ supabase, beta = false, onHome, onLaunch, on
         }}
       });
       if (signupError) throw signupError;
+      if (data?.user?.identities?.length) track(beta ? "beta_registration" : "registration");
       if (data?.session) window.location.assign("/app");
       else setMessage(beta ? "Check your inbox to confirm your email, then sign in. If your verified email matches an active invitation, your Beta access activates automatically." : "Check your inbox to confirm your email. Then sign in to set up your company and select a pricing plan.");
     } catch (err) { setError(err.message || "Unable to register. Please try again."); }

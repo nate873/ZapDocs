@@ -45,6 +45,7 @@ export function applySiteSeo({
   title,
   description,
   canonical,
+  type = "website",
   robots = "index, follow",
   image = SITE_IMAGE,
   imageAlt = "ZapDocs logo",
@@ -157,7 +158,7 @@ export function applySiteSeo({
   meta("name", "robots", robots);
 
   // Open Graph
-  meta("property", "og:type", "website");
+  meta("property", "og:type", type);
   meta("property", "og:site_name", "ZapDocs");
   meta("property", "og:locale", "en_US");
   meta("property", "og:title", title);
@@ -237,6 +238,7 @@ export function useSiteSeo(options) {
     title = "ZapDocs",
     description = "",
     canonical = null,
+    type = "website",
     robots = "index, follow",
     image = SITE_IMAGE,
     imageAlt = "ZapDocs logo",
@@ -250,6 +252,7 @@ export function useSiteSeo(options) {
       title,
       description,
       canonical,
+      type,
       robots,
       image,
       imageAlt,
@@ -260,6 +263,7 @@ export function useSiteSeo(options) {
     title,
     description,
     canonical,
+    type,
     robots,
     image,
     imageAlt,

@@ -1,3 +1,6 @@
+import { Checklist, Package, Preview, Steps, TileIcon } from "./Marketing"
+import { STATES } from "./PublicResources"
+import { FileText, Layers, ClipboardCheck } from "lucide-react"
 import React from "react";
 import "./LoanSeoPages.css";
 import { SITE_ORIGIN, canonicalUrl, brandTitle, pageDescription, useSiteSeo } from "./SiteSeo.js";
@@ -5,7 +8,7 @@ import { SITE_ORIGIN, canonicalUrl, brandTitle, pageDescription, useSiteSeo } fr
 const SITE = SITE_ORIGIN;
 
 const HOME = {
-  title: "Loan Document Software for Private Lenders",
+  title: "Private & Hard Money Loan Document Software",
   description: "ZapDocs helps private and hard money lenders generate state-specific loan document drafts from saved loan data, review AI-extracted title details and explore pricing."
 };
 
@@ -47,7 +50,7 @@ const PAGES = {
   },
 
   "/private-lending-software": {
-    title: "Private Lending Software for Loan Document Preparation",
+    title: "Private Money Loan Document Software",
     description: "Private lending document software for independent lenders and small mortgage brokerage teams. Reuse loan records, saved profiles and state-specific drafts.",
     intro: "ZapDocs helps independent private lenders, small lending offices and mortgage brokerage teams organize loan terms and prepare closing document drafts from saved records. It focuses on document preparation rather than full loan origination or servicing.",
     sections: [
@@ -79,7 +82,7 @@ const PAGES = {
   },
 
   "/business-purpose-loan-documents": {
-    title: "Business-Purpose Loan Document Preparation",
+    title: "Business-Purpose Loan Document Software",
     description: "Explore business-purpose real estate loan documentation workflows for private lenders using ZapDocs.",
     intro: "Prepare organized loan document drafts for eligible business-purpose real estate financing transactions.",
     sections: [
@@ -263,7 +266,7 @@ const PAGES = {
   },
 
   "/california-loan-documents": {
-    "title": "California Private Lending Loan Document Software",
+    "title": "California Hard Money Loan Documents",
     "description": "Generate California private lending promissory notes, deeds of trust, closing packages, servicing agreements and lender disclosures from saved loan data.",
     "intro": "ZapDocs helps California private money lenders and mortgage brokers prepare available note and deed-of-trust drafts from a centralized loan record, with separate lender paperwork and California MLDS workflows available for eligible access.",
     "sectionTitle": "Prepare California loan documents in one workspace",
@@ -303,7 +306,7 @@ const PAGES = {
   },
 
   "/florida-loan-documents": {
-    "title": "Florida Private Lending Loan Document Software",
+    "title": "Florida Private Money Loan Documents",
     "description": "Generate Florida private money loan documents, including available promissory notes, mortgages and lender paperwork in ZapDocs.",
     "intro": "ZapDocs helps Florida private real estate lenders prepare available mortgage and promissory note drafts from verified borrower, lender, property and payment information. Compare the applicable package and plan before using it for a loan.",
     "sectionTitle": "Florida mortgage document workflow",
@@ -689,7 +692,7 @@ function usePublicPageSeo(page, path) {
   // These IDs match the Organization and WebSite entities in index.html.
   // Describe the software without inventing reviews, ratings or prices.
   const app = {
-    "@type": "WebApplication",
+    "@type": ["SoftwareApplication","WebApplication"],
     "@id": SITE + "/#software",
     name: "ZapDocs",
     url: SITE + "/",
@@ -755,6 +758,7 @@ export default function LoanSeoPage({ path }) {
   if (!page) return null;
 
   const guide = GUIDES[path];
+  const state=STATES.find(item=>item.path===path);
   const relatedGroups = path === PILLAR
     ? HUB_GROUPS
     : [["Explore related loan document resources", relatedPaths(path, page)]];
@@ -770,7 +774,7 @@ export default function LoanSeoPage({ path }) {
       </nav>
 
       <section className="zseo-hero">
-        <div className="zseo-container">
+        <div className="zseo-container mk-split"><div>
           <h1>{page.title}</h1>
           <p>{page.intro}</p>
           <div className="zseo-actions">
@@ -783,15 +787,16 @@ export default function LoanSeoPage({ path }) {
               View Pricing
             </a>
           </div>
+          </div>
+          {state?<Package state={state}/>:path.endsWith("-alternative")?<Checklist compare/>:<Preview detail={path.includes("loan-document")}/>}
         </div>
       </section>
-
       <section className="zseo-container zseo-section">
         <h2>{page.sectionTitle || "Build a better document preparation workflow"}</h2>
         <div className="zseo-grid">
-          {page.sections.map(([heading, text]) => (
+          {page.sections.map(([heading, text],i) => (
             <article className="zseo-card" key={heading}>
-              <h3>{heading}</h3>
+              <TileIcon icon={[FileText,Layers,ClipboardCheck][i%3]}/><h3>{heading}</h3>
               <p>{text}</p>
             </article>
           ))}
@@ -802,14 +807,7 @@ export default function LoanSeoPage({ path }) {
         <section className="zseo-background">
           <div className="zseo-container zseo-section">
             <h2>{guide.heading}</h2>
-            <div className="zseo-grid">
-              {guide.steps.map(([heading, body], i) => (
-                <article className="zseo-card" key={heading}>
-                  <h3>{i + 1}. {heading}</h3>
-                  <p>{body}</p>
-                </article>
-              ))}
-            </div>
+            <Steps items={guide.steps}/>
           </div>
         </section>
       )}

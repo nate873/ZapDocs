@@ -1,3 +1,4 @@
+import { useSiteSeo } from "./SiteSeo.js";
 import { useEffect } from "react";
 import Header from "./Header";
 
@@ -9,12 +10,11 @@ const legalPages = [
 ];
 
 export default function LegalLayout({ policy, path, onNavigate }) {
+  useSiteSeo({ title: policy.title+" | ZapDocs", description: "Read the ZapDocs "+policy.title+" and find contact details for questions about the service.", canonical:"https://zapdocs.app"+path });
   useEffect(() => {
-    const previousTitle = document.title;
-    document.title = `${policy.title} | ZapDocs`;
     window.scrollTo(0, 0);
     document.getElementById("legal-main")?.focus({ preventScroll: true });
-    return () => { document.title = previousTitle; };
+
   }, [path, policy.title]);
 
   const navigate = (href) => {

@@ -2,4 +2,3 @@ User-agent: *
 Allow: /
 
 Sitemap: https://zapdocs.app/sitemap.xml
-Sitemap: https://zapdocs.app/sitemap-loan-documents.xml

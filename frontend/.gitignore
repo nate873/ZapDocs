@@ -65,3 +65,6 @@ loans_data.json
 *.temp
 *.bak
 ~$*
+
+src/assets/optimized/
+.qa/

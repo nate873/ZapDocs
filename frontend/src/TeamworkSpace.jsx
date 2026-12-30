@@ -68,9 +68,7 @@ const loans = [
 ];
 
 export default function TeamWorkspace() {
-  useEffect(() => {
-    document.title = "Team Workspace | ZapDocs";
-  }, []);
+  
 
   return (
     <div className="tw-page">

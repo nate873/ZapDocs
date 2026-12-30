@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import zapdocsLogo from "./assets/zapdocslogo.png";
+import zapdocsLogo from "./assets/optimized/zapdocslogo-900.webp";
 
 // Use the same document-and-lightning logo on every ZapDocs screen.
 // The original PNG has white margins, so the image is cropped inside a fixed logo frame.
@@ -236,8 +236,10 @@ export default function Header({
       ],
     ],
     [
-      "Lenders",
+      "Solutions",
       [
+        ["Small lenders", "/small-lenders"],
+        ["Hard money lenders", "/hard-money-loan-document-software"],
         ["Private lenders", "/private-lenders"],
         ["Loan originators", "/loan-originators"],
         ["Servicing teams", "/servicing-teams"],
@@ -245,8 +247,11 @@ export default function Header({
       ],
     ],
     [
-      "How it works",
+      "Resources",
       [
+        ["Free tools", "/tools"],
+        ["Guides", "/resources"],
+        ["Comparisons", "/loan-document-software-comparison"],
         ["Loan preparation workflow", "/how-it-works"],
         ["Book a Demo", "/demo", onDemo],
       ],
@@ -254,6 +259,8 @@ export default function Header({
     [
       "Documents",
       [
+        ["Investor documents", "/investor-documents"],
+        ["Closing preparation", "/loan-closing-documents"],
         ["Document outputs", "/document-outputs"],
         ["Document generation", "/document-generation"],
         ["Sample document library", "/sample-documents"],

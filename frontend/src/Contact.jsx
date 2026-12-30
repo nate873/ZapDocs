@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Header from "./Header";
 const contactEmail = (import.meta.env.VITE_CONTACT_EMAIL || import.meta.env.VITE_DEMO_CONTACT_EMAIL || "").trim();
 const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) && !/[?&#]/.test(contactEmail);
@@ -10,11 +10,7 @@ const topics = [
 export default function Contact({ onHome, onLaunch, onPricing, onDemo } = {}) {
   const [topic, setTopic] = useState("Product questions");
   const [notice, setNotice] = useState("");
-  useEffect(() => {
-    const previous = document.title;
-    document.title = "Contact | ZapDocs";
-    return () => { document.title = previous; };
-  }, []);
+  
   function submit(event) {
     event.preventDefault();
     if (!validEmail) {

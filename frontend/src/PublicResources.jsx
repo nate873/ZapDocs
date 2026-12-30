@@ -1,3 +1,5 @@
+import { Preview, TileIcon } from "./Marketing"
+import { Files, ScanText, Search, Users, FileCheck, MapPin } from "lucide-react"
 import React, { useEffect, useState } from "react";
 import { SITE_ORIGIN, canonicalUrl, brandTitle, pageDescription, useSiteSeo } from "./SiteSeo.js";
 import "./PublicResources.css";
@@ -5,7 +7,7 @@ import "./PublicResources.css";
 // Public, marketing-only content. Product availability below is based on
 // the state map and workspace controls in the supplied App.jsx, not a
 // representation that a particular transaction is legally eligible.
-const STATES = [
+export const STATES = [
   { code: "CA", name: "California", path: "/california-loan-documents", instrument: "Deed of trust", prelim: true, standalone: "Servicing agreement, lender disclosures, editable MLDS RE 882/885", docs: ["Promissory note", "Deed of trust", "Closing package", "Servicing agreement", "Lender disclosures", "Editable MLDS RE 882 / RE 885"], note: "Standalone documents depend on eligible workspace access." },
   { code: "FL", name: "Florida", path: "/florida-loan-documents", instrument: "Mortgage", prelim: true, standalone: "Servicing agreement, lender disclosures", docs: ["Promissory note", "Mortgage", "Closing package", "Servicing agreement", "Lender disclosures"], note: "Standalone documents depend on eligible workspace access." },
   { code: "GA", name: "Georgia", path: "/georgia-loan-documents", instrument: "Security deed", prelim: false, standalone: "Combined package", docs: ["Secured promissory note", "Security deed", "Loan and security agreement", "Guaranty", "Exhibit A — legal description"], note: "Review the proposed business-purpose transaction and the available combined package." },
@@ -189,8 +191,9 @@ function Features({page}) {
     </ResourceHero>
     <section className="zpr-wrap zpr-section">
       <h2>Explore ZapDocs features</h2>
-      <div className="zpr-grid">{FEATURES.map(feature=>
+      <div className="zpr-grid">{FEATURES.map((feature,i)=>
         <article className="zpr-card" key={feature.path}>
+          <TileIcon icon={[Files,ScanText,Search,Users,FileCheck,MapPin][i]}/>
           <p className="zpr-category">{feature.category}</p><h3>{feature.name}</h3><p>{feature.description}</p>
           <a className="zpr-link" href={feature.path}>Explore {feature.name.toLowerCase()} <span aria-hidden="true">→</span></a>
         </article>
@@ -203,7 +206,7 @@ function Features({page}) {
           ["Enter or import", "Start with a saved or fictional loan record. Where enabled, import selected data from a supported prelim PDF after verifying the source."],
           ["Generate", "Select an available state-specific package and review the entered terms. Saved profiles can help reduce repeated information entry."],
           ["Review", "Check the draft documents against the deal information and obtain any necessary qualified professional review before closing."],
-        ].map(([heading,body])=><article className="zpr-card" key={heading}><h3>{heading}</h3><p>{body}</p></article>)}
+        ].map(([heading,body])=><article className="zpr-card" key={heading}><TileIcon/><h3>{heading}</h3><p>{body}</p></article>)}
       </div>
       <Related paths={["/supported-states","/sample-documents","/platform"]}/>
     </div></section>
@@ -213,8 +216,8 @@ function Features({page}) {
 
 function FeatureDetail({page}) {
   return <>
-    <ResourceHero page={page} parent="/features" heading={page.name} aside={<FieldPreview title={page.name} fields={page.sample}/>}>{page.intro}</ResourceHero>
-    <section className="zpr-wrap zpr-section"><h2>How it works</h2><div className="zpr-grid three">
+    <ResourceHero page={page} parent="/features" heading={page.name} aside={<Preview detail/>}>{page.intro}</ResourceHero>
+    <section className="zpr-wrap zpr-section"><FieldPreview title={page.name} fields={page.sample}/><h2>How it works</h2><div className="zpr-grid three">
       {page.tiles.map(([heading,body])=><article className="zpr-card" key={heading}><h3>{heading}</h3><p>{body}</p></article>)}
     </div><ReviewNote/><Related paths={["/features",...page.links]}/></section>
   </>;

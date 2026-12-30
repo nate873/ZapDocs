@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Header from "./Header";
 
 const documentPackages = {
@@ -90,9 +90,7 @@ const features = [
 export default function DocumentOutputs() {
   const [selectedState, setSelectedState] = useState("Florida");
 
-  useEffect(() => {
-    document.title = "Document Outputs | ZapDocs";
-  }, []);
+  
 
   return (
     <div className="dout-page">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Header from "./Header";
 
 const updates = [
@@ -23,11 +23,7 @@ const categories = ["All updates", ...new Set(updates.map(item => item.category)
 export default function Updates({ onHome, onLaunch, onPricing, onDemo, showHeader = true } = {}) {
   const [category, setCategory] = useState("All updates");
   const visible = category === "All updates" ? updates : updates.filter(item => item.category === category);
-  useEffect(() => {
-    const previous = document.title;
-    document.title = "Product Updates | ZapDocs";
-    return () => { document.title = previous; };
-  }, []);
+  
   return (
     <div className="zu-page">
       {showHeader && <Header onHome={onHome} onLaunch={onLaunch} onPricing={onPricing} onDemo={onDemo}/>}

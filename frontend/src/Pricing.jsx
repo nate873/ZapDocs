@@ -1,21 +1,13 @@
+import {usePublicPlans} from "./usePublicPlans.js"
 import { useEffect, useState } from "react";
 import { useSiteSeo } from "./SiteSeo.js";
 
-// Proposed commercial pricing from the ZapDocs Pricing & FAQ guide.
-// A plan is purchasable only when the existing billing API confirms live checkout.
-const PLANS = [
-  { id: "pay_as_you_go", name: "Pay As You Go", rate: 99, limit: null, unit: "package",
-    audience: "For occasional transactions.", features: ["One new loan document package per purchase", "No monthly subscription under the proposed plan"] },
-  { id: "professional", name: "Professional", rate: 399, limit: 10, unit: "month",
-    audience: "For active, independent lenders.", features: ["Saved loan records", "Loan document preparation workspace"] },
-  { id: "business", name: "Business", rate: 799, limit: 25, unit: "month",
-    audience: "For higher-volume lending teams.", features: ["Saved loan records", "Loan document preparation workspace"] },
-];
-
+import {resolvePricingPlans,estimatePlanCost} from "./plans.js";
+export {resolvePricingPlans,estimatePlanCost};
 const FAQ = [
   ["How does Beta access work?", "Approved lending professionals receive complimentary, invitation-only beta access. No card is required. Request access or discuss your eligibility with ZapDocs. Use fictional or redacted loan examples while testing."],
-  ["How does Pay As You Go work?", "The proposed option is $99 per new loan document package with no monthly subscription. It is not available for purchase until ZapDocs enables live checkout for this plan. Confirm package scope and final purchase terms before paying."],
-  ["How do Professional and Business differ?", "The proposed Professional plan is $399 per month for up to 10 new loan packages; Business is $799 per month for up to 25. When live pricing is available, the cards show the configured prices and any confirmed monthly allowance. Your applicable agreement governs final terms."],
+  ["How does Pay As You Go work?", "Pay per new loan package without a monthly subscription. Check the rate and availability above and confirm package scope before paying."],
+  ["How do Professional and Business differ?", "Business offers a higher monthly package allowance. Compare the amounts and limits shown in the plan cards and confirm your terms at checkout."],
   ["What if I need more than 25 packages per month?", "Contact ZapDocs to discuss higher-volume requirements. Enterprise pricing, overages and additional fees are subject to confirmation."],
   ["Can I change a loan after creating it?", "Saved loan records can be edited and affected documents regenerated where supported. Commercial revision, redraw and billing policies depend on your applicable agreement."],
   ["How will I be billed?", "Available paid plans are managed through Settings → Billing after account access. Commercial payment methods, billing policies, overages and treatment of canceled transactions should be confirmed before paid access begins. The checkout and signed agreement govern your fees and terms."],
@@ -27,68 +19,20 @@ const FAQ = [
 ];
 const currency = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value);
 
-function configuredPlan(data, proposed) {
-  if (data?.mode !== "live" || data?.checkout_enabled !== true || !Array.isArray(data.plans)) return null;
-  const plan = data.plans.find(item => item && item.id === proposed.id);
-  if (!plan || !Number.isSafeInteger(plan.amount) || plan.amount <= 0) return null;
-  if (proposed.id === "pay_as_you_go" && plan.billing_type !== "payment") return null;
-  if (proposed.id !== "pay_as_you_go" && plan.billing_type && plan.billing_type !== "subscription") return null;
-  if (plan.currency && String(plan.currency).toLowerCase() !== "usd") return null;
-  if (plan.enabled === false || plan.available === false) return null;
-  return plan;
-}
-
-export function resolvePricingPlans(data) {
-  return PLANS.map(proposed => {
-    const live = configuredPlan(data, proposed);
-    const limit = live
-      ? (Number.isSafeInteger(live.monthly_limit) && live.monthly_limit > 0 ? live.monthly_limit : null)
-      : proposed.limit;
-    return { ...proposed, rate: live ? live.amount / 100 : proposed.rate,
-      limit: proposed.id === "pay_as_you_go" ? null : limit, live: Boolean(live),
-      proposedLimit: proposed.limit };
-  });
-}
-
-export function estimatePlanCost(plan, volume) {
-  if (!plan || !Number.isSafeInteger(volume) || volume < 1) return null;
-  if (plan.id === "pay_as_you_go") return plan.rate * volume;
-  if (!Number.isSafeInteger(plan.limit) || volume > plan.limit) return null;
-  return plan.rate;
-}
-
 export default function Pricing({ onLaunch }) {
-  const [billing, setBilling] = useState(null);
-  const [status, setStatus] = useState("loading");
+  const {plans,status} = usePublicPlans();
   const [volume, setVolume] = useState(5);
   const [benchmark, setBenchmark] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("professional");
 
   useSiteSeo({
     title: "ZapDocs Pricing | Loan Document Software for Private Lenders",
-    description: "Compare ZapDocs beta access and proposed per-package and monthly loan document pricing for private lenders. See plan availability and package allowances.",
+    description: "Compare ZapDocs beta access and per-package and monthly loan document pricing for private lenders. See plan availability and package allowances.",
     canonical: "https://zapdocs.app/pricing",
     schemaJson: JSON.stringify({ "@context": "https://schema.org", "@type": "WebPage", "@id": "https://zapdocs.app/pricing#webpage", name: "ZapDocs Pricing", url: "https://zapdocs.app/pricing", isPartOf: { "@id": "https://zapdocs.app/#website" }, publisher: { "@id": "https://zapdocs.app/#organization" } })
   });
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    const controller = new AbortController();
-    let active = true;
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    fetch("/api/billing/plans", { signal: controller.signal, cache: "no-store" })
-      .then(async response => {
-        if (!response.ok) throw new Error("Pricing unavailable");
-        const data = await response.json();
-        if (!Array.isArray(data.plans)) throw new Error("Invalid billing response");
-        if (active) { setBilling(data); setStatus("ready"); }
-      })
-      .catch(() => { if (active) setStatus("error"); })
-      .finally(() => clearTimeout(timeout));
-    return () => { active = false; clearTimeout(timeout); controller.abort(); };
-  }, []);
-
-  const plans = resolvePricingPlans(billing);
+  useEffect(()=>{window.scrollTo(0,0)},[]);
   const selected = plans.find(plan => plan.id === selectedPlan) || plans[1];
   const costs = plans.map(plan => ({ ...plan, total: estimatePlanCost(plan, volume) }));
   const cost = estimatePlanCost(selected, volume);
