@@ -1,5 +1,6 @@
+import {PrelimDiagram,PrelimWalkthrough} from "./SmartPrelim"
 import { Checklist, Package, Preview, Steps, TileIcon } from "./Marketing"
-import { STATES } from "./PublicResources"
+import { STATES } from "./coverage"
 import { FileText, Layers, ClipboardCheck } from "lucide-react"
 import React from "react";
 import "./LoanSeoPages.css";
@@ -29,7 +30,7 @@ const PAGES = {
       ["What is automated loan document generation?", "It is software that uses structured deal information and document templates to prepare loan paperwork without manually entering the same loan terms in each file."],
       ["Who is ZapDocs designed for?", "ZapDocs focuses on private real estate lenders, hard money lenders, mortgage brokers and loan originators."],
       ["What should lenders look for in attorney-grade loan documents?", "Evaluate the provenance of the templates, applicable jurisdiction, transaction-specific provisions and qualified legal review. ZapDocs prepares document drafts from saved loan data; it is not a law firm or a substitute for that review."],
-      ["Does ZapDocs include AI?", "Smart Prelim Import can suggest selected property data from a supported preliminary title report PDF where enabled for California, Florida or Tennessee. The lender verifies and chooses the fields before importing them."],
+      ["Does ZapDocs include AI?", "Smart Prelim Import can suggest selected property data from a supported preliminary title report PDF where enabled. Check current draft options in State Coverage. The lender verifies and chooses the fields before importing them."],
       ["How much does ZapDocs cost?", "See the live pricing page for available plans, limits and current pricing. Compare total costs and document scope for the same type of loan."]
     ]
   },
@@ -199,7 +200,7 @@ const PAGES = {
       ],
       [
         "Import selected fields",
-        "Create a new loan draft in California, Florida or Tennessee where Smart Prelim Import is available. Manually complete verified borrower, lender, loan terms and property details that were not imported."
+        "Confirm the document state and create a new loan draft where enabled. Manually complete verified borrower, lender, loan terms and property details that were not imported."
       ],
       [
         "Keep the lender in control",
@@ -213,7 +214,7 @@ const PAGES = {
       ],
       [
         "Does every report or every state support AI import?",
-        "Smart Prelim Import is currently designed for California, Florida and Tennessee loan drafts, when enabled and available under your workspace access. Extraction accuracy depends on the source PDF."
+        "Product coverage includes CA, FL, GA, TN and TX. The current draft selector offers California, Florida and Tennessee. Check workspace availability before relying on an import. Extraction accuracy depends on the source PDF."
       ],
       [
         "Will AI automatically approve loan terms or title?",
@@ -393,7 +394,7 @@ const PAGES = {
     "sections": [
       [
         "Available document package",
-        "The Texas combined package includes a secured promissory note, deed of trust, loan and security agreement, guaranty and Exhibit A template."
+        "The Texas combined package includes a secured promissory note, deed of trust, loan and security agreement and guaranty."
       ],
       [
         "Collateral and trustee data",
@@ -649,7 +650,7 @@ const GUIDES = {
     steps: [
       ["Verify transaction eligibility", "Have qualified professionals review the loan purpose, occupancy and relevant homestead facts."],
       ["Complete parties and collateral", "Confirm borrower, lender, trustee, guarantor and legal description details needed for the available drafts."],
-      ["Review all components", "Compare the note, deed of trust, loan and security agreement, guaranty and Exhibit A with the specific transaction."],
+      ["Review all components", "Compare the note, deed of trust, loan and security agreement and guaranty with the specific transaction."],
     ],
   },
   "/georgia-loan-documents": {
@@ -758,6 +759,7 @@ export default function LoanSeoPage({ path }) {
   if (!page) return null;
 
   const guide = GUIDES[path];
+  const prelim=path==="/ai-preliminary-title-report-extraction";
   const state=STATES.find(item=>item.path===path);
   const relatedGroups = path === PILLAR
     ? HUB_GROUPS
@@ -775,7 +777,7 @@ export default function LoanSeoPage({ path }) {
 
       <section className="zseo-hero">
         <div className="zseo-container mk-split"><div>
-          <h1>{page.title}</h1>
+          {prelim&&<div className="mk-label">Smart Prelim Import</div>}<h1>{page.title}</h1>
           <p>{page.intro}</p>
           <div className="zseo-actions">
             <a className="zseo-button zseo-primary"
@@ -788,7 +790,7 @@ export default function LoanSeoPage({ path }) {
             </a>
           </div>
           </div>
-          {state?<Package state={state}/>:path.endsWith("-alternative")?<Checklist compare/>:<Preview detail={path.includes("loan-document")}/>}
+          {prelim?<PrelimDiagram/>:state?<Package state={state}/>:path.endsWith("-alternative")?<Checklist compare/>:<Preview detail={path.includes("loan-document")}/>}
         </div>
       </section>
       <section className="zseo-container zseo-section">
@@ -803,6 +805,7 @@ export default function LoanSeoPage({ path }) {
         </div>
       </section>
 
+      {prelim&&<PrelimWalkthrough/>}
       {guide && (
         <section className="zseo-background">
           <div className="zseo-container zseo-section">

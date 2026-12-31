@@ -46,11 +46,11 @@ async function apiJson(path, options = {}) {
 
 
 import teamPhoto from "./assets/happy-busy-executive-people-working-260nw-2510293371.webp";
-import loanScreen from "./assets/loanscreen.png";
-import loanScreen2 from "./assets/loanscreen2.png";
-import notePreview from "./assets/3333.png";
-import mortgagePreview from "./assets/screenshot2.png";
-import deedPreview from "./assets/screenshot3.png";
+const loanScreen = "/images/marketing/loans-list.webp";
+const loanScreen2 = "/images/marketing/loan-information.webp";
+const notePreview = "/images/marketing/loan-and-security-agreement.webp";
+const mortgagePreview = "/images/marketing/florida-mortgage.webp";
+const deedPreview = "/images/marketing/deed-of-trust.webp";
 
 const FIELD_GROUPS = [
   {
@@ -926,29 +926,22 @@ function ZapImpactStats() {
 }
 
 function ZapAnimatedOverview() {
-  const cards = [['Saved loans','12','#e9eeff','#315cff'],['Recorded loan volume','$2.6M','#d9f7e9','#078359'],['Average interest rate','11.86%','#f0e6ff','#8439d7'],['Maturing in 90 days','4','#fff0d9','#ad610c']];
-  return <div className="zi-visual" aria-label="Illustrative ZapDocs loan dashboard">
-    <style>{`
-      .zi-visual{position:relative;padding:26px 18px;background:linear-gradient(145deg,#e8efff,#e0f8ed 75%);border-radius:28px;min-width:0;box-sizing:border-box;overflow:hidden}
-      .zi-panel{background:white;border:1px solid #e3e9f2;border-radius:18px;padding:18px;box-shadow:0 18px 38px #14264c20;animation:zi-float 6s ease-in-out infinite;min-width:0}
-      .zi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px;color:#10143b}.zi-head strong{font-size:20px;letter-spacing:-.04em}.zi-head small{font-size:10px;color:#64748b;background:#f1f5f9;padding:5px 8px;border-radius:20px}
-      .zi-mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.zi-mini{padding:13px;border-radius:12px;min-width:0}.zi-mini span{display:block;font-size:10px;font-weight:700;line-height:1.4}.zi-mini strong{display:block;font-size:clamp(19px,2vw,28px);letter-spacing:-.04em;color:#15243c;margin-top:12px}
-      .zi-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.zi-chart{border:1px solid #e4e9f2;border-radius:12px;padding:12px;min-width:0;color:#10143b}.zi-chart b{display:block;font-size:12px;margin-bottom:12px}.zi-chart small{font-size:10px;color:#64748b;display:block;text-align:center;margin-top:9px}
-      .zi-ring{width:100px;height:100px;max-width:100%;margin:0 auto;position:relative;display:grid;place-items:center}.zi-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.zi-ring circle.zi-arc{animation:zi-ring-reveal 5s ease-in-out infinite}.zi-ring strong{position:absolute;font-size:22px;color:#10143b}
-      .zi-bars{height:100px;display:flex;align-items:flex-end;gap:7px;border-bottom:1px solid #dce3ee;padding:0 2px}.zi-bars i{flex:1;border-radius:5px 5px 0 0;transform-origin:bottom;animation:zi-bar-rise 3s ease-in-out infinite}
-      @keyframes zi-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-      @keyframes zi-bar-rise{0%,100%{transform:scaleY(.88)}50%{transform:scaleY(1)}}
-      @keyframes zi-ring-reveal{0%,100%{opacity:.8}50%{opacity:1}}
-      @media(prefers-reduced-motion:reduce){.zi-panel,.zi-bars i,.zi-ring circle.zi-arc{animation:none}}
-      @media(max-width:420px){.zi-visual{padding:15px 9px}.zi-panel{padding:10px}.zi-chart{padding:8px}.zi-mini{padding:9px}}
-    `}</style>
-    <div className="zi-panel"><div className="zi-head"><strong>Loan overview</strong><small>Sample data</small></div>
-      <div className="zi-mini-grid">{cards.map(([label,value,bg,color])=><div className="zi-mini" style={{background:bg,color}} key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
-      <div className="zi-charts"><div className="zi-chart"><b>Loans by state</b><div className="zi-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="39" fill="none" stroke="#e1e8f0" strokeWidth="17"/><circle className="zi-arc" cx="50" cy="50" r="39" fill="none" stroke="#315cff" strokeWidth="17" strokeDasharray="143 245"/><circle className="zi-arc" cx="50" cy="50" r="39" fill="none" stroke="#a33ef0" strokeWidth="17" strokeDasharray="102 245" strokeDashoffset="-143"/></svg><strong>12</strong></div><small>7 Florida · 5 California</small></div>
-      <div className="zi-chart"><b>Document activity</b><div className="zi-bars" aria-hidden="true">{[38,60,49,78,94].map((height,i)=><i key={i} style={{height:`${height}%`,background:['#315cff','#ff735f','#bd47f2','#08b8c5','#315cff'][i],animationDelay:`${i*.18}s`}}/>)}</div><small>Illustrative weekly activity</small></div></div>
-    </div>
-  </div>;
+  return (
+    <figure className="zi-visual" aria-label="ZapDocs dashboard" style={{
+      margin: 0, padding: "clamp(12px, 2.5vw, 26px)", minWidth: 0,
+      background: "linear-gradient(145deg, #e8efff, #e0f8ed 75%)",
+      borderRadius: 24, boxSizing: "border-box"
+    }}>
+      <img src="/images/marketing/dashboard-prelim-upload.webp"
+        alt="ZapDocs dashboard showing the Smart Prelim upload interface and loan overview"
+        loading="lazy" decoding="async"
+        style={{ display: "block", width: "100%", height: "auto", background: "#fff",
+          border: "1px solid #dce3ee", borderRadius: 12,
+          boxShadow: "0 16px 32px rgba(20,38,76,.12)" }} />
+    </figure>
+  );
 }
+
 
 const ZAP_COMPARISON_PRICES = {
   setup: 149.99,
@@ -2369,6 +2362,40 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
           line-height: 1.6;
           color: #596780;
         }
+        /* Direct, owner-supplied product images. Never recreate the dashboard or PDF. */
+        .zd-ai-preview.zd-actual-prelim {
+          display: grid; gap: 14px; min-width: 0; width: 100%;
+          background: linear-gradient(145deg, #edf7f4, #e7edff);
+          border-color: #d1e6e1; padding: clamp(14px, 2.5vw, 25px);
+          box-sizing: border-box;
+        }
+        .zd-actual-prelim-source { display: grid; gap: 10px; justify-items: center; }
+        .zd-actual-prelim-label {
+          display: block; font-size: 12px; font-weight: 750; color: #0c1236;
+          margin-bottom: 10px; text-align: center;
+        }
+        .zd-actual-prelim-pages {
+          display: flex; gap: 12px; align-items: flex-start; justify-content: center;
+        }
+        .zd-actual-prelim-pages img {
+          display: block; width: min(140px, 42%); height: auto; object-fit: contain;
+          background: #fff; border: 1px solid #d5e1e0; border-radius: 4px;
+          box-shadow: 0 6px 15px rgba(15, 47, 48, .10);
+        }
+        .zd-actual-prelim-arrow {
+          display: grid; place-items: center; width: 34px; height: 34px;
+          color: #087a76; border: 1px solid #b6dbd0; border-radius: 50%;
+          background: #fff; font-size: 23px; line-height: 1;
+        }
+        .zd-actual-prelim-review { min-width: 0; }
+        .zd-actual-prelim-screen {
+          display: block; width: 100%; height: auto; object-fit: contain;
+          background: #fff; border: 1px solid #d5dcef; border-radius: 9px;
+          box-shadow: 0 10px 25px rgba(15, 28, 68, .12);
+        }
+        .zd-actual-prelim figcaption {
+          color: #566176; text-align: center; font-size: 11px; line-height: 1.5;
+        }
         .zd-ai-preview {
           min-width: 0;
           position: relative;
@@ -2583,12 +2610,12 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
             <div className="zap-product-glow" />
             <div className="zap-doc-stack zap-document-gallery zap-hero-doc-gallery">
                 {[
-                  [notePreview, "Secured Note"],
+                  [notePreview, "Loan and security agreement"],
                   [mortgagePreview, "Florida Mortgage"],
                   [deedPreview, "California Deed of Trust"],
                 ].map(([src, label]) => (
                   <figure key={label}>
-                    <img src={src} alt={`Example ${label}`} loading="eager" />
+                    <img src={src} alt={`ZapDocs sample ${label}`} loading="eager" decoding="async" />
                   </figure>
                 ))}
               </div>
@@ -2675,7 +2702,7 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
           <div className="zap-doc-stack zap-workflow-dashboard" aria-label="ZapDocs dashboard and loan information previews">
             <div className="zap-screen-pair">
               {[
-                [loanScreen, "Dashboard", "Loan portfolio overview"],
+                [loanScreen, "Loan portfolio", "ZapDocs loan portfolio overview"],
                 [loanScreen2, "Loan information", "Loan details and document preparation"],
               ].map(([src, label, alt]) => (
                 <figure className="zap-screen-panel" key={label}>
@@ -2744,41 +2771,23 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
             </a>
             <p className="zd-ai-availability">Available for supported California, Florida and Tennessee loan drafts when enabled.</p>
           </div>
-          <figure className="zd-ai-preview">
-            <figcaption className="zd-ai-preview-header">
-              <strong>Smart Prelim Import</strong>
-              <span>Illustrative preview</span>
-            </figcaption>
-            <div className="zd-ai-file">
-              <span className="zd-ai-file-icon" aria-hidden="true">PDF</span>
-              <div className="zd-ai-file-copy">
-                <strong>Preliminary title report</strong>
-                <small>sample-prelim.pdf</small>
-              </div>
-            </div>
-            <div className="zd-ai-connector">
-              <span className="zd-ai-connector-label"><span className="zd-ai-sparkle" aria-hidden="true" />AI extraction</span>
-            </div>
-            <div className="zd-ai-results">
-              <div className="zd-ai-results-heading">
-                <strong>Suggested property details</strong>
-                <span className="zd-ai-review-status">Needs review</span>
-              </div>
-              <dl className="zd-ai-fields">
-                {[
-                  ["Property address", "100 Example Avenue"],
-                  ["County", "Orange"],
-                  ["APN", "000-000-000"],
-                  ["Title order", "SAMPLE-001"],
-                ].map(([label, value]) => (
-                  <div className="zd-ai-field" key={label}>
-                    <dt>{label}</dt><dd>{value}</dd>
+          <figure className="zd-ai-preview zd-actual-prelim">
+              <div className="zd-actual-prelim-source">
+                <div>
+                  <span className="zd-actual-prelim-label">Source title report</span>
+                  <div className="zd-actual-prelim-pages">
+                    <img src="/images/marketing/prelim-page-02.webp" alt="Sample preliminary title report, property and title order information" loading="lazy" decoding="async" />
+                    <img src="/images/marketing/prelim-page-04.webp" alt="Sample title report page showing parcel and legal description information" loading="lazy" decoding="async" />
                   </div>
-                ))}
-              </dl>
-              <p className="zd-ai-review-note">Confirm suggested values against the source report before importing.</p>
-            </div>
-          </figure>
+                </div>
+                <span className="zd-actual-prelim-arrow" aria-hidden="true">↓</span>
+              </div>
+              <div className="zd-actual-prelim-review">
+                <span className="zd-actual-prelim-label">Review extracted information in ZapDocs</span>
+                <img className="zd-actual-prelim-screen" src="/images/marketing/prelim-extraction.webp" alt="ZapDocs Smart Prelim Import review interface with editable property information and source page references" loading="lazy" decoding="async" />
+              </div>
+              <figcaption>Example workflow. Review extracted details against the original report before applying them.</figcaption>
+            </figure>
         </div>
       </section>
 

@@ -250,7 +250,7 @@ export default function Header({
       "Resources",
       [
         ["Free tools", "/tools"],
-        ["Guides", "/resources"],
+        ["ZapDocs Insights", "/resources"],
         ["Comparisons", "/loan-document-software-comparison"],
         ["Loan preparation workflow", "/how-it-works"],
         ["Book a Demo", "/demo", onDemo],

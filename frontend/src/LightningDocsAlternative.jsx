@@ -51,7 +51,7 @@ const PAGE = {
     ],
     [
       "State Coverage",
-      "Initial focus on California and Florida; confirm additional availability",
+      "California, Florida, Georgia, Tennessee and Texas",
       "Advertises nationwide coverage",
     ],
     [
@@ -100,7 +100,7 @@ const PAGE = {
     ],
     [
       "Does ZapDocs support every state?",
-      "ZapDocs initially focuses on California and Florida. Confirm current state and template availability before preparing documents.",
+      "ZapDocs covers California, Florida, Georgia, Tennessee and Texas. Confirm current state and template availability before preparing documents.",
     ],
     [
       "How much does ZapDocs cost compared with Lightning Docs?",

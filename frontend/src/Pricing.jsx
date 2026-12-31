@@ -66,7 +66,7 @@ export default function Pricing({ onLaunch }) {
     <section className="zpp-hero"><div className="zpp-wrap">
       <div className="zpp-kicker">ZapDocs pricing</div>
       <h1>Flexible pricing for private lenders.</h1>
-      <p>Choose the document package option that fits your monthly loan volume. Start with complimentary beta access or explore commercial pricing.</p>
+      <p>Choose the document package option that fits your monthly loan volume. Compare commercial plans or request an invitation to the complimentary beta.</p>
     </div></section>
     <main className="zpp-wrap">
       <section className="zpp-beta" aria-labelledby="zpp-beta-title">
@@ -85,6 +85,7 @@ export default function Pricing({ onLaunch }) {
           <span className="zpp-tag">{plan.live ? "Available" : "Proposed pricing"}</span>
           <h2>{plan.name}</h2>
           <div className="zpp-price">{currency(plan.rate)}<small> / {plan.unit === "month" ? "month" : "new package"}</small></div>
+          {plan.live && plan.limit>0 && plan.unit==="month" && <p className="price-unit">{currency(plan.rate/plan.limit)} per package when all {plan.limit} included packages are used.</p>}
           <p>{plan.audience}</p>
           <ul>
             {plan.id !== "pay_as_you_go" && <li>{plan.limit !== null ? `Up to ${plan.limit} new loan packages per month` : `Planned allowance: up to ${plan.proposedLimit} new packages/month; confirm current allowance`}</li>}

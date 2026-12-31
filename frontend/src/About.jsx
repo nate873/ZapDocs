@@ -173,7 +173,7 @@ export default function About() {
                   </article>
                 ))}
               </div>
-              <p className="zad-note" style={{ marginTop: 16 }}>AI extraction is available for eligible California, Florida and Tennessee drafts where enabled. It assists data entry; it does not verify title, vesting, ownership or lien priority.</p>
+              <p className="zad-note" style={{ marginTop: 16 }}>Smart Prelim covers five states. <a href="/supported-states">Review current draft options</a>. It assists data entry; it does not verify title, vesting, ownership or lien priority.</p>
             </div>
           </section>
 

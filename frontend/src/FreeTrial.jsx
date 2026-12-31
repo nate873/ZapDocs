@@ -102,7 +102,7 @@ export default function FreeTrial({ supabase, beta = false, onHome, onLaunch, on
 <h1>{beta?"Join the ZapDocs ":"Create your ZapDocs "}<span>{beta?"Beta plan.":"account."}</span>
 </h1>
 <p className="lead">{beta?"Evaluate ZapDocs on the invite-only $0/month Beta plan. No credit card required. Your verified email must match an active ZapDocs invitation.":"Prepare private lending documents using your ZapDocs workspace. Register, confirm your email, set up your company and choose a one-time package or monthly plan."}</p>
-<ul className="benefits">{["California and Florida loan document workflows","Custom interest-only payments, prepaid interest and balloon amounts","Servicing agreements and lender disclosures","Document previews and reusable loan information"].map(s=>
+<ul className="benefits">{["Five state loan document workflows","Custom interest-only payments, prepaid interest and balloon amounts","Servicing agreements and lender disclosures","Document previews and reusable loan information"].map(s=>
 <li key={s}>
 <span className="tick" aria-hidden="true">✓</span>{s}</li>)}</ul>
 <p className="small">For private lenders, mortgage brokers and loan professionals. {beta?"Register with the exact email address on your invitation. Use fictional or redacted loan data during evaluation.":"Already invited to Beta?"}{!beta&&<> <a href="/beta">Beta enrollment</a>.</>}</p>
@@ -162,7 +162,7 @@ export default function FreeTrial({ supabase, beta = false, onHome, onLaunch, on
 </section>
   <section className="section faq">
 <div className="wrap">
-<h2>Frequently asked questions</h2>{[["Does registration activate Beta?","Only if your confirmed email matches an active ZapDocs invitation or an existing approved grant. Ordinary registration does not unlock Beta."],["Do I need a credit card?","Registration is free. Approved Beta members do not need a card and are never automatically upgraded or charged. One-time packages and paid subscriptions are purchased through Stripe Checkout."],["Which states are supported?","ZapDocs currently focuses on California and Florida."],["Can I use actual borrower information?","For Beta evaluation, use fictional or appropriately redacted records. Review the Privacy Policy and your obligations before submitting real borrower information."],["Can I get help?","Visit the Help Center or Contact Support for assistance." ]].map(([q,a])=>
+<h2>Frequently asked questions</h2>{[["Does registration activate Beta?","Only if your confirmed email matches an active ZapDocs invitation or an existing approved grant. Ordinary registration does not unlock Beta."],["Do I need a credit card?","Registration is free. Approved Beta members do not need a card and are never automatically upgraded or charged. One-time packages and paid subscriptions are purchased through Stripe Checkout."],["Which states are supported?","ZapDocs covers California, Florida, Georgia, Tennessee and Texas."],["Can I use actual borrower information?","For Beta evaluation, use fictional or appropriately redacted records. Review the Privacy Policy and your obligations before submitting real borrower information."],["Can I get help?","Visit the Help Center or Contact Support for assistance." ]].map(([q,a])=>
 <details key={q}>
 <summary>{q}</summary>
 <p>{a}</p>

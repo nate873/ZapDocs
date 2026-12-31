@@ -68,3 +68,11 @@ loans_data.json
 
 src/assets/optimized/
 .qa/
+
+# Private reference material
+**/dashboard-prelim-upload.png
+**/loan-information.png
+**/loans-list.png
+**/prelim-extraction.png
+**/prelim-page-*.png
+**/prelim-all-*.zip

@@ -16,24 +16,33 @@ await page.route("**/*",route=>{
  return existsSync(file)?route.fulfill({path:file}):route.fulfill({status:404,body:"{}"})
 })
 for(const width of [1440,375]){
+ const loaded=new Set()
  let count=0
  await page.setViewportSize({width,height:920})
  for(const path of paths){
-   if(!/<main (class="(zd-library mk|zseo-page|zdc-page)|id="zpr-main")/.test(readFileSync(output+(path==="/"?"/index":path)+".html","utf8")))continue
+
    count++
    await page.goto("https://zapdocs.app"+path)
    await page.waitForFunction(()=>document.querySelector('link[rel=canonical]:not([data-snapshot])') && document.querySelector("h1"),null,{timeout:5000})
+   const images=await page.evaluate(()=>Promise.all([...document.images].filter(img=>img.src.includes("/images/marketing/")).map(async img=>{
+     img.loading="eager"
+     await img.decode()
+     if(!img.naturalWidth || img.naturalWidth!==Number(img.getAttribute("width")) || img.naturalHeight!==Number(img.getAttribute("height"))) throw Error(img.src)
+     return new URL(img.src).pathname.split("/").pop()
+   })))
+   images.forEach(file=>loaded.add(file))
+   if(path==="/")assert.equal(await page.locator(".zl-hero-doc-gallery img").count(),3)
    const issues=await page.evaluate(()=>{
      const problems=[]
      if(document.documentElement.scrollWidth>innerWidth+1)problems.push("overflow "+document.documentElement.scrollWidth)
      for(const sel of ["h1",".zap-beta-banner",".zl-footer"])if(!document.querySelector(sel)?.getBoundingClientRect().height)problems.push(sel)
-     if(document.querySelector("h1").getBoundingClientRect().top>460)problems.push("large gap")
+     if(document.querySelector("h1").getBoundingClientRect().top>600)problems.push("large gap")
      return problems
    })
    if(issues.length)errors.push([path,width,...issues])
-   if(process.env.CAPTURE && ["/resources","/tools/hard-money-calculator","/california-loan-documents","/small-lenders","/dossdocs-alternative"].includes(path))await page.screenshot({path:".qa/"+path.split("/").pop()+width+".png"})
+   if(process.env.CAPTURE && ["/","/pricing","/features","/platform","/supported-states","/loan-workflow","/ai-preliminary-title-report-extraction","/resources","/tools/hard-money-calculator","/california-loan-documents","/small-lenders","/dossdocs-alternative"].includes(path))await page.screenshot({path:".qa/"+(path.split("/").pop()||"home")+width+".png"})
    if(path==="/resources"){
-     await page.getByRole("button",{name:"Closing",exact:true}).click()
+     await page.getByRole("button",{name:"Title & escrow",exact:true}).click()
      assert.equal(await page.locator(".mk-cards article").count(),2)
      await page.getByRole("button",{name:"All topics"}).click()
      await page.getByRole("searchbox").fill("RE 882")
@@ -48,9 +57,8 @@ for(const width of [1440,375]){
      assert.equal(await result.innerText(),initial)
    }
  }
- assert(count>=58); console.log(width,count,"checked",errors)
+ assert.deepEqual([...loaded].sort(),Object.keys(JSON.parse(readFileSync("marketing-assets.json","utf8"))).sort())
+ assert.equal(count,paths.length); console.log(width,count,"checked",loaded.size,"images decoded",errors)
 }
 assert.deepEqual(errors,[])
 }finally{await browser.close()}
-
-

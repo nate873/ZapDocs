@@ -75,7 +75,7 @@ const PAGE = {
     ],
     [
       "State Coverage",
-      "Initial CA and FL focus; verify current coverage",
+      "California, Florida, Georgia, Tennessee and Texas",
       "Advertises 50-state coverage",
       "Advertises nationwide coverage",
       "Confirm by product and jurisdiction",

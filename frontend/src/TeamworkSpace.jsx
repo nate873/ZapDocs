@@ -1,3 +1,4 @@
+import {Preview} from "./Marketing"
 import React, { useEffect } from "react";
 import Header from "./Header";
 
@@ -40,32 +41,7 @@ const features = [
   },
 ];
 
-const loans = [
-  {
-    id: "1048",
-    borrower: "Oakwood Investments LLC",
-    state: "Florida",
-    amount: "$450,000",
-    status: "Ready for review",
-    color: "green",
-  },
-  {
-    id: "1047",
-    borrower: "Pacific Property Group LLC",
-    state: "California",
-    amount: "$725,000",
-    status: "In progress",
-    color: "blue",
-  },
-  {
-    id: "1046",
-    borrower: "Summit Capital LLC",
-    state: "Florida",
-    amount: "$280,000",
-    status: "Generated",
-    color: "gray",
-  },
-];
+
 
 export default function TeamWorkspace() {
   
@@ -118,85 +94,7 @@ export default function TeamWorkspace() {
             </div>
 
             {/* DASHBOARD PREVIEW */}
-            <div className="tw-preview">
-              <div className="tw-window">
-                <div className="tw-window-header">
-                  <div className="tw-brand">
-                    <div className="tw-logo">Z</div>
-
-                    <div>
-                      <strong>ZapDocs</strong>
-                      <small>Loan Workspace</small>
-                    </div>
-                  </div>
-
-                  <span className="tw-preview-tag">
-                    Preview
-                  </span>
-                </div>
-
-                <div className="tw-window-body">
-                  <div className="tw-small-label">
-                    WORKSPACE OVERVIEW
-                  </div>
-
-                  <div className="tw-dashboard-heading">
-                    <div>
-                      <h2>Your Loans</h2>
-                      <p>Manage your lending transactions.</p>
-                    </div>
-
-                    <span className="tw-new-loan">
-                      + New Loan
-                    </span>
-                  </div>
-
-                  <div className="tw-metrics">
-                    {[
-                      ["Total loans", "24"],
-                      ["In progress", "8"],
-                      ["Generated", "16"],
-                    ].map(([label, value]) => (
-                      <div className="tw-metric" key={label}>
-                        <small>{label}</small>
-                        <strong>{value}</strong>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="tw-loan-list">
-                    <div className="tw-list-heading">
-                      Recent Transactions
-                    </div>
-
-                    {loans.map((loan) => (
-                      <div className="tw-loan" key={loan.id}>
-                        <div>
-                          <small>
-                            LOAN #{loan.id} · {loan.state}
-                          </small>
-
-                          <h4>{loan.borrower}</h4>
-                          <p>{loan.amount}</p>
-                        </div>
-
-                        <span
-                          className={`tw-status ${loan.color}`}
-                        >
-                          {loan.status}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="tw-preview-note">
-                    Illustrative workspace · Fictional loan data
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+            <Preview image="portfolio"/></div></section>
 
         {/* BENEFITS */}
         <section className="tw-benefits">

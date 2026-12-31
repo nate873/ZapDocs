@@ -1,3 +1,4 @@
+﻿import {ArticleCard,MoreReading,topicFor,topics,published,duration} from "./Insights"
 import { ArrowRight, Bookmark, BookOpen, Building2, Calculator as CalculatorIcon, CalendarDays, CalendarRange, ChartPie, ChevronRight, CircleHelp, ClipboardList, FileCheck, Files, House, Layers, PanelsTopLeft, Percent, RotateCcw, Scale, ScanText, Search, Sigma, Users, Wallet, Workflow } from "lucide-react"
 import { ActionBand, Checklist, Preview, Steps, TileIcon } from "./Marketing"
 import { ComparisonTable } from "./Highlights"
@@ -52,7 +53,7 @@ const guideIcons = {"prelim-review":ScanText,"multiple-investors":Users,"softwar
   "mortgage-vs-deed":Scale,"preparation-costs":Wallet,"california-mlds":FileCheck,"automation":Workflow}
 const toolIcons = {"hard-money":Building2,"interest-only-payment":CalendarDays,"balloon-payment":ChartPie,
   "prepaid-interest":CalendarRange,"loan-to-value":House,"origination-fee":Percent,"loan-document-preparation-cost":Wallet}
-const duration = data=>Math.max(1,Math.ceil(data.slice(2,6).join(" ").split(/\s+/).length/200))+" min read"
+
 
 function Costs({values,manual}){
   const {plans}=usePublicPlans()
@@ -117,23 +118,25 @@ function Directory({path}){
   const [category,setCategory]=useState("")
   const articles=path==="/resources"
   const matches=Object.entries(library).filter(([url,[,,data]])=>url.startsWith(path+"/") &&
-    (!category||category===data[0]) && (!articles||data.slice(0,6).join(" ").toLowerCase().includes(query.trim().toLowerCase())))
+    (!category||category===topicFor(url.split("/").pop())) && (!articles||(topicFor(url.split("/").pop())+" "+data.slice(0,6).join(" ")).toLowerCase().includes(query.trim().toLowerCase())))
   const featured=articles&&!query.trim()&&!category
   return <>
     {articles&&<><label className="mk-search"><Search size={22}/>
       <input aria-label="Search guides" placeholder="Search lending guides…" type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div className="mk-filters" role="group" aria-label="Filter by topic">
-      {["",...new Set(Object.values(guides).map(g=>g[0]))].map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(c)}>{c||"All topics"}</button>)}</div></>}
+      {["",...Object.keys(topics)].map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(c)}>{c||"All topics"}</button>)}</div></>}
     {featured&&<a className="mk-featured" href="/resources/closing-checklist">
-      <div><span className="mk-label"><Bookmark size={17}/> Featured guide</span>
+      <div><span className="mk-label"><Bookmark size={17}/> Featured guide · {duration(guides["closing-checklist"])}</span>
       <h2>{guides["closing-checklist"][1]}</h2><p>{guides["closing-checklist"][2]}</p>
       <span className="mk-link">Read the checklist <ArrowRight size={18}/></span></div><Checklist/></a>}
+    {featured&&<a className="insight-second" href="/resources/prelim-review"><ScanText/> Featured in title &amp; escrow · {guides["prelim-review"][1]} <ArrowRight/></a>}
     {articles&&<h2 aria-live="polite">{featured?"More guides":matches.length+" results"}</h2>}
     <div className="zd-grid mk-cards">{matches.filter(([url])=>!featured||url!=="/resources/closing-checklist").map(([url,[name,summary,data]])=>{
       const slug=url.split("/").pop()
-      return <article key={url}><a href={url}><header><TileIcon icon={articles?guideIcons[slug]||topicIcons[data[0]]:toolIcons[slug.replace(/-calculator$/,"")]}/>
-        {articles&&<small>{data[0]}</small>}</header><h2>{name}</h2><p>{summary}</p>
-        <span className="mk-link">{articles?duration(data):"Open calculator"}<ArrowRight size={18}/></span></a></article>
+      if(articles)return <ArticleCard key={url} slug={slug} icon={guideIcons[slug]||topicIcons[data[0]]}/>
+      return <article key={url}><a href={url}><header><TileIcon icon={toolIcons[slug.replace(/-calculator$/,"")]}/>
+        </header><h2>{name}</h2><p>{summary}</p>
+        <span className="mk-link">Open calculator<ArrowRight size={18}/></span></a></article>
     })}</div>
     {!matches.length&&<p role="status">No matching guides. Try a broader search.</p>}
   </>
@@ -150,7 +153,7 @@ export function Library({path}){
   const canonical=canonicalUrl(path)
   const parent=article?"/resources":path.startsWith("/tools/")?"/tools":"/"
   const org={"@id":canonicalUrl("/")+"#organization"}
-  const date="2026-12-30"
+  const date=published
   const crumbs=[["/","Home"],...(parent==="/"?[]:[[parent,library[parent][0]]]),[path,name]]
   useSiteSeo({title:brandTitle(name),description,canonical,type:article?"article":"website",schemaJson:JSON.stringify({
     "@context":"https://schema.org","@graph":[
@@ -162,13 +165,13 @@ export function Library({path}){
   const workflow=workflows[path]
   const comparison=solutions[path]&&!workflow
   const tool=parent==="/tools"
-  const label=article?data[0]:comparison?"Software comparison":workflow?"Lending solutions":path==="/resources"?"ZapDocs resources":"Free calculators"
+  const label=article?topicFor(path.split("/").pop()):comparison?"Software comparison":workflow?"Lending solutions":path==="/resources"?"Private lending resource center":"Free calculators"
   return <main className="zd-library mk">
     <nav className="mk-crumbs" aria-label="Breadcrumb">{crumbs.slice(0,-1).map(([url,label])=><a key={url} href={url}>{label}<ChevronRight size={14}/></a>)}<span aria-current="page">{name}</span></nav>
     <header className={"mk-head"+(solutions[path]?" mk-split":"")}>
       <div><div className="mk-label"><TileIcon icon={article?topicIcons[data[0]]:comparison?Scale:workflow?Workflow:path==="/resources"?BookOpen:CalculatorIcon}/>{label}</div>
-      <h1>{name}</h1>
-      <p className="mk-summary">{description}</p>
+      <h1>{path==="/resources"?"ZapDocs Insights":name}</h1>
+      <p className="mk-summary">{path==="/investor-documents"?"Organize lender details and prepare eligible disclosures and servicing agreements across five supported states. Check state coverage for standalone downloads.":description}</p>
       {article&&<small>By ZapDocs · <time dateTime={date}>December 30, 2026</time> · {duration(data)}</small>}
       {solutions[path]&&<a className="mk-primary" href={comparison?"#vendor-comparison":"/demo"}>{comparison?"See comparison":"Book a demo"}<ArrowRight size={18}/></a>}</div>
       {workflow?<Preview detail={path!=="/small-lenders"}/>:comparison?<Checklist compare/>:null}
@@ -179,7 +182,7 @@ export function Library({path}){
       <p>Educational material. Have qualified counsel review legal questions, form selection and transaction requirements.</p>
       <p>Reference · <a href={data[6][1]}>{data[6][0]}</a>{path.endsWith("california-mlds")&&<> and <a href="https://www.dre.ca.gov/files/pdf/forms/re885.pdf">California DRE — RE 885</a></>}</p>
       <a className="mk-link" href={data[7]}>Explore the related workflow <ArrowRight size={17}/></a>
-    </article><aside><b>In this guide</b><a href="#collect">What to collect</a><a href="#review">Review before release</a><a href="#example">Fictional example</a><a href="/resources">Browse all guides</a></aside></div>
+    </article><aside><b>In this guide</b><a href="#collect">What to collect</a><a href="#review">Review before release</a><a href="#example">Fictional example</a><a href="/resources">Browse all guides</a><MoreReading slug={path.split("/").pop()}/></aside></div>
     :tool?<Calculator tool={data}/>:solutions[path]?<>
       {comparison&&<ComparisonTable path={path}/>}
       <h2>How to evaluate the workflow</h2><p>{library[path][2]}</p>

@@ -1,4 +1,4 @@
-/* Scoped styles: no changes to the workspace or other marketing pages. */
+/* Shared public resources styles. State coverage additions are separately scoped below. */
 .zpr{--ink:#0c1236;--muted:#566176;--line:#dce3ed;--blue:#3425f5;--wash:#f1f4fa;--teal:#087a76;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#fff;line-height:1.6}
 .zpr *{box-sizing:border-box}
 .zpr a{color:inherit;text-decoration:none}
@@ -86,3 +86,94 @@
 @media(max-width:850px){.zpr .zpr-wrap{width:calc(100% - 40px)}.zpr .zpr-hero-grid{grid-template-columns:1fr;gap:30px}.zpr .zpr-hero{padding:24px 0 48px}.zpr .zpr-section{padding:44px 0}.zpr .zpr-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.zpr .zpr-wrap{width:calc(100% - 32px)}.zpr .zpr-grid,.zpr .zpr-grid.three{grid-template-columns:1fr}.zpr .zpr-card{padding:20px}.zpr .zpr-preview dl{grid-template-columns:1fr 1fr}.zpr .zpr-filters label{min-width:100%}.zpr .zpr-breadcrumb{margin-bottom:22px}.zpr .zpr-button{padding:12px 18px}}
 @media(prefers-reduced-motion:reduce){.zpr *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* /supported-states — cohesive, responsive marketing design. */
+.zpr .zpr-state-page{--sc-indigo:#3628ec;--sc-ink:#101434;--sc-border:#e1e4ef;--sc-green:#137557;--sc-light:#f7f7fd}
+.zpr .zpr-state-page .zpr-button{gap:9px;min-height:48px}
+.zpr .zpr-sc-hero{position:relative;isolation:isolate;overflow:hidden;padding:25px 0 62px;border-bottom:1px solid #e4e4f0;background:radial-gradient(ellipse at 86% 20%,#e8e8ff 0%,transparent 58%),linear-gradient(117deg,#fafbff 8%,#f4f5fc 62%,#f0effe 100%)}
+.zpr .zpr-sc-hero-grid{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);align-items:center;gap:clamp(28px,4.5vw,72px)}
+.zpr .zpr-sc-hero-copy{min-width:0;padding:4px 0 12px}
+.zpr .zpr-sc-hero-label{display:inline-flex;align-items:center;gap:8px;color:#392cbd;background:#eeecff;border:1px solid #e1dbff;padding:6px 11px;border-radius:999px;font-weight:730;font-size:13px;margin-bottom:17px}
+.zpr .zpr-sc-hero h1{font-size:clamp(40px,4.6vw,64px);line-height:1.04;letter-spacing:-.056em;font-weight:790;max-width:730px;color:var(--sc-ink)}
+.zpr .zpr-sc-hero h1 span{color:var(--sc-indigo)}
+.zpr .zpr-sc-hero .zpr-lead{font-size:clamp(16px,1.5vw,18px);max-width:595px;line-height:1.65;margin-top:20px}
+.zpr .zpr-sc-map-panel{min-width:0;background:rgba(255,255,255,.96);border:1px solid #e0dff2;border-radius:25px;padding:23px 23px 18px;box-shadow:0 20px 55px rgba(29,25,77,.09)}
+.zpr .zpr-sc-map-header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.zpr .zpr-sc-map-header h2{font-size:21px;letter-spacing:-.035em;line-height:1.2;font-weight:760}
+.zpr .zpr-sc-map-header p{font-size:13px;margin:5px 0 0}
+.zpr .zpr-sc-map-header>svg{color:var(--sc-indigo);flex-shrink:0;margin:3px 0 0}
+.zpr .zpr-sc-us-map{width:100%;aspect-ratio:1.62;min-height:170px;background-repeat:no-repeat;background-size:contain;background-position:center;margin:10px 0 3px}
+.zpr .zpr-sc-map-legend{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;font-size:11px;color:#5a6177;line-height:1.4}
+.zpr .zpr-sc-map-legend span{display:inline-flex;align-items:center;gap:6px}
+.zpr .zpr-sc-map-legend i{display:block;width:10px;height:10px;border-radius:3px}
+.zpr .zpr-sc-legend-supported{background:#4733ed}
+.zpr .zpr-sc-legend-other{background:#e3e6f1;border:1px solid #d5d9e6}
+.zpr .zpr-sc-map-states{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;border-top:1px solid #ececf5;padding-top:14px;margin-top:17px}
+.zpr .zpr-sc-map-states a{display:inline-flex;align-items:center;gap:5px;color:#3526cb;background:#f3f1ff;border:1px solid #ebe7ff;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:750}
+.zpr .zpr-sc-map-states a:hover{background:#e7e2ff;text-decoration:none}
+.zpr .zpr-state-page .zpr-section{padding:58px 0;scroll-margin-top:145px}
+.zpr .zpr-sc-packages{scroll-margin-top:145px;background:#f7f8fd;border-color:#e9e9f3}
+.zpr .zpr-sc-heading-row{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.zpr .zpr-sc-heading-row h2,.zpr .zpr-sc-comparison h2{font-size:clamp(28px,3.1vw,39px);letter-spacing:-.042em;color:var(--sc-ink)}
+.zpr .zpr-sc-all-states{display:inline-flex;align-items:center;gap:7px;color:var(--sc-green);font-size:13px;font-weight:700;white-space:normal}
+.zpr .zpr-sc-shared-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:23px;margin-top:28px}
+.zpr .zpr-sc-shared-grid article{display:flex;gap:14px;align-items:flex-start;min-width:0;padding:22px 19px;background:#fff;border:1px solid var(--sc-border);border-radius:15px;box-shadow:0 5px 16px rgba(20,19,55,.025)}
+.zpr .zpr-sc-feature-icon{width:45px;height:45px;flex:0 0 45px;display:grid;place-items:center;border:1px solid #e7e2ff;border-radius:12px;background:#f0edff;color:var(--sc-indigo)}
+.zpr .zpr-sc-shared-grid h3{font-size:19px;letter-spacing:-.025em;line-height:1.22}
+.zpr .zpr-sc-shared-grid p{font-size:14px;line-height:1.58;margin:8px 0 11px}
+.zpr .zpr-sc-shared-grid a,.zpr .zpr-sc-inline-link{display:inline-flex;align-items:center;gap:6px;color:#3c2cdf;font-size:13px;font-weight:740;line-height:1.4}
+.zpr .zpr-sc-shared-grid a svg,.zpr .zpr-sc-inline-link svg{flex-shrink:0}
+.zpr .zpr-sc-section-intro{font-size:16px;max-width:750px;margin:9px 0 0;line-height:1.55}
+.zpr .zpr-sc-card-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px;margin-top:26px;align-items:stretch}
+.zpr .zpr-sc-card{grid-column:span 2;min-width:0;display:flex;flex-direction:column;border-radius:19px;border:1px solid #dee1ef;background:#fff;overflow:hidden;box-shadow:0 8px 26px rgba(24,26,72,.05);transition:box-shadow .2s,border-color .2s,transform .2s}
+.zpr .zpr-sc-card:nth-child(4){grid-column:2/span 2}
+.zpr .zpr-sc-card:nth-child(5){grid-column:4/span 2}
+.zpr .zpr-sc-card:hover{border-color:#c9c2ff;box-shadow:0 13px 33px rgba(43,30,135,.09);transform:translateY(-3px)}
+.zpr .zpr-sc-card-visual{position:relative;display:block;isolation:isolate;overflow:hidden;height:177px;margin:9px 9px 0;border-radius:12px;background:radial-gradient(ellipse at 50% 58%,#dcd7ff 0%,#efecff 50%,#f6f5ff 100%);border:1px solid #ebe7fe}
+.zpr .zpr-sc-card-visual::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.32;background-image:linear-gradient(#a7a2d819 1px,transparent 1px),linear-gradient(90deg,#a7a2d819 1px,transparent 1px);background-size:22px 22px;mask-image:radial-gradient(ellipse,#000,transparent 85%)}
+.zpr .zpr-sc-state-badge{position:absolute;top:13px;left:13px;display:inline-grid;place-items:center;min-width:34px;height:31px;border-radius:8px;background:#fff;color:#4d3bc9;border:1px solid #e7e2fa;font-size:12px;font-weight:780;z-index:1}
+.zpr .zpr-sc-available{position:absolute;top:13px;right:13px;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #e1eae5;padding:4px 9px;color:#0f7551;font-size:11px;font-weight:730;border-radius:999px;z-index:1}
+.zpr .zpr-sc-available span{width:7px;height:7px;background:#1d9f69;border-radius:50%}
+.zpr .zpr-sc-state-art{position:absolute;inset:15px 48px 8px;display:block;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 10px 10px rgba(58,39,175,.19));transition:transform .25s}
+.zpr .zpr-sc-card-visual:hover .zpr-sc-state-art{transform:scale(1.035)}
+.zpr .zpr-sc-visual-arrow{display:grid;place-items:center;position:absolute;right:13px;bottom:13px;width:33px;height:33px;background:#fff;border-radius:50%;border:1px solid #e4e0f5;color:#4733ed}
+.zpr .zpr-sc-card-body{flex:1;display:flex;flex-direction:column;padding:18px 21px 20px;min-width:0}
+.zpr .zpr-sc-card-body h3{font-size:25px;font-weight:780;letter-spacing:-.035em;color:var(--sc-ink)}
+.zpr .zpr-sc-card-body h3 a:hover{text-decoration:none;color:var(--sc-indigo)}
+.zpr .zpr-sc-card-body .zpr-sc-instrument{display:flex;align-items:center;gap:7px;margin:7px 0 0;color:#5749bd;font-size:14px;font-weight:700}
+.zpr .zpr-sc-instrument svg{flex-shrink:0}
+.zpr .zpr-sc-card-rule{height:1px;background:#ececf4;margin:15px 0 12px}
+.zpr .zpr-sc-doc-list{list-style:none;display:grid;gap:7px;margin:0 0 16px;padding:0;color:#414a61;font-size:14px;font-weight:540}
+.zpr .zpr-sc-doc-list li{display:flex;gap:8px;align-items:flex-start;line-height:1.4}
+.zpr .zpr-sc-doc-list li svg{color:#5540e2;flex-shrink:0;margin-top:2px}
+.zpr .zpr-sc-card-body .zpr-sc-prelim{display:flex;align-items:center;gap:7px;font-weight:720;font-size:13px;line-height:1.4;color:#3727c0;margin:auto 0 15px;padding:9px 10px;background:#f3f1ff;border:1px solid #ede8ff;border-radius:8px}
+.zpr .zpr-sc-card-link{display:flex;justify-content:space-between;align-items:center;gap:9px;color:#3929e0;border-top:1px solid #ececf4;padding-top:13px;font-size:14px;font-weight:750}
+.zpr .zpr-sc-card-link svg{flex-shrink:0}
+.zpr .zpr-sc-card-link:hover{color:#291ab5;text-decoration:none}
+.zpr .zpr-sc-contact{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:32px;padding:24px 27px;border:1px solid #e2e4f1;border-radius:17px;background:#fff}
+.zpr .zpr-sc-contact h3{font-size:20px;line-height:1.2}
+.zpr .zpr-sc-contact p{font-size:14px;margin:6px 0 0}
+.zpr .zpr-sc-table-shell{border-color:#e1e4ef;box-shadow:0 6px 20px rgba(23,20,52,.035)}
+.zpr .zpr-sc-table{min-width:880px}
+.zpr .zpr-sc-table thead th{background:#f4f3fc;color:#22234c;font-size:13px;line-height:1.4}
+.zpr .zpr-sc-table th,.zpr .zpr-sc-table td{padding:14px 15px;vertical-align:middle;border-bottom:1px solid #e8eaf1}
+.zpr .zpr-sc-table tbody tr:hover{background:#fbfaff}
+.zpr .zpr-sc-table tbody .zpr-sc-table-state{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:740;color:var(--sc-ink);white-space:nowrap}
+.zpr .zpr-sc-table .zpr-state-code{width:34px;height:34px;border-radius:8px}
+.zpr .zpr-sc-check{display:inline-flex;gap:5px;align-items:center;color:#137553;font-size:13px;font-weight:680;white-space:nowrap}
+.zpr .zpr-sc-check svg{flex-shrink:0}
+.zpr .zpr-sc-na{color:#697286;font-size:12px}
+.zpr .zpr-state-page .zpr-note{background:#f8f9fc;border-color:#e3e5ef}
+@media(max-width:1050px){
+  .zpr .zpr-sc-hero-grid{gap:30px}.zpr .zpr-sc-shared-grid{gap:14px}.zpr .zpr-sc-shared-grid article{padding:18px 15px;gap:11px;flex-direction:column}.zpr .zpr-sc-card-grid{gap:17px}.zpr .zpr-sc-card-body{padding:17px 15px}.zpr .zpr-sc-doc-list{font-size:13px}.zpr .zpr-sc-card-visual{height:156px}
+}
+@media(max-width:850px){
+  .zpr .zpr-sc-hero{padding:24px 0 38px}.zpr .zpr-sc-hero-grid{grid-template-columns:minmax(0,1fr);gap:28px}.zpr .zpr-sc-hero-copy{padding:0}.zpr .zpr-sc-hero h1{font-size:clamp(38px,7vw,55px)}.zpr .zpr-sc-map-panel{max-width:620px;width:100%;justify-self:center}.zpr .zpr-sc-us-map{max-height:310px}.zpr .zpr-state-page .zpr-section{padding:40px 0;scroll-margin-top:135px}.zpr .zpr-sc-shared-grid{grid-template-columns:1fr;gap:12px}.zpr .zpr-sc-shared-grid article{flex-direction:row;padding:19px}.zpr .zpr-sc-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.zpr .zpr-sc-card,.zpr .zpr-sc-card:nth-child(4),.zpr .zpr-sc-card:nth-child(5){grid-column:auto}.zpr .zpr-sc-card-body{padding:18px 19px}.zpr .zpr-sc-card-visual{height:170px}.zpr .zpr-sc-card-body .zpr-sc-doc-list{font-size:14px}
+}
+@media(max-width:560px){
+  .zpr .zpr-sc-hero h1{font-size:clamp(35px,9vw,47px)}.zpr .zpr-sc-hero .zpr-lead{font-size:16px;margin-top:15px}.zpr .zpr-sc-hero .zpr-actions{margin-top:23px;gap:9px}.zpr .zpr-sc-map-panel{padding:17px 14px 15px;border-radius:18px}.zpr .zpr-sc-map-header h2{font-size:18px}.zpr .zpr-sc-map-header p{font-size:12px}.zpr .zpr-sc-us-map{margin:9px 0 3px;min-height:165px}.zpr .zpr-sc-map-states{gap:5px;padding-top:12px;margin-top:12px}.zpr .zpr-sc-map-states a{padding:4px 7px}.zpr .zpr-sc-map-legend{gap:13px}.zpr .zpr-sc-heading-row{align-items:flex-start;gap:12px}.zpr .zpr-sc-section-intro{font-size:15px}.zpr .zpr-sc-card-grid{grid-template-columns:1fr;gap:16px}.zpr .zpr-sc-card-visual{height:180px}.zpr .zpr-sc-card-body{padding:18px 20px}.zpr .zpr-sc-card-body h3{font-size:25px}.zpr .zpr-sc-contact{padding:20px;margin-top:24px}.zpr .zpr-sc-shared-grid article{padding:17px 15px}.zpr .zpr-sc-feature-icon{width:40px;height:40px;flex-basis:40px}.zpr .zpr-state-page .zpr-section{padding:35px 0}.zpr .zpr-sc-table th,.zpr .zpr-sc-table td{padding:12px 13px}
+}
+@media(prefers-reduced-motion:reduce){.zpr .zpr-sc-card:hover,.zpr .zpr-sc-card-visual:hover .zpr-sc-state-art{transform:none}}
+
+/* Embedded maps follow. No external asset requests are necessary. */
+/* U.S. Census Bureau, 2024 1:20m generalized state boundaries; rendered as embedded PNGs. https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html */

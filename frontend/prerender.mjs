@@ -69,7 +69,9 @@ for(const path of paths){
   graph.set(path,[])
   for(const a of document.querySelectorAll("a[href]")){
     const url=new URL(a.href,canonical)
-    if(url.origin===base){
+    if(url.origin===base && url.pathname.startsWith("/images/marketing/")){
+      assert(readFileSync(output+url.pathname).length>0,path+" image link")
+    } else if(url.origin===base){
       const target=url.pathname.replace(/\/$/,"")||"/"
       links.add(target)
       graph.get(path).push(target)

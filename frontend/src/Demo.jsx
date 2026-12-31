@@ -11,7 +11,7 @@ const validBooking = (() => {
 
 const demoFeatures = [
   ["Experience the loan workflow", "Create a sample transaction and explore how ZapDocs organizes loan information into a coordinated document package."],
-  ["Explore state-specific documents", "Review California and Florida document preparation workflows, payment schedules and supported outputs."],
+  ["Explore state-specific documents", "Review document preparation workflows across five states, payment schedules and supported outputs."],
   ["Discover your workspace", "Explore saved loan records, reusable lending profiles and document preparation controls."],
   ["Find the right plan", "Discuss your monthly loan volume, business requirements, pricing and access to ZapDocs."],
 ];

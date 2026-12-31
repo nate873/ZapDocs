@@ -1,3 +1,4 @@
+import {Preview} from "./Marketing"
 
 import Header from "./Header";
 
@@ -76,95 +77,7 @@ export default function LoanWorkflow() {
               </div>
             </div>
 
-            <div className="workflow-preview">
-              <div className="workflow-window">
-                <div className="workflow-window-header">
-                  <div className="workflow-dots">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-
-                  <span>Loan Workspace</span>
-
-                  <div className="workflow-status">
-                    In review
-                  </div>
-                </div>
-
-                <div className="workflow-window-body">
-                  <div className="workflow-preview-label">
-                    SAMPLE TRANSACTION
-                  </div>
-
-                  <h3>Loan #1048</h3>
-                  <p>Florida · First Position · Bridge Loan</p>
-
-                  <div className="workflow-metrics">
-                    <div>
-                      <small>Loan amount</small>
-                      <strong>$450,000</strong>
-                    </div>
-
-                    <div>
-                      <small>Interest rate</small>
-                      <strong>10.50%</strong>
-                    </div>
-
-                    <div>
-                      <small>Loan term</small>
-                      <strong>12 months</strong>
-                    </div>
-
-                    <div>
-                      <small>Monthly payment</small>
-                      <strong>$3,937.50</strong>
-                    </div>
-                  </div>
-
-                  <div className="workflow-checklist">
-                    {[
-                      ["Loan information", true],
-                      ["Borrower and property", true],
-                      ["Lender and servicing", true],
-                      ["Payment schedule", true],
-                      ["Document review", false],
-                    ].map(([label, complete]) => (
-                      <div
-                        className="workflow-check-row"
-                        key={label}
-                      >
-                        <div
-                          className={
-                            complete
-                              ? "workflow-check complete"
-                              : "workflow-check pending"
-                          }
-                        >
-                          {complete ? "✓" : "○"}
-                        </div>
-
-                        <span>{label}</span>
-
-                        <small>
-                          {complete ? "Complete" : "Pending"}
-                        </small>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="workflow-generate">
-                    Generate loan package →
-                  </div>
-
-                  <div className="workflow-demo-note">
-                    Illustrative workspace · Fictional loan data
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+            <Preview image="editor"/></div></section>
 
         <section className="workflow-benefits">
           <div className="workflow-container workflow-benefit-grid">

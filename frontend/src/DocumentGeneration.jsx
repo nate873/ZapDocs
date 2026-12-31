@@ -1,33 +1,8 @@
+import {STATES} from "./coverage"
 import { useState } from "react";
 import Header from "./Header";
 
-const packages = {
-  CA: {
-    name:"California", path:"/california-loan-documents",
-    description:"Prepare California notes, deeds of trust and related lender documents.",
-    docs:["Promissory note","Deed of trust","Related agreements","Configured supporting documents"]
-  },
-  FL: {
-    name:"Florida", path:"/florida-loan-documents",
-    description:"Prepare Florida secured notes, mortgages and supporting agreements.",
-    docs:["Secured promissory note","Mortgage","Related agreements","Guaranty","Configured supporting documents"]
-  },
-  TN: {
-    name:"Tennessee", path:"/tennessee-loan-documents",
-    description:"Prepare the available Tennessee promissory note and deed of trust together.",
-    docs:["Promissory note","Deed of trust"]
-  },
-  TX: {
-    name:"Texas", path:"/texas-loan-documents",
-    description:"Prepare the Texas business-purpose closing package for applicable transactions.",
-    docs:["Secured promissory note","Deed of trust","Loan and security agreement","Guaranty","Exhibit A template"]
-  },
-  GA: {
-    name:"Georgia", path:"/georgia-loan-documents",
-    description:"Prepare the Georgia business-purpose closing package using a security deed workflow.",
-    docs:["Secured promissory note","Security deed","Loan and security agreement","Guaranty","Exhibit A template"]
-  }
-};
+const packages=Object.fromEntries(STATES.map(state=>[state.code,{...state,description:"Prepare the available "+state.name+" package with a "+state.instrument.toLowerCase()+"."}]))
 
 const benefits = [
   ["layers", "Five-state closing packages", "Generate state-specific promissory notes, mortgages, deeds of trust, security deeds and supporting documents from one loan record."],
@@ -61,7 +36,7 @@ export default function DocumentGeneration({showHeader=true, onLaunch, onDemo, o
     <section className="section"><div className="wrap"><div className="section-intro"><div className="eyebrow">One record. Multiple outputs.</div><h2>Automate loan document preparation from one record.</h2><p>Reuse your saved borrower, lender, property and loan terms across the available closing documents. Reduce repetitive data entry and keep document review under your team's control.</p></div><div className="benefits">{benefits.map(([icon,title,copy])=><article className="benefit" key={title}><div className="benefit-icon"><Icon type={icon}/></div><h3>{title}</h3><p>{copy}</p></article>)}</div></div></section>
     <section className="section soft"><div className="wrap"><div className="eyebrow">Supported states</div><h2>Loan document packages available in five states.</h2><p>Choose the state-specific workflow for your real estate financing transaction.</p><div className="state-cards">{Object.entries(packages).map(([key,p])=><article className="state-card" key={key}><span className="pill">Available</span><h3>{p.name} loan documents</h3><p>{p.description}</p><ul>{p.docs.map(doc=><li key={doc}><Icon type="file"/>{doc}</li>)}</ul><div className="state-links"><a className="textlink" href={p.path}>{p.name} document details →</a>{key==="CA"&&<a className="textlink" href="/california-mlds-generator">California MLDS RE 882 and RE 885 →</a>}</div></article>)}</div><p className="legal">Package contents depend on the transaction and configured templates; confirm all required documents with your closing professionals.</p></div></section>
     <section className="section"><div className="wrap split"><div className="doc-stack">{standaloneDocs.map(([title,sub])=><div className="doc-item" key={title}><Icon type="file"/><div><strong>{title}</strong><small>{sub}</small></div></div>)}</div><div><div className="eyebrow">Flexible document outputs</div><h2>Generate a full package or an individual document.</h2><p>Prepare available servicing agreements and lender disclosures separately from the closing package. California users with eligible standalone-document access can generate RE 882 or RE 885 from dedicated MLDS buttons and download editable PDF forms.</p><p>Review and complete each form, verify the applicable disclosure, and check required attachments. Regenerate the documents after updating the underlying record.</p><div className="related"><a className="textlink" href="/california-mlds-generator">Explore the California MLDS generator →</a><a className="textlink" href="/document-outputs">See document outputs →</a></div></div></div></section>
-    <section className="section soft"><div className="wrap split"><div><div className="eyebrow">Smart Prelim Import</div><h2>Start your loan document workflow with AI-powered prelim extraction.</h2><p>Upload a preliminary title report PDF to suggest selected property details for a loan draft. Review and confirm the extracted address, county, parcel number and title order before using those details in your documents.</p><p>Available for California, Florida and Tennessee loan drafts where enabled. The feature does not determine title, ownership, lien priority or the legal suitability of a transaction.</p><div className="related"><a className="textlink" href="/ai-preliminary-title-report-extraction">Explore AI preliminary title report extraction →</a></div></div><div className="prelim-sample"><span className="pill">Illustrative extraction</span><h3>Preliminary title report</h3><p>Example property details suggested from an uploaded PDF.</p><div className="mock-grid">{[["Property address","123 Example Ave"],["Property city","Sacramento"],["County","Sacramento"],["APN","000-000-000"],["Title number","SAMPLE-1234"],["State","CA"]].map(([label,value])=><div className="mock-field" key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><p>Example only. Review extracted information against the source report before use.</p></div></div></section>
+    <section className="section soft"><div className="wrap split"><div><div className="eyebrow">Smart Prelim Import</div><h2>Start your loan document workflow with AI-powered prelim extraction.</h2><p>Upload a preliminary title report PDF to suggest selected property details for a loan draft. Review and confirm the extracted address, county, parcel number and title order before using those details in your documents.</p><p>Smart Prelim covers all five states. <a href="/supported-states">Check draft availability</a>. The feature does not determine title, ownership, lien priority or the legal suitability of a transaction.</p><div className="related"><a className="textlink" href="/ai-preliminary-title-report-extraction">Explore AI preliminary title report extraction →</a></div></div><div className="prelim-sample"><span className="pill">Illustrative extraction</span><h3>Preliminary title report</h3><p>Example property details suggested from an uploaded PDF.</p><div className="mock-grid">{[["Property address","123 Example Ave"],["Property city","Sacramento"],["County","Sacramento"],["APN","000-000-000"],["Title number","SAMPLE-1234"],["State","CA"]].map(([label,value])=><div className="mock-field" key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><p>Example only. Review extracted information against the source report before use.</p></div></div></section>
     <section className="section"><div className="wrap"><div className="eyebrow">How it works</div><h2>From loan information to document delivery.</h2><div className="steps">{[["Select state","Choose the applicable California, Florida, Tennessee, Texas or Georgia workflow."],["Enter loan information","Enter the agreed terms, parties and property details, or start with Smart Prelim Import where available."],["Preview documents","Review available previews and verify the terms."],["Download package","Export editable documents for independent review."]].map(([title,copy],i)=><article className="step" key={title}><b>0{i+1}</b><h3>{title}</h3><p>{copy}</p></article>)}</div><p className="legal">ZapDocs is document preparation software, not a law firm. Verify applicable disclosures, template language and legal requirements with qualified professionals before using generated documents.</p></div></section>
     <section className="final"><div className="wrap"><div><h2>Spend less time preparing private lending documents.</h2><p>Explore pricing or book a personalized walkthrough of ZapDocs.</p></div><div className="actions"><a className="btn" href="/demo">Book a Demo →</a><a className="textlink" href="/pricing">View pricing →</a></div></div></section>
 

@@ -11,7 +11,7 @@ const cases={
 }
 const questions={
   "/private-lenders":["What can I reuse on a repeat loan?","Start with the saved participant profile. Verify the payee and current address, then check the new note amount and dates independently.","/features/saved-profiles"],
-  "/broker-workflows":["Which documents can I prepare for investors?","Eligible California and Florida workspaces offer separate lender disclosure and servicing drafts. Check the lender names against approved funding instructions.","/investor-documents"],
+  "/broker-workflows":["Which documents can I prepare for investors?","Across five states, check your account for eligible lender disclosure and servicing drafts. Check the lender names against approved funding instructions.","/investor-documents"],
   "/loan-originators":["How do I hand off a changed closing date?","Update the saved loan, confirm the accrual period and regenerate affected drafts. Tell the closing reviewer which version replaces the earlier note.","/loan-closing-documents"],
   "/document-generation":["Does correcting a record change an earlier download?","Generate a new draft and replace the superseded copy in your closing file. Recheck the note and exhibits together.","/resources/automation"]
 }
@@ -33,7 +33,7 @@ function HomeAnswers(){
   const {plans}=usePublicPlans()
   return <section className="zd-library zd-extra">
     <h2>What does ZapDocs prepare?</h2>
-    <p>Private lenders and brokers can prepare promissory notes and state-specific mortgages, deeds of trust or security deeds. For eligible California and Florida files, prepare separate <a href="/investor-documents">lender disclosures and servicing agreements</a>.</p>
+    <p>Private lenders and brokers can prepare promissory notes and state-specific mortgages, deeds of trust or security deeds. For eligible files in all five states, explore <a href="/investor-documents">lender disclosures and servicing agreements</a>.</p>
     <h2>Can I import a title report?</h2>
     <p>Where enabled, <a href="/ai-preliminary-title-report-extraction">Smart Prelim Import</a> suggests property and title order fields from a PDF. Compare the values with the report and choose what to import. Have qualified professionals review title and closing documents.</p>
     <h2>How much does a package cost?</h2>
@@ -46,7 +46,7 @@ export function Highlights({path}){
   if(path==="/") return <HomeAnswers/>
   if(Object.hasOwn(cases,path)) return <section className="zd-library zd-extra">
     <a href="/resources/closing-checklist">See the loan closing checklist</a><h2>Fictional closing example</h2><p>{cases[path]}</p>
-    <p>{["/california-loan-documents","/florida-loan-documents"].includes(path)?"Eligible accounts can generate standalone lender disclosures and servicing agreements.":"Plan for a combined package. Separate investor disclosures and servicing drafts are not listed for this state."} Confirm transaction requirements with local counsel.</p>
+    <p>Product coverage includes Smart Prelim Import, lender disclosures and servicing agreements. <a href="/supported-states">Check current draft and standalone download options</a>. Confirm transaction requirements with local counsel.</p>
     <nav><a href="/supported-states">Compare coverage</a><a href="/pricing">Pricing</a><a href="/demo">Request a walkthrough</a></nav>
   </section>
   if(Object.hasOwn(questions,path)){

@@ -16,7 +16,7 @@ export default function Footer({ stateGuides, onLaunch, onLegal }) {
           <h4>Platform</h4>
           <div className="zl-footer-links">
             <a className="zl-footer-link" href="/tools">Free tools</a>
-            <a className="zl-footer-link" href="/resources">Resources</a>
+            <a className="zl-footer-link" href="/resources">ZapDocs Insights</a>
             <a className="zl-footer-link" href="/dossdocs-alternative">DossDocs alternative</a>
             <a className="zl-footer-link" href="/platform">Product overview</a>
             <a className="zl-footer-link" href="/features">Features</a>
