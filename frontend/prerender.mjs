@@ -77,6 +77,10 @@ for(const path of paths){
       graph.get(path).push(target)
     }
   }
+  for(const img of document.querySelectorAll('img[src^="/images/"]')){
+    assert(img.alt && Number(img.getAttribute("width"))>0 && Number(img.getAttribute("height"))>0,path+" "+img.outerHTML)
+    assert(readFileSync(output+new URL(img.src).pathname).length>0)
+  }
   const copy=document.documentElement.cloneNode(true)
   for(const node of copy.querySelectorAll("head script[type='application/ld+json']")){
     const data=JSON.parse(node.textContent)

@@ -1,3 +1,4 @@
+import {ReviewExample} from "./ReviewExample"
 import {PrelimDiagram,PrelimWalkthrough} from "./SmartPrelim"
 import { Checklist, Package, Preview, Steps, TileIcon } from "./Marketing"
 import { STATES } from "./coverage"
@@ -781,8 +782,8 @@ export default function LoanSeoPage({ path }) {
           <p>{page.intro}</p>
           <div className="zseo-actions">
             <a className="zseo-button zseo-primary"
-               href="/demo">
-              Request a Demo
+               href="/interactive-demo">
+              Try Interactive Demo
             </a>
             <a className="zseo-button zseo-secondary"
                href="/pricing">
@@ -806,6 +807,7 @@ export default function LoanSeoPage({ path }) {
       </section>
 
       {prelim&&<PrelimWalkthrough/>}
+      <ReviewExample path={path}/>
       {guide && (
         <section className="zseo-background">
           <div className="zseo-container zseo-section">

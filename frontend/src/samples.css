@@ -1,0 +1,7 @@
+.sample-pages{margin:28px auto;padding:clamp(16px,3vw,32px);background:#f5f7ff;border-radius:20px;color:#162651;text-align:left}
+.sample-pages button,.sample-pages summary{font:inherit;font-weight:600;color:#3147ac;cursor:pointer;padding:12px 16px}
+.sample-pages button{margin:4px 6px 4px 0;border:1px solid #ccd6fd;background:white;border-radius:24px}
+.sample-pages button[aria-pressed=true]{background:#4a40cf;color:white}
+.sample-pages details{background:white;border:1px solid #d8dff7;border-radius:12px;margin:12px 0}
+.sample-pages img{width:100%;height:auto;display:block;max-width:880px;margin:auto}
+.sample-pages a{display:inline-block;margin-top:12px;color:#3649c2;font-weight:650}

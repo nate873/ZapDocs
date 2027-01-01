@@ -1,3 +1,4 @@
+import {track} from "./metrics"
 import { useEffect, useRef, useState } from "react";
 import { useSiteSeo } from "./SiteSeo.js";
 
@@ -258,6 +259,7 @@ export default function InteractiveDemo() {
   function showPreview(event) {
     event.preventDefault();
     if (!loan) return;
+    if (!preview) track("demo_completed");
     setPreview(true);
     setActiveDoc("note");
   }
@@ -333,7 +335,7 @@ export default function InteractiveDemo() {
             <section className="zid-panel" aria-labelledby="zid-package-title">
               <h2 id="zid-package-title">{state.name} document workflow</h2>
               <p className="zid-sub">Preview the first page of an actual template using fictional loan information. California and Florida reference templates are available for comparison.</p>
-              <div className="zid-document-list">{documents.map(doc => <button key={doc.id} className="zid-doc-option" type="button" disabled={!preview || !loan} aria-pressed={preview && activeDoc === doc.id} onClick={() => setActiveDoc(doc.id)}>
+              <div className="zid-document-list">{documents.map(doc => <button key={doc.id} className="zid-doc-option" type="button" disabled={!preview || !loan} aria-pressed={preview && activeDoc === doc.id} onClick={() => {track("sample_viewed");setActiveDoc(doc.id)}}>
                 <span className="zid-doc-icon" aria-hidden="true"><svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 12h6M9 16h6"/></svg></span><span><strong>{doc.name}</strong><small>{doc.desc}</small></span><span className="zid-doc-arrow" aria-hidden="true">›</span>
               </button>)}</div>
               {preview && loan ? <>

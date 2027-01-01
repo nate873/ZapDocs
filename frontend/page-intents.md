@@ -4,6 +4,7 @@
 |---|---|
 | [/](https://zapdocs.app/) | Private & Hard Money Loan Document Software |
 | [/pricing](https://zapdocs.app/pricing) | ZapDocs Pricing – Loan Document Software for Private Lenders |
+| [/interactive-demo](https://zapdocs.app/interactive-demo) | Interactive Loan Document Software Demo |
 | [/demo](https://zapdocs.app/demo) | Book a Loan Document Software Demo |
 | [/privacy](https://zapdocs.app/privacy) | Privacy Policy |
 | [/terms](https://zapdocs.app/terms) | Terms of Use |
@@ -54,13 +55,15 @@
 | [/documents/security-deed](https://zapdocs.app/documents/security-deed) | Security deed Example for Private Lenders |
 | [/documents/guaranty](https://zapdocs.app/documents/guaranty) | Guaranty Example for Private Lenders |
 | [/documents/loan-and-security-agreement](https://zapdocs.app/documents/loan-and-security-agreement) | Loan and security agreement Example for Private Lenders |
+| [/documents/lender-disclosure](https://zapdocs.app/documents/lender-disclosure) | Lender disclosure Example for Private Lenders |
 | [/documents/servicing-agreement](https://zapdocs.app/documents/servicing-agreement) | Servicing agreement Example for Private Lenders |
 | [/lightning-docs-alternative](https://zapdocs.app/lightning-docs-alternative) | Lightning Docs Alternative for Private Lenders |
 | [/godocs-alternative](https://zapdocs.app/godocs-alternative) | GoDocs Alternative for Private Money Lenders |
 | [/the-mortgage-office-alternative](https://zapdocs.app/the-mortgage-office-alternative) | The Mortgage Office Alternative for Loan Documents |
 | [/loan-document-software-comparison](https://zapdocs.app/loan-document-software-comparison) | Private Lending Document Software Alternatives |
 | [/tools](https://zapdocs.app/tools) | Free private lending calculators |
-| [/resources](https://zapdocs.app/resources) | Private lending resource center |
+| [/resources](https://zapdocs.app/resources) | ZapDocs Insights and private lending guides |
+| [/pay-per-loan-document-software](https://zapdocs.app/pay-per-loan-document-software) | Pay-per-loan document software pricing comparison |
 | [/small-lenders](https://zapdocs.app/small-lenders) | Loan document software for small lenders |
 | [/investor-documents](https://zapdocs.app/investor-documents) | Investor document preparation for private loans |
 | [/loan-closing-documents](https://zapdocs.app/loan-closing-documents) | Loan closing document preparation |
@@ -70,6 +73,7 @@
 | [/tools/interest-only-payment-calculator](https://zapdocs.app/tools/interest-only-payment-calculator) | Interest-only payment calculator |
 | [/tools/balloon-payment-calculator](https://zapdocs.app/tools/balloon-payment-calculator) | Balloon payment calculator |
 | [/tools/prepaid-interest-calculator](https://zapdocs.app/tools/prepaid-interest-calculator) | Prepaid interest calculator |
+| [/tools/combined-loan-to-value-calculator](https://zapdocs.app/tools/combined-loan-to-value-calculator) | Combined loan-to-value calculator |
 | [/tools/loan-to-value-calculator](https://zapdocs.app/tools/loan-to-value-calculator) | Loan-to-value calculator |
 | [/tools/origination-fee-calculator](https://zapdocs.app/tools/origination-fee-calculator) | Origination fee calculator |
 | [/tools/loan-document-preparation-cost-calculator](https://zapdocs.app/tools/loan-document-preparation-cost-calculator) | Loan document preparation cost calculator |
@@ -77,10 +81,22 @@
 | [/resources/automation](https://zapdocs.app/resources/automation) | How private lenders automate loan documents |
 | [/resources/preparation-costs](https://zapdocs.app/resources/preparation-costs) | What does loan document preparation cost? |
 | [/resources/notes-and-deeds](https://zapdocs.app/resources/notes-and-deeds) | Promissory notes and deeds of trust |
-| [/resources/mortgage-vs-deed](https://zapdocs.app/resources/mortgage-vs-deed) | Mortgage versus deed of trust |
+| [/resources/mortgage-vs-deed](https://zapdocs.app/resources/mortgage-vs-deed) | Mortgage vs. deed of trust vs. security deed |
 | [/resources/california-mlds](https://zapdocs.app/resources/california-mlds) | California MLDS RE 882 and RE 885 |
 | [/resources/prelim-review](https://zapdocs.app/resources/prelim-review) | How to verify preliminary title report data extraction |
-| [/resources/interest-only](https://zapdocs.app/resources/interest-only) | Interest-only private money loans |
+| [/resources/interest-only](https://zapdocs.app/resources/interest-only) | Interest-only loans and balloon payments |
 | [/resources/multiple-investors](https://zapdocs.app/resources/multiple-investors) | Preparing loan documents for multiple investors |
 | [/resources/software-selection](https://zapdocs.app/resources/software-selection) | Choosing loan document software for a small lending team |
 | [/resources/business-purpose](https://zapdocs.app/resources/business-purpose) | Preparing business-purpose real estate loan documents |
+| [/resources/rehab-budget](https://zapdocs.app/resources/rehab-budget) | Fix-and-flip paperwork from purchase to final draw |
+| [/resources/bridge-exit](https://zapdocs.app/resources/bridge-exit) | Bridge loan documents and the exit calendar |
+| [/resources/combined-ltv](https://zapdocs.app/resources/combined-ltv) | LTV and combined LTV on the same property |
+| [/resources/florida-file](https://zapdocs.app/resources/florida-file) | Preparing a Florida private lending file |
+| [/resources/guarantor-review](https://zapdocs.app/resources/guarantor-review) | Personal guaranties and signer capacity |
+| [/resources/rental-file](https://zapdocs.app/resources/rental-file) | Organizing an investment property loan file |
+| [/resources/file-errors](https://zapdocs.app/resources/file-errors) | Catching errors after the closing date changes |
+| [/resources/file-intake](https://zapdocs.app/resources/file-intake) | How to organize borrower, lender and collateral records |
+| [/resources/reduce-rework](https://zapdocs.app/resources/reduce-rework) | Reducing the cost of repeat drafting |
+| [/resources/platform-trial](https://zapdocs.app/resources/platform-trial) | Comparing loan automation platforms with one test file |
+| [/resources/smart-import](https://zapdocs.app/resources/smart-import) | Inside ZapDocs Smart Prelim Import |
+| [/resources/preliminary-report](https://zapdocs.app/resources/preliminary-report) | What is a preliminary title report? |

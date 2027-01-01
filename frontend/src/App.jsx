@@ -1,7 +1,7 @@
 import {ZAP_STATE_PATHS} from "./statePaths"
 import {STATES} from "./coverage"
 import {LoanStateSelect,PortfolioFilters} from "./LoanStateSelect"
-import { Library, library, Highlights } from "./Library.jsx";
+import { Library, library, Highlights, HomeInsights } from "./Library.jsx";
 import { visit } from "./metrics.js";
 import Footer from "./Footer.jsx";
 import Settings from "./settings/Settings.jsx";
@@ -1719,7 +1719,7 @@ function ZapAnimatedOverview() {
       background: "linear-gradient(145deg, #e8efff, #e0f8ed 75%)",
       borderRadius: 24, boxSizing: "border-box"
     }}>
-      <img src="/images/marketing/dashboard-prelim-upload.webp"
+      <img width={1362} height={643} src="/images/marketing/dashboard-prelim-upload.webp"
         alt="ZapDocs dashboard showing the Smart Prelim upload interface and loan overview"
         loading="lazy" decoding="async"
         style={{ display: "block", width: "100%", height: "auto", background: "#fff",
@@ -1758,7 +1758,7 @@ function ZapStateDocumentMap() {
         @media(prefers-reduced-motion:reduce) { .zl-state-library .zsm-state.available { animation:none; } }
       `}</style>
       <div className="zl-library-heading">Explore documents by state</div>
-      <p className="zl-library-note" style={{marginTop:0}}>Select a highlighted state to explore its document package and availability.</p>
+      <p className="zl-library-note" style={{marginTop:0}}>Select a state to view its documents.</p>
       <svg className="zsm-map" viewBox="0 0 580 340" aria-label="Interactive map of contiguous U.S. states showing available document workflows">
         {ZAP_STATE_PATHS.map(([code, path]) => {
           const item = ZAP_STATE_DOCUMENTS[code];
@@ -1778,10 +1778,10 @@ function ZapStateDocumentMap() {
       </div>
       <div className="zsm-docs" aria-live="polite">
         <h3>{active.name} documents</h3>
-        <p className="zsm-status">Available document workflow</p>
+        <p className="zsm-status">Available</p>
         <ul className="zl-library-pills">{active.documents.map(name=><li key={name}>{name}</li>)}</ul>
       </div>
-      <p className="zl-library-note">Document availability varies by loan and package. Some documents are included in the combined file rather than offered separately. All packages, including any draft-marked templates, require independent review before use.</p>
+      <p className="zl-library-note">Documents vary by loan and package; some are included in a combined file. Independent review is required before use.</p>
     </div>
   );
 }
@@ -3507,7 +3507,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                 <p className="zl-kicker">Private lending document automation</p>
                 <h1>Loan Document Software for Private &amp; Hard Money Lenders</h1>
                 <p className="zl-hero-sub">
-                  Prepare notes and security instruments from one saved loan. Review suggested title details where AI import is enabled, then generate closing drafts for your team to check.
+                  Generate state-specific loan document drafts from one saved record. Import title details with AI where available.
                 </p>
                 <div className="zl-hero-actions">
                   <a className="zl-btn zl-btn-primary" href="/interactive-demo" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Try Interactive Demo</a>
@@ -3530,7 +3530,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                   ["/images/marketing/deed-of-trust.webp", "California deed of trust"],
                 ].map(([src, label]) => (
                   <figure key={src}>
-                    <img src={src} alt={`ZapDocs sample ${label}`} loading="eager" decoding="async" />
+                    <img width={1836} height={2376} src={src} alt={`ZapDocs sample ${label}`} loading="eager" decoding="async" />
                   </figure>
                 ))}
                 </div>
@@ -3552,37 +3552,35 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                 Smart Prelim Import
               </div>
               <h2 className="zd-ai-heading" id="zd-ai-title">
-                Upload a preliminary title report. <span>Start with AI-extracted property details.</span>
+                Upload your preliminary title report. <span>Let AI suggest property details.</span>
               </h2>
               <p className="zd-ai-lead">
-                Review suggested address, APN, county and title order details from a supported PDF, then import selected fields into a loan draft. Confirm the information against the source report before generating documents.
+                AI suggests address, APN, county and title order details. Verify the source PDF, then import selected fields.
               </p>
               <a className="zd-ai-button" href="/ai-preliminary-title-report-extraction">
                 Explore AI prelim extraction <span aria-hidden="true">→</span>
               </a>
-              <p className="zd-ai-availability">Coverage spans all five states. <a href="/supported-states">Check current import options</a>.</p>
+              <p className="zd-ai-availability">Five-state coverage. <a href="/supported-states">Check import availability</a>.</p>
             </div>
             <figure className="zd-ai-preview zd-actual-prelim">
               <div className="zd-actual-prelim-source">
                 <div>
                   <span className="zd-actual-prelim-label">Source title report</span>
                   <div className="zd-actual-prelim-pages">
-                    <img src="/images/marketing/prelim-page-02.webp" alt="Sample preliminary title report, property and title order information" loading="lazy" decoding="async" />
-                    <img src="/images/marketing/prelim-page-04.webp" alt="Sample title report page showing parcel and legal description information" loading="lazy" decoding="async" />
+                    <img width={1224} height={1584} src="/images/marketing/prelim-page-02.webp" alt="Sample preliminary title report, property and title order information" loading="lazy" decoding="async" />
+                    <img width={1224} height={1584} src="/images/marketing/prelim-page-04.webp" alt="Sample title report page showing parcel and legal description information" loading="lazy" decoding="async" />
                   </div>
                 </div>
                 <span className="zd-actual-prelim-arrow" aria-hidden="true">↓</span>
               </div>
               <div className="zd-actual-prelim-review">
-                <span className="zd-actual-prelim-label">Review extracted information in ZapDocs</span>
-                <img className="zd-actual-prelim-screen" src="/images/marketing/prelim-extraction.webp" alt="ZapDocs Smart Prelim Import review interface with editable property information and source page references" loading="lazy" decoding="async" />
+                <span className="zd-actual-prelim-label">Review in ZapDocs</span>
+                <img width={1364} height={647} className="zd-actual-prelim-screen" src="/images/marketing/prelim-extraction.webp" alt="ZapDocs Smart Prelim Import review interface with editable property information and source page references" loading="lazy" decoding="async" />
               </div>
-              <figcaption>Example workflow. Review extracted details against the original report before applying them.</figcaption>
+              <figcaption>Sample workflow. Verify details against the source report.</figcaption>
             </figure>
           </div>
         </section>
-
-        <Highlights path="/" />
 
         <section className="zl-connect" id="teams">
           <div className="zl-connect-grid">
@@ -3590,18 +3588,16 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
 
             <div className="zl-connect-copy">
               <div className="zl-eyebrow">Built for private lending teams</div>
-              <h2>Keep every deal, party, and document connected.</h2>
+              <h2>Every deal in one workspace.</h2>
               <p>
-                ZapDocs keeps the information behind a private loan in one structured workspace,
-                so your team can move from deal terms to finished documents without rebuilding
-                the same file over and over.
+                Manage loan terms, parties and documents in one place.
               </p>
 
               <div className="zl-connect-list">
-                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Reuse one saved loan record instead of retyping the same terms into every document.</span></div>
-                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Choose from state-specific document workflows in Florida, California, Tennessee, Texas and Georgia.</span></div>
-                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Generate a complete package or the lender-facing document you need for the transaction.</span></div>
-                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Return to a saved deal, update the data, and regenerate documents when terms change.</span></div>
+                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Enter loan details once.</span></div>
+                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>State-specific workflows across five supported states.</span></div>
+                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Generate packages or available individual documents.</span></div>
+                <div className="zl-connect-item"><span className="zl-connect-check">✓</span><span>Update saved loans and regenerate documents.</span></div>
               </div>
 
               <button className="zl-connect-btn" onClick={() => scrollTo("platform")}>Explore the platform</button>
@@ -3612,8 +3608,8 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
         <section className="zl-section zl-section-soft" id="platform">
           <div className="zl-section-inner">
             <div className="zl-section-head">
-              <div><div className="zl-eyebrow">The ZapDocs platform</div><h2>Document preparation without the repetitive work.</h2></div>
-              <p className="zl-section-lead">Keep the data your documents depend on in one place, then generate the right set of files from that same record whenever the deal changes. <a href="/features" style={{color:"inherit",textDecoration:"underline"}}>Explore ZapDocs features.</a></p>
+              <div><div className="zl-eyebrow">The ZapDocs platform</div><h2>Enter once. Generate documents.</h2></div>
+              <p className="zl-section-lead">Save loan details once and update documents as terms change. <a href="/features" style={{color:"inherit",textDecoration:"underline"}}>Explore ZapDocs features.</a></p>
             </div>
 
             <div className="zl-process" aria-label="How ZapDocs works">
@@ -3622,25 +3618,25 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20H4V4h12v5M10 14l8-8 3 3-8 8-4 1z"/></svg></div>
                 <span className="zl-process-number">01</span>
                 <h4>Enter the deal</h4>
-                <p>Add borrower and lender details, property information, loan terms and payment schedules.</p>
+                <p>Enter parties, property, terms and payment dates.</p>
               </li>
               <li className="zl-process-step">
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v17M5 21h14M4 7h16M6 7l-4 8h8L6 7zm12 0-4 8h8l-4-8z"/></svg></div>
                 <span className="zl-process-number">02</span>
                 <h4>Match the state</h4>
-                <p>Select Florida, California, Tennessee, Texas or Georgia to prepare a state-specific document package.</p>
+                <p>Choose Florida, California, Tennessee, Texas or Georgia.</p>
               </li>
               <li className="zl-process-step">
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v14h12M10 8h7M10 12h7M10 15h4"/></svg></div>
                 <span className="zl-process-number">03</span>
                 <h4>Generate documents</h4>
-                <p>Build the closing package or available individual lender documents from your saved loan data.</p>
+                <p>Generate a package or available individual documents.</p>
               </li>
               <li className="zl-process-step">
                 <div className="zl-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></div>
                 <span className="zl-process-number">04</span>
                 <h4>Download and review</h4>
-                <p>Download your files, review them with your closing team and prepare for closing.</p>
+                <p>Download and review with your closing team.</p>
               </li>
             </ol>
             </div>
@@ -3651,11 +3647,11 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           <div className="zl-section-inner zl-workflow">
             <div>
               <div className="zl-eyebrow">A cleaner workflow</div>
-              <h2>From loan terms to closing docs in three steps.</h2>
+              <h2>From loan terms to closing documents.</h2>
               <div className="zl-workflow-list">
-                <div className="zl-workflow-item"><div className="zl-step">1</div><div><strong>Create the loan record</strong><span>Name the file, choose the state and keep the transaction organized from the start.</span></div></div>
-                <div className="zl-workflow-item"><div className="zl-step">2</div><div><strong>Complete the deal fields</strong><span>Add terms, parties, property details, disclosures and the payment schedule in one structured workspace.</span></div></div>
-                <div className="zl-workflow-item"><div className="zl-step">3</div><div><strong>Generate the documents</strong><span>Save the current loan data and produce the output package that matches the file.</span></div></div>
+                <div className="zl-workflow-item"><div className="zl-step">1</div><div><strong>Create the loan record</strong><span>Name the loan and choose the state.</span></div></div>
+                <div className="zl-workflow-item"><div className="zl-step">2</div><div><strong>Complete the deal fields</strong><span>Enter parties, property, terms and disclosures.</span></div></div>
+                <div className="zl-workflow-item"><div className="zl-step">3</div><div><strong>Generate the documents</strong><span>Save the loan and generate your package.</span></div></div>
               </div>
             </div>
 
@@ -3670,7 +3666,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                       <span className="zl-window-dot" /><span className="zl-window-dot" /><span className="zl-window-dot" />
                       <div className="zl-window-url">{label}</div>
                     </div>
-                    <img src={src} alt={`ZapDocs ${label}`} loading="lazy" decoding="async" />
+                    <img width={src.includes("loans-list")?1343:1345} height={src.includes("loans-list")?620:647} src={src} alt={`ZapDocs ${label}`} loading="lazy" decoding="async" />
                   </div>
                 ))}
               </div>
@@ -3682,12 +3678,12 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           <div className="zl-section-inner zl-dark-grid">
             <div>
               <div className="zl-eyebrow">Document library</div>
-              <h2>One loan record. State-specific closing documents.</h2>
-              <p className="zl-section-lead" style={{ marginLeft: 0, marginTop: 22 }}>Prepare state-specific private lending documents from the same transaction data, without starting from scratch for every agreement.</p>
+              <h2>One record. State-specific closing documents.</h2>
+              <p className="zl-section-lead" style={{ marginLeft: 0, marginTop: 22 }}>Generate state-specific private lending documents from one saved loan.</p>
               <div className="zl-dark-list">
-                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Florida, California and Tennessee closing packages.</span></div>
-                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Texas deed-of-trust and Georgia security-deed document packages.</span></div>
-                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Separate servicing agreements and lender disclosures where applicable.</span></div>
+                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Florida, California and Tennessee packages.</span></div>
+                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Texas deeds of trust and Georgia security deeds.</span></div>
+                <div className="zl-dark-item"><span className="zl-dark-check">✓</span><span>Servicing agreements and lender disclosures where available.</span></div>
               </div>
             </div>
             <div>
@@ -3700,20 +3696,21 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
           </div>
         </section>
 
+        <HomeInsights />
+
         <section className="zl-final" id="final">
           <div className="zl-final-box">
             <div className="zl-final-shape zl-final-shape-left" aria-hidden="true" />
             <div className="zl-final-shape zl-final-shape-right" aria-hidden="true" />
 
             <div className="zl-final-content">
-              <div className="zl-final-kicker">Ready to simplify your closing workflow?</div>
+              <div className="zl-final-kicker">Get started</div>
               <h2>Generate your next loan package with ZapDocs.</h2>
               <p>
-                Start with one loan record, keep the deal organized, and generate the documents
-                you need without rebuilding the same file from scratch.
+                Prepare your first loan package.
               </p>
               <button className="zl-trial-btn" onClick={() => window.location.assign("/signup")}>Create account</button>
-              <div className="zl-trial-note">Open the workspace and create your first loan.</div>
+              <div className="zl-trial-note">Create your first loan record.</div>
             </div>
           </div>
         </section>

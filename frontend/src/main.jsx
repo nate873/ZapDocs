@@ -17,7 +17,7 @@ import { RESOURCE_PAGE_PATHS } from "./PublicResources"
 import { COMPARISON_ROUTES } from "./App"
 import { library } from "./Library"
 window.dispatchEvent(new CustomEvent("zapdocs:routes", {detail:[
-  "/", "/pricing", "/demo", "/privacy", "/terms", "/accessibility",
+  "/", "/pricing", "/interactive-demo", "/demo", "/privacy", "/terms", "/accessibility",
   ...sitePaths, ...SEO_PAGE_PATHS, ...RESOURCE_PAGE_PATHS,
   ...Object.keys(COMPARISON_ROUTES), ...Object.keys(library)
 ]}))

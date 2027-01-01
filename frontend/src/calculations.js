@@ -36,6 +36,12 @@ export const tools = {
       if(![360,365,366].includes(y)) throw Error("Use 360, 365 or 366 days.")
       return {"Per day":p*r/100/y,"Prepaid interest":p*r/100*d/y}
     }],
+  "combined-loan-to-value": ["Combined loan-to-value",[principal,["Other retained secured balances ($)",40000],["Property value ($)",320000,0.01]],
+    "Measure total secured balances against a single property valuation, including a proposed loan and retained liens.",
+    "Add the proposed principal and other retained balances, divide by the property value and multiply by 100. Exclude debt paid off at closing.",
+    "A $240,000 loan plus a $40,000 retained balance on a $320,000 property gives 87.50% CLTV.",
+    "What about unused credit lines?", "This illustration uses balances. Confirm the required treatment of credit limits and the valuation date with the lender.",
+    (p,b,v)=>({"Combined debt":p+b,"CLTV (%)":100*(p+b)/v})],
   "loan-to-value": ["Loan-to-value",[principal,["Property value ($)",320000,0.01]],
     "Measure one loan against the property value you select.",
     "Divide principal by property value and multiply by 100.",

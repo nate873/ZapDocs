@@ -3,12 +3,13 @@ import assert from "node:assert/strict"
 import {tools,calculate} from "../src/calculations.js"
 import {resolvePricingPlans,estimatePlanCost} from "../src/plans.js"
 
-test("worked examples for all seven tools",()=>{
+test("worked examples for all eight tools",()=>{
   const expected={
     "hard-money":[2000,4800,28800],
     "interest-only-payment":[2000,240000],
     "prepaid-interest":[24000/365,360000/365],
     "loan-to-value":[75],
+    "combined-loan-to-value":[280000,87.5],
     "origination-fee":[4800],
     "loan-document-preparation-cost":[725]
   }

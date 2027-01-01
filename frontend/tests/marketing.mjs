@@ -41,9 +41,42 @@ for(const width of [1440,375]){
    })
    if(issues.length)errors.push([path,width,...issues])
    if(process.env.CAPTURE && ["/","/pricing","/features","/platform","/supported-states","/loan-workflow","/ai-preliminary-title-report-extraction","/resources","/tools/hard-money-calculator","/california-loan-documents","/small-lenders","/dossdocs-alternative"].includes(path))await page.screenshot({path:".qa/"+(path.split("/").pop()||"home")+width+".png"})
+   await page.evaluate(()=>Promise.all([...document.querySelectorAll(".journal-img")].map(img=>{
+     img.loading="eager"
+     return img.decode()
+   })))
+   if(path==="/pay-per-loan-document-software"){
+     const input=page.locator("#package-cost input")
+     await input.fill("0")
+     assert(await page.getByText(/Enter a whole number/).isVisible())
+     await input.fill("2")
+     assert.equal(await page.locator("#package-cost tbody tr").count(),3)
+   }
+   if(path==="/interactive-demo"){
+     await page.locator(".zid-panel button[type=submit]").click()
+     await page.locator(".zid-doc-option").last().click()
+     await page.getByRole("button",{name:/Enlarge preview/}).click()
+     assert(await page.locator("dialog").isVisible())
+     await page.keyboard.press("Escape")
+   }
+   if(path==="/sample-documents"){
+     for(const tab of await page.locator(".sample-pages button").all()){
+       await tab.click()
+       for(const detail of await page.locator(".sample-pages details").all()){
+         await detail.locator("summary").click()
+         await detail.locator("img").evaluate(img=>{img.loading="eager";return img.decode()})
+       }
+     }
+   }
    if(path==="/resources"){
+     await page.getByRole("button",{name:/Load more guides/}).click()
+     assert.equal(await page.locator(".journal-grid article").count(),18)
+     await page.locator(".journal-sort select").selectOption("oldest")
+     assert.equal(await page.locator(".journal-grid time").first().textContent(),"2026-12-30")
      await page.getByRole("button",{name:"Title & escrow",exact:true}).click()
      assert.equal(await page.locator(".mk-cards article").count(),2)
+     await page.getByRole("searchbox").fill("RE 882")
+     assert.equal(await page.locator(".mk-cards article").count(),0)
      await page.getByRole("button",{name:"All topics"}).click()
      await page.getByRole("searchbox").fill("RE 882")
      assert.equal(await page.locator(".mk-cards article").count(),1)

@@ -5,6 +5,9 @@ export function track(event, source="direct"){
 }
 export function visit(screen){
   if(["admin","app","not-found"].includes(screen)) return
+  const event={"/interactive-demo":"demo_opened","/demo":"booking_started","/signup":"signup_started"}[screen]
+  if(typeof event==="string") track(event)
+  if(screen?.startsWith("/resources/")) track("article_viewed")
   if(document.referrer && new URL(document.referrer).origin===location.origin && screen!=="/pricing") return
   const host=document.referrer ? new URL(document.referrer).hostname : ""
   const source=/(^|\.)(chatgpt\.com|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/.test(host) ? "ai" :

@@ -1,3 +1,4 @@
+import {Samples} from "./Samples"
 import { STATES } from "./coverage"
 import {StateShape,CoverageMap} from "./StateArt"
 import { Preview, TileIcon } from "./Marketing"
@@ -54,14 +55,15 @@ const DOCUMENTS = [
   { slug: "deed-of-trust", name: "Deed of trust", summary: "Review collateral, borrower and trustee information used in available deed-of-trust workflows.", codes: ["CA","TN","TX"], fields: [["Borrower", "Example Borrower LLC"],["Beneficiary", "Example Lender LLC"],["Trustee", "Example Trustee"],["Property", "Fictional investment property"],["Legal description", "Verify from source documents"]], review: ["Confirm the property description and transaction parties.", "Independently verify trustee information and intended lien arrangements.", "Review the state-specific draft with qualified professionals."], links: ["/california-loan-documents","/tennessee-loan-documents","/texas-loan-documents"] },
   { slug: "mortgage", name: "Mortgage", summary: "Explore the Florida mortgage workflow and collateral information to verify before closing.", codes: ["FL"], fields: [["Mortgagor", "Example Borrower LLC"],["Mortgagee", "Example Lender LLC"],["Secured property", "Fictional Florida property"],["Principal", "$450,000"],["Collateral description", "Verify from source documents"]], review: ["Review borrower, lender and collateral facts.", "Compare the mortgage draft with the approved note terms.", "Obtain qualified review of transaction-specific requirements."], links: ["/florida-loan-documents","/business-purpose-loan-documents"] },
   { slug: "security-deed", name: "Security deed", summary: "Explore the available Georgia security-deed package and the property and party data used in it.", codes: ["GA"], fields: [["Borrower", "Example Borrower LLC"],["Lender", "Example Lender LLC"],["Property", "Fictional Georgia property"],["Principal", "$450,000"],["Legal description", "Verify from source documents"]], review: ["Check the property identification and legal description.", "Verify parties, capacities and financing terms.", "Have the Georgia package reviewed before closing."], links: ["/georgia-loan-documents","/business-purpose-loan-documents"] },
-  { slug: "guaranty", name: "Guaranty", summary: "Explore the guarantor information used in the available Texas and Georgia combined workflows.", codes: ["TX","GA"], fields: [["Borrower", "Example Borrower LLC"],["Guarantor", "Example Guarantor"],["Lender", "Example Lender LLC"],["Related loan", "Fictional package"],["Scope", "Review negotiated guaranty terms"]], review: ["Verify who is intended to guarantee the loan.", "Review the actual scope and any transaction-specific limitations.", "Confirm the applicable state package and qualified legal review."], links: ["/texas-loan-documents","/georgia-loan-documents"] },
-  { slug: "loan-and-security-agreement", name: "Loan and security agreement", summary: "Review party and loan information for the available Texas and Georgia package components.", codes: ["TX","GA"], fields: [["Borrower", "Example Borrower LLC"],["Lender", "Example Lender LLC"],["Loan amount", "$450,000"],["Collateral", "Fictional investment property"],["Special terms", "Review separately"]], review: ["Confirm the financing terms and collateral facts.", "Check against the note and security instrument.", "Identify extra agreements or negotiated provisions requiring qualified review."], links: ["/texas-loan-documents","/georgia-loan-documents"] },
-  { slug: "servicing-agreement", name: "Servicing agreement", summary: "Explore servicing agreement preparation for all five supported states, subject to workspace access.", codes: ["CA","FL","GA","TN","TX"], fields: [["Lender", "Example Lender LLC"],["Servicer", "Example Servicer"],["Related loan", "Fictional loan record"],["Servicing instructions", "Verify agreed information"],["Access", "Eligible workspace access"]], review: ["Verify parties and agreed servicing information.", "Review fees and responsibilities in the actual draft.", "Confirm plan access and obtain appropriate review."], links: ["/california-loan-documents","/florida-loan-documents","/servicing-teams"] },
+  { slug: "guaranty", name: "Guaranty", summary: "Explore the guarantor information used in the available Florida, Tennessee, Texas and Georgia combined workflows.", codes: ["FL","TN","TX","GA"], fields: [["Borrower", "Example Borrower LLC"],["Guarantor", "Example Guarantor"],["Lender", "Example Lender LLC"],["Related loan", "Fictional package"],["Scope", "Review negotiated guaranty terms"]], review: ["Verify who is intended to guarantee the loan.", "Review the actual scope and any transaction-specific limitations.", "Confirm the applicable state package and qualified legal review."], links: ["/texas-loan-documents","/georgia-loan-documents"] },
+  { slug: "loan-and-security-agreement", name: "Loan and security agreement", summary: "Review party and loan information for the available Florida, Tennessee, Texas and Georgia package components.", codes: ["FL","TN","TX","GA"], fields: [["Borrower", "Example Borrower LLC"],["Lender", "Example Lender LLC"],["Loan amount", "$450,000"],["Collateral", "Fictional investment property"],["Special terms", "Review separately"]], review: ["Confirm the financing terms and collateral facts.", "Check against the note and security instrument.", "Identify extra agreements or negotiated provisions requiring qualified review."], links: ["/texas-loan-documents","/georgia-loan-documents"] },
+  { slug: "lender-disclosure", name: "Lender disclosure", summary: "Prepare a separate disclosure from the approved California or Florida lender record. Confirm access and form applicability before release.", codes: ["CA","FL"], fields: [["Lender","Example Capital LLC"],["Loan","Sample 001"],["Principal","$240,000"]], review: ["Match each investor to the approved allocation.", "Check addresses and fees against the source instructions.", "Confirm the correct recipient and obtain professional review separately from borrower disclosures."], links: ["/investor-documents","/broker-workflows"] },
+  { slug: "servicing-agreement", name: "Servicing agreement", summary: "Explore servicing agreement preparation for California and Florida, subject to workspace access.", codes: ["CA","FL"], fields: [["Lender", "Example Lender LLC"],["Servicer", "Example Servicer"],["Related loan", "Fictional loan record"],["Servicing instructions", "Verify agreed information"],["Access", "Eligible workspace access"]], review: ["Verify parties and agreed servicing information.", "Review fees and responsibilities in the actual draft.", "Confirm plan access and obtain appropriate review."], links: ["/california-loan-documents","/florida-loan-documents","/servicing-teams"] },
 ];
 
 const META = {
   "/features": { name: "Features", title: "Private Lending Loan Document Software Features", description: "Explore ZapDocs document generation, AI preliminary title report import, document previews, saved profiles, California MLDS tools and state coverage." },
-  "/supported-states": { name: "State coverage", title: "Supported States for Private Lending Loan Documents", description: "Compare state-specific loan documents in California, Florida, Georgia, Tennessee and Texas. All five offer Smart Prelim Import, servicing agreements and lender disclosures." },
+  "/supported-states": { name: "State coverage", title: "Supported States for Private Lending Loan Documents", description: "Compare state-specific loan documents in California, Florida, Georgia, Tennessee and Texas. Check import, package and standalone options by state." },
   "/sample-documents": { name: "Sample document library", title: "Private Lending Sample Loan Document Library", description: "Explore fictional field examples for loan notes, deeds of trust, mortgages, security deeds, guaranties and related ZapDocs document workflows." },
   ...FEATURE_DETAILS,
   ...Object.fromEntries(DOCUMENTS.map(doc => ["/documents/" + doc.slug, {
@@ -255,7 +257,7 @@ function StateCoverage({page}) {
             <div className="zpr-sc-hero-copy">
               <div className="zpr-sc-hero-label"><MapPin size={16} aria-hidden="true"/>{STATES.length} supported states</div>
               <h1>State-specific loan documents for <span>private lenders.</span></h1>
-              <p className="zpr-lead">Prepare loan document packages, servicing agreements and lender disclosures in California, Florida, Georgia, Tennessee and Texas. Smart Prelim Import is available across all five states.</p>
+              <p className="zpr-lead">Prepare loan document packages in California, Florida, Georgia, Tennessee and Texas. California and Florida also offer separate servicing agreements and lender disclosures.</p>
               <div className="zpr-actions">
                 <a className="zpr-button primary" href="#state-packages">Explore supported states <ArrowRight size={17} aria-hidden="true"/></a>
                 <a className="zpr-button secondary" href="/demo">Book a demo</a>
@@ -275,7 +277,7 @@ function StateCoverage({page}) {
 
       <div className="zpr-wrap coverage-note">Product coverage spans five states. Confirm availability for your account and transaction. This workspace version offers direct Smart Prelim draft creation for CA, FL and TN, and separate lender disclosure and servicing downloads for CA and FL.</div>
       <section className="zpr-wrap zpr-section zpr-sc-shared" aria-labelledby="shared-coverage-heading">
-        <div className="zpr-sc-heading-row"><h2 id="shared-coverage-heading">Core loan document tools</h2><span className="zpr-sc-all-states"><CheckCircle2 size={17} aria-hidden="true"/>Available in all five states</span></div>
+        <div className="zpr-sc-heading-row"><h2 id="shared-coverage-heading">Core loan document tools</h2><span className="zpr-sc-all-states"><CheckCircle2 size={17} aria-hidden="true"/>Availability varies by state</span></div>
         <div className="zpr-sc-shared-grid">
           <article><span className="zpr-sc-feature-icon"><ScanText size={23} aria-hidden="true"/></span><div><h3>Smart Prelim Import</h3><p>Extract and review information from supported preliminary title report PDFs before importing it into a loan.</p><a href="/ai-preliminary-title-report-extraction">Explore Smart Prelim Import <ArrowRight size={15} aria-hidden="true"/></a></div></article>
           <article><span className="zpr-sc-feature-icon"><Files size={23} aria-hidden="true"/></span><div><h3>Servicing agreements</h3><p>Prepare servicing agreement drafts using saved loan, lender and servicer information.</p><a href="/documents/servicing-agreement">Explore servicing agreements <ArrowRight size={15} aria-hidden="true"/></a></div></article>
@@ -293,7 +295,7 @@ function StateCoverage({page}) {
 
       <section className="zpr-wrap zpr-section zpr-sc-comparison" id="coverage">
         <h2>Compare state coverage</h2>
-        <p className="zpr-sc-section-intro">Smart Prelim Import, servicing agreements and lender disclosures are available for every supported state.</p>
+        <p className="zpr-sc-section-intro">Standalone downloads depend on the state and workspace access.</p>
         <div className="zpr-table-scroll zpr-sc-table-shell" role="region" aria-label="State coverage comparison" tabIndex={0}>
           <table className="zpr-table zpr-sc-table">
             <thead><tr><th scope="col">State</th><th scope="col">Security instrument</th><th scope="col">Smart Prelim Import</th><th scope="col">Servicing agreement</th><th scope="col">Lender disclosures</th><th scope="col">CA MLDS RE 882 / 885</th></tr></thead>
@@ -301,8 +303,8 @@ function StateCoverage({page}) {
               <th scope="row"><a className="zpr-sc-table-state" href={state.path}><span className="zpr-state-code">{state.code}</span>{state.name}</a></th>
               <td>{state.instrument}</td>
               <td>{state.prelim ? <CoverageCheck>Available</CoverageCheck> : <span>Not listed</span>}</td>
-              <td><CoverageCheck>Available</CoverageCheck></td>
-              <td><CoverageCheck>Available</CoverageCheck></td>
+              <td>{state.docs.includes("Servicing agreement")?<CoverageCheck>Available</CoverageCheck> :"Unavailable"}</td>
+              <td>{state.docs.includes("Servicing agreement")?<CoverageCheck>Available</CoverageCheck> :"Unavailable"}</td>
               <td>{state.code === "CA" ? <a className="zpr-sc-inline-link" href="/california-mlds-generator"><CoverageCheck>Available</CoverageCheck></a> : <span className="zpr-sc-na">Not applicable</span>}</td>
             </tr>)}</tbody>
           </table>
@@ -320,10 +322,10 @@ function DocumentLibrary({page}) {
   const results = DOCUMENTS.filter(doc=>(state==="all"||doc.codes.includes(state)) &&
     (doc.name+" "+doc.summary).toLowerCase().includes(query.trim().toLowerCase()));
   return <>
-    <ResourceHero page={page} heading="Explore the loan document library."
+    <ResourceHero page={page} heading="Explore sample loan documents."
       actions={<><a className="zpr-button primary" href="#document-library">Browse documents</a><a className="zpr-button secondary" href="/supported-states">Compare state coverage</a></>}
       aside={<FieldPreview title="Promissory note · illustration" fields={DOCUMENTS[0].fields}/>}>
-      Browse fictional field illustrations and document preparation workflows for private lending. Learn what information to review and which states offer the related workflow.
+      Browse fictional samples and document preparation workflows for private lending. Learn what information to review and which states offer the related workflow.
     </ResourceHero>
     <section className="zpr-wrap zpr-section" id="document-library">
       <h2>Browse document examples</h2>
@@ -333,6 +335,7 @@ function DocumentLibrary({page}) {
         <label>State<select value={state} onChange={e=>setState(e.target.value)}><option value="all">All supported states</option>{STATES.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
         <button type="button" className="zpr-button secondary" onClick={()=>{setQuery("");setState("all");}}>Reset filters</button>
       </div>
+      {!query.trim()&&<Samples state={state}/>}
       <p className="zpr-results" aria-live="polite">{results.length} {results.length===1?"document":"documents"}</p>
       <div className="zpr-grid">{results.map(doc=><article className="zpr-card zpr-document-card" key={doc.slug}>
         <div className="zpr-document-thumbnail" aria-hidden="true"><div className="zpr-paper"><span>{doc.name}</span><i/><i/><i/><i/></div></div>
@@ -341,7 +344,7 @@ function DocumentLibrary({page}) {
       </article>)}</div>
       {!results.length && <p className="zpr-empty">No documents match these filters. Try another search or select all supported states.</p>}
       <section className="zpr-mls"><h3>Looking for California disclosure forms?</h3><p>Explore the separate editable MLDS RE 882 and RE 885 workflow.</p><a className="zpr-link" href="/california-mlds-generator">California MLDS generator →</a></section>
-      <ReviewNote>All examples are fictional field illustrations, not legal forms or generated document files. Obtain qualified review of real loan documents before use.</ReviewNote>
+      <ReviewNote>All examples use fictional data and are for review only. Obtain qualified review of real loan documents before use.</ReviewNote>
     </section>
   </>;
 }
@@ -354,13 +357,14 @@ function DocumentDetail({page,doc}) {
       {doc.summary} The details shown are fictional illustrations, not a legally operative or generated document.
     </ResourceHero>
     <section className="zpr-wrap zpr-section">
+      <Samples doc={doc.slug}/>
       <h2>Where this document workflow is available</h2>
       <div className="zpr-grid three">
         {doc.codes.map(code=>{const state=stateFor(code);return <article className="zpr-card" key={code}><p className="zpr-category">{code}</p><h3>{state.name}</h3><p>{state.note}</p><a className="zpr-link" href={state.path}>View {state.name} coverage →</a></article>;})}
       </div>
       <h2 className="zpr-spaced-heading">What to review before using the actual draft</h2>
       <ul className="zpr-review-list">{doc.review.map(text=><li key={text}>{text}</li>)}</ul>
-      <ReviewNote>These examples do not contain signing blocks or operative clauses. Use the appropriate actual document and obtain qualified professional review. No sample PDF download is represented here.</ReviewNote>
+      <ReviewNote>Sample pages show only part of a document. Use the appropriate actual document and obtain qualified professional review. No sample PDF download is represented here.</ReviewNote>
       <Related paths={["/sample-documents","/supported-states",...doc.links]}/>
     </section>
   </>;

@@ -1,5 +1,6 @@
 import Footer from "./Footer.jsx";
 import App from "./App.jsx";
+import { HomeInsights } from "./Library.jsx";
 import { useHomeSeo, seoRoute } from "./LoanSeoPages";
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -921,7 +922,7 @@ function ZapImpactStats() {
       @media(max-width:760px){.zi-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}.zi-stat:nth-child(odd){border-left:0;padding-left:0}.zi-stat{padding-right:8px}.zi-stat span{font-size:14px}}
     `}</style>
     <div className="zi-stat-grid">{stats.map(([n,prefix,suffix,label,color])=><div className="zi-stat" key={label}><strong style={{color}} aria-label={`${prefix}${n.toLocaleString('en-US')}${suffix}`}><span aria-hidden="true" style={{display:'inline',font:'inherit',color:'inherit',margin:0}}>{prefix}{Math.round(n*progress).toLocaleString('en-US')}{suffix}</span></strong><span>{label}</span></div>)}</div>
-    <p>Illustrative estimate: 10 loans/month × 2 hours saved per loan × $50/hour. Gross labor savings before software costs; actual results vary. *Template count subject to confirmation.</p>
+    <p>Illustrative: 10 loans/mo × 2 hours × $50/hour, before software costs. Results vary. *Template count subject to confirmation.</p>
   </section>;
 }
 
@@ -1083,7 +1084,7 @@ function ZapPricingComparison({ onPricing, onDemo }) {
           ) : <p role="status">Enter 1–25 files/month.</p>}
         </div>
         <div className="zc-notes">
-          <p>Proposed ZapDocs pricing. Subscription rates shown at full usage. Annual fees compare up to five Lightning Docs users.</p>
+          <p>Proposed rates at full plan usage. Lightning Docs fee comparison: up to five users.</p>
           <details>
             <summary>Pricing assumptions</summary>
             <p>Pay As You Go is modeled for one file; Professional for 2–10 files, Business for 11–25. The first-year estimate assumes 12 months at the same volume, both account fees paid in year one, and all files closing. Higher-volume ZapDocs pricing is not finalized.</p>
@@ -1135,7 +1136,7 @@ function ZapStateDocumentMap() {
         @media(prefers-reduced-motion:reduce) { .zap-state-library .zsm-state.available { animation:none; } }
       `}</style>
       <div className="zap-library-heading">Explore documents by state</div>
-      <p className="zap-library-note" style={{marginTop:0}}>Select a highlighted state to explore its document package and availability.</p>
+      <p className="zap-library-note" style={{marginTop:0}}>Select a state to view its documents.</p>
       <svg className="zsm-map" viewBox="0 0 580 340" aria-label="Interactive map of contiguous U.S. states showing available document workflows">
         {ZAP_STATE_PATHS.map(([code, path]) => {
           const item = ZAP_STATE_DOCUMENTS[code];
@@ -1155,10 +1156,10 @@ function ZapStateDocumentMap() {
       </div>
       <div className="zsm-docs" aria-live="polite">
         <h3>{active.name} documents</h3>
-        <p className="zsm-status">Available document workflow</p>
+        <p className="zsm-status">Available</p>
         <ul className="zap-library-pills">{active.documents.map(name=><li key={name}>{name}</li>)}</ul>
       </div>
-      <p className="zap-library-note">Document availability varies by loan and package. Some documents are included in the combined file rather than offered separately. All packages, including any draft-marked templates, require independent review before use.</p>
+      <p className="zap-library-note">Documents vary by loan and package; some are included in a combined file. Independent review is required before use.</p>
     </div>
   );
 }
@@ -2592,7 +2593,7 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
             <div className="zap-kicker"><span className="zap-kicker-dot" /> Loan document automation</div>
             <h1>Automated loan documents <span>for private lenders.</span></h1>
             <p className="zap-hero-copy">
-              Generate professional, state-specific loan document drafts from one loan record. Import prelim information with AI and explore affordable document pricing.
+              Prepare state-specific loan document drafts from one record. Import prelim details with AI where available.
             </p>
             <div className="zap-hero-actions">
               <a className="zap-btn zap-btn-primary" href="/interactive-demo" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Try Interactive Demo</a>
@@ -2630,48 +2631,48 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
           <div className="zap-section-head">
             <div>
               <div className="zap-eyebrow">The ZapDocs platform</div>
-              <h2>Less retyping. Fewer document mistakes.</h2>
+              <h2>Enter once. Generate documents.</h2>
             </div>
             <p className="zap-section-lead">
-              Centralize the deal data your documents depend on, then generate the right package from the same source of truth whenever the loan changes.
+              Save loan details once. Regenerate documents when terms change.
             </p>
           </div>
 
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 320px),1fr))',gap:'40px',alignItems:'center',marginBottom:'48px'}}>
             <ZapAnimatedOverview />
-            <div><div className="zap-eyebrow">Built for private lending teams</div><h2>Keep every deal, party, and document connected.</h2><p className="zap-section-lead" style={{margin:'20px 0 0'}}>Manage saved loans, review recorded loan terms and generate closing packages from a single workspace.</p></div>
+            <div><div className="zap-eyebrow">Built for private lending teams</div><h2>Every deal in one workspace.</h2><p className="zap-section-lead" style={{margin:'20px 0 0'}}>Manage loans, review terms and generate closing packages.</p></div>
           </div>
 
           <div className="zap-process" aria-label="How ZapDocs works">
             <div className="zap-process-intro">
               <div className="zap-eyebrow">How it works</div>
               <h3>One deal. Four simple steps.</h3>
-              <p>Enter the information once and prepare your documents from a single loan record.</p>
+              <p>One saved loan record, multiple documents.</p>
             </div>
             <ol className="zap-process-track">
               <li className="zap-process-step">
                 <div className="zap-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20H4V4h12v5M10 14l8-8 3 3-8 8-4 1z"/></svg></div>
                 <span className="zap-process-number">01</span>
                 <h4>Enter the deal</h4>
-                <p>Add borrower and lender details, property information, loan terms and payment schedules.</p>
+                <p>Enter parties, property, terms and payment dates.</p>
               </li>
               <li className="zap-process-step">
                 <div className="zap-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v17M5 21h14M4 7h16M6 7l-4 8h8L6 7zm12 0-4 8h8l-4-8z"/></svg></div>
                 <span className="zap-process-number">02</span>
                 <h4>Match the state</h4>
-                <p>Select Florida, California, Tennessee, Texas or Georgia to prepare a state-specific document package.</p>
+                <p>Choose Florida, California, Tennessee, Texas or Georgia.</p>
               </li>
               <li className="zap-process-step">
                 <div className="zap-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v14h12M10 8h7M10 12h7M10 15h4"/></svg></div>
                 <span className="zap-process-number">03</span>
                 <h4>Generate documents</h4>
-                <p>Build the closing package or available individual lender documents from your saved loan data.</p>
+                <p>Generate a package or available individual documents.</p>
               </li>
               <li className="zap-process-step">
                 <div className="zap-process-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></div>
                 <span className="zap-process-number">04</span>
                 <h4>Download and review</h4>
-                <p>Download your files, review them with your closing team and prepare for closing.</p>
+                <p>Download and review with your closing team.</p>
               </li>
             </ol>
           </div>
@@ -2682,19 +2683,19 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
         <div className="zap-section-inner zap-workflow">
           <div>
             <div className="zap-eyebrow">Simple workflow</div>
-            <h2>From loan terms to closing docs without the document scramble.</h2>
+            <h2>From loan terms to closing documents.</h2>
             <div className="zap-workflow-list">
               <div className="zap-workflow-item">
                 <div className="zap-step">1</div>
-                <div><strong>Create the loan record</strong><span>Name the file, select the state and keep the transaction organized from the beginning.</span></div>
+                <div><strong>Create the loan record</strong><span>Name the loan and choose the state.</span></div>
               </div>
               <div className="zap-workflow-item">
                 <div className="zap-step">2</div>
-                <div><strong>Complete the deal fields</strong><span>Add terms, parties, property data, disclosures and the payment schedule in one structured workspace.</span></div>
+                <div><strong>Complete the deal fields</strong><span>Enter parties, property, terms and disclosures.</span></div>
               </div>
               <div className="zap-workflow-item">
                 <div className="zap-step">3</div>
-                <div><strong>Generate the documents</strong><span>Save the latest loan data and create the output package that matches the file.</span></div>
+                <div><strong>Generate the documents</strong><span>Save the loan and generate your package.</span></div>
               </div>
             </div>
           </div>
@@ -2721,12 +2722,12 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
           <div className="zap-section-inner zap-dark-grid">
             <div>
               <div className="zap-eyebrow">Document library</div>
-              <h2>One loan record. A complete closing package.</h2>
-              <p className="zap-section-lead" style={{ marginLeft: 0, marginTop: 22 }}>Prepare state-specific private lending documents from the same transaction data, without starting from scratch for every agreement.</p>
+              <h2>One record. State-specific closing packages.</h2>
+              <p className="zap-section-lead" style={{ marginLeft: 0, marginTop: 22 }}>Generate state-specific private lending documents from one saved loan.</p>
               <div className="zap-dark-list">
-                <div className="zap-dark-item"><span className="zap-dark-check">✓</span><span>Florida, California and Tennessee closing packages.</span></div>
-                <div className="zap-dark-item"><span className="zap-dark-check">✓</span><span>Texas deed-of-trust and Georgia security-deed document packages.</span></div>
-                <div className="zap-dark-item"><span className="zap-dark-check">✓</span><span>Separate servicing agreements and lender disclosures where applicable.</span></div>
+                <div className="zap-dark-item"><span className="zap-dark-check">✓</span><span>Florida, California and Tennessee packages.</span></div>
+                <div className="zap-dark-item"><span className="zap-dark-check">✓</span><span>Texas deeds of trust and Georgia security deeds.</span></div>
+                <div className="zap-dark-item"><span className="zap-dark-check">✓</span><span>Servicing agreements and lender disclosures where available.</span></div>
               </div>
             </div>
             <div style={{display:"grid",gap:18,minWidth:0}}>
@@ -2746,7 +2747,7 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
                   "Default Rate Addenda"
                 ].map(name => <li key={name}>{name}</li>)}
               </ul>
-              <p className="zap-library-note">Document availability varies by state and package. Some agreements and addenda may be included within the combined closing document rather than as separate files.</p>
+              <p className="zap-library-note">Availability varies by state and package. Some documents are combined.</p>
             </div>
             </div>
           </div>
@@ -2761,15 +2762,15 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
               Smart Prelim Import
             </div>
             <h2 className="zd-ai-heading" id="zd-ai-title">
-              Upload a preliminary title report. <span>Start with AI-extracted property details.</span>
+              Upload your preliminary title report. <span>Let AI suggest property details.</span>
             </h2>
             <p className="zd-ai-lead">
-              Review suggested address, APN, county and title order details from a supported PDF, then import selected fields into a loan draft. Confirm the information against the source report before generating documents.
+              AI suggests address, APN, county and title order details. Verify the source PDF, then import selected fields.
             </p>
             <a className="zd-ai-button" href="/ai-preliminary-title-report-extraction">
               Explore AI prelim extraction <span aria-hidden="true">→</span>
             </a>
-            <p className="zd-ai-availability">Available for supported California, Florida and Tennessee loan drafts when enabled.</p>
+            <p className="zd-ai-availability">Available in California, Florida and Tennessee when enabled.</p>
           </div>
           <figure className="zd-ai-preview zd-actual-prelim">
               <div className="zd-actual-prelim-source">
@@ -2783,21 +2784,23 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
                 <span className="zd-actual-prelim-arrow" aria-hidden="true">↓</span>
               </div>
               <div className="zd-actual-prelim-review">
-                <span className="zd-actual-prelim-label">Review extracted information in ZapDocs</span>
+                <span className="zd-actual-prelim-label">Review in ZapDocs</span>
                 <img className="zd-actual-prelim-screen" src="/images/marketing/prelim-extraction.webp" alt="ZapDocs Smart Prelim Import review interface with editable property information and source page references" loading="lazy" decoding="async" />
               </div>
-              <figcaption>Example workflow. Review extracted details against the original report before applying them.</figcaption>
+              <figcaption>Sample workflow. Verify details against the source report.</figcaption>
             </figure>
         </div>
       </section>
 
       <ZapPricingComparison onPricing={onPricing} onDemo={onDemo} />
 
+      <HomeInsights />
+
       <section className="zap-final">
         <div className="zap-final-box">
           <div>
-            <h2>Stop rebuilding the same loan documents deal after deal.</h2>
-            <p>Open ZapDocs and turn your loan data into a repeatable document workflow.</p>
+            <h2>Generate your next loan package with ZapDocs.</h2>
+            <p>Save your loan details once and generate your documents.</p>
           </div>
           <button className="zap-btn zap-btn-primary" onClick={onLaunch}>Open ZapDocs</button>
         </div>

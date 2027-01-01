@@ -56,7 +56,7 @@ export function Checklist({compare=false}){
 export function ActionBand(){
   return <section className="mk-action"><div><h2>See ZapDocs in action</h2>
     <p>Explore document generation for your loan type and state.</p></div>
-    <nav><a href="/demo" className="mk-primary">Book a demo <ArrowRight size={17}/></a>
+    <nav><a href="/interactive-demo">Try interactive demo</a><a href="/demo" className="mk-primary">Book a demo <ArrowRight size={17}/></a>
       <a href="/pricing">Compare pricing</a><a href="/supported-states">State coverage</a></nav></section>
 }
 

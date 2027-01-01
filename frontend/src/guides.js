@@ -1,3 +1,4 @@
+import {fieldNotes} from "./FieldNotes"
 ﻿const note = ["Cornell Legal Information Institute — Promissory note","https://www.law.cornell.edu/wex/promissory_note"]
 const deed = ["Cornell Legal Information Institute — Deed of trust","https://www.law.cornell.edu/wex/deed_of_trust"]
 const disclosure = ["CFPB — Closing disclosure explainer (consumer example)","https://www.consumerfinance.gov/owning-a-home/closing-disclosure/"]
@@ -28,8 +29,8 @@ export const guides = {
     "Read the note first. Identify the obligor, payee, initial principal, payment calculation and maturity. Check how a partial first month or principal reduction affects the schedule. Keep a list of terms that appear in more than one document.",
     "Then compare the deed of trust with title evidence. Check vesting, trustee, beneficiary, legal description and the reference to the obligation. A difference between a borrower and a property owner warrants review, even when the mailing address matches.",
     "River LLC signs a note while the draft deed names River Holdings LLC. Pause release and obtain confirmation of ownership, approved parties and signing authority before editing either name.",note,"/documents/deed-of-trust"],
-  "mortgage-vs-deed":["Documents","Mortgage versus deed of trust",
-    "Both can secure a real estate debt. A deed of trust typically identifies a trustee alongside the trustor and beneficiary. A mortgage generally identifies a mortgagor and mortgagee.",
+  "mortgage-vs-deed":["Documents","Mortgage vs. deed of trust vs. security deed",
+    "Both can secure a real estate debt. A deed of trust typically identifies a trustee alongside the trustor and beneficiary. A mortgage generally identifies a mortgagor and mortgagee. The Georgia package uses a security deed. Check its grantor, grantee and property exhibit against the approved file.",
     "Select the security instrument with local counsel using the property jurisdiction and transaction facts. Do not infer enforcement procedures from the document title. Compare the roles on the proposed instrument with the approved ownership and lender information.",
     "For a multi-state team, keep separate checklists for recording details, acknowledgments and exhibits. When copying a prior file, clear state-dependent fields before entering the new property. Check the return address and county on the final draft.",
     "A team accustomed to Florida opens a Tennessee loan. It changes from a mortgage workflow to a deed of trust and obtains trustee details before circulating the package.",deed,"/supported-states"],
@@ -43,7 +44,7 @@ export const guides = {
     "Start with the report version and title order. Locate the property address and county, then compare parcel digits, punctuation and leading zeros. Keep the mailing address separate from the collateral address. A street address cannot substitute for the legal description.",
     "If pages conflict or the PDF contains multiple parcels, leave uncertain fields unselected and request clarification. Review exceptions and vesting separately with the title professional. Recheck imported fields when a revised report arrives.",
     "An order covers parcels 002-17 and 002-18. The suggested value contains only 002-17. Hold the import and confirm which parcels secure the loan before preparing an exhibit.",title,"/ai-preliminary-title-report-extraction"],
-  "interest-only":["Loan terms","Interest-only private money loans",
+  "interest-only":["Loan terms","Interest-only loans and balloon payments",
     "During an interest-only period, scheduled interest payments leave principal outstanding. Check the exit payment separately from the regular monthly amount.",
     "Identify the funded balance, annual rate, accrual basis and payment dates. For equal monthly periods at a constant balance, divide annual interest by twelve. For daily accrual, use the agreed day count and year denominator.",
     "Build a separate maturity row showing remaining principal, accrued interest and applicable fees. Check whether a rate change or amortization begins before maturity. Reconcile the last interest period with the payoff to avoid counting it twice.",
@@ -64,3 +65,5 @@ export const guides = {
     "Once the reviewer confirms the workflow, compare purpose representations with the application and closing instructions. Reconcile the note, security instrument, exhibits and any guaranty. Check transaction-specific requirements again after a material change.",
     "A planned rental renovation now includes funds for a personal expense. The preparer pauses drafting, records the revised allocation and requests a new classification decision.",purpose,"/business-purpose-loan-documents"]
 }
+
+for(const item of fieldNotes) if(item.status==="published") guides[item.slug]=item.body
