@@ -3425,7 +3425,7 @@ def serve_react(path):
             abort(404)
 
     route = path.rstrip("/")
-    if route in {"app", "admin", "signup", "beta", "free-trial"}:
+    if route in {"app", "admin", "signup", "beta", "free-trial", "interactive-demo"}:
         return send_from_directory(app.static_folder, "workspace.html")
     if not route:
         return send_from_directory(app.static_folder, "index.html")
