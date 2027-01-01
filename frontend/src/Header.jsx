@@ -14,6 +14,7 @@ export function ZapDocsLogo({ className, width, height, style, alt = "ZapDocs" }
 
 const menuDetails = {
   "Product overview": ["layers", "Explore the ZapDocs platform", "#315cff"],
+  "Interactive Demo": ["grid", "Try a fictional loan without registering", "#315cff"],
   "Loan workflow": ["flow", "From loan data to closing documents", "#0899ae"],
   "Features": ["grid", "Explore the ZapDocs automation tools", "#315cff"],
   "State coverage": ["map", "Compare supported state packages", "#0899ae"],
@@ -230,6 +231,7 @@ export default function Header({
       "Platform",
       [
         ["Product overview", "/platform"],
+        ["Interactive Demo", "/interactive-demo"],
         ["Loan workflow", "/loan-workflow"],
         ["Features", "/features"],
         ["State coverage", "/supported-states"],

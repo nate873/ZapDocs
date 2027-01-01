@@ -2595,7 +2595,7 @@ function ZapDocsLanding({ onLaunch, onPricing, onDemo }) {
               Generate professional, state-specific loan document drafts from one loan record. Import prelim information with AI and explore affordable document pricing.
             </p>
             <div className="zap-hero-actions">
-              <button className="zap-btn zap-btn-primary" onClick={onLaunch}>Start generating</button>
+              <a className="zap-btn zap-btn-primary" href="/interactive-demo" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Try Interactive Demo</a>
               <button className="zap-btn zap-btn-ghost" onClick={() => scrollTo("platform")}>See how it works</button>
             </div>
             <div className="zap-hero-note">
@@ -2869,7 +2869,7 @@ function ZapDocsAuth() {
 
 export default function Landing() {
   const getInitialScreen = () =>
-    seoRoute() || legalRoute() || (window.location.pathname.replace(/\/$/, "") === "/demo" ? "demo" : null) || (window.location.pathname.replace(/\/$/, "") === "/pricing" ? "pricing" : null) || (window.location.pathname.startsWith("/app") || window.location.hash === "#app"
+    (window.location.pathname.replace(/\/+$/, "") === "/interactive-demo" ? "interactive-demo" : null) || seoRoute() || legalRoute() || (window.location.pathname.replace(/\/$/, "") === "/demo" ? "demo" : null) || (window.location.pathname.replace(/\/$/, "") === "/pricing" ? "pricing" : null) || (window.location.pathname.startsWith("/app") || window.location.hash === "#app"
       ? "app" : "landing");
   const [screen, setScreen] = useState(getInitialScreen);
   useEffect(() => {
@@ -2911,6 +2911,7 @@ export default function Landing() {
   if (["/terms", "/privacy", "/accessibility"].includes(screen)) {
     return withFooter(<ZapDocsLegal path={screen} onNavigate={navigateLegal} />);
   }
+  if (screen === "interactive-demo") return <App />;
   if (screen === "demo") return withFooter(<Demo onHome={goHome} onLaunch={openApp} onPricing={openPricing} />);
   if (screen === "pricing") return withFooter(<Pricing onHome={goHome} onLaunch={openApp} />);
   if (seoRoute() === screen) return <App />;

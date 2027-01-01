@@ -10,6 +10,7 @@ import BillingSettings from "./settings/BillingSettings.jsx";
 import Header, { ZapDocsLogo } from "./Header.jsx";
 import DashboardLoader, { useDashboardEntrance } from "./DashboardLoader.jsx";
 import Demo from "./Demo";
+import InteractiveDemo from "./InteractiveDemo.jsx";
 import Pricing from "./Pricing";
 import FreeTrial from "./FreeTrial";
 import AdminDashboard from "./AdminDashboard.jsx";
@@ -3509,7 +3510,7 @@ function ZapDocsLanding({ onLaunch, onLegal }) {
                   Prepare notes and security instruments from one saved loan. Review suggested title details where AI import is enabled, then generate closing drafts for your team to check.
                 </p>
                 <div className="zl-hero-actions">
-                  <button className="zl-btn zl-btn-primary" onClick={onLaunch}>Start a loan</button>
+                  <a className="zl-btn zl-btn-primary" href="/interactive-demo" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Try Interactive Demo</a>
                   <button className="zl-btn zl-btn-outline" onClick={() => scrollTo("platform")}>Explore the platform</button>
                 </div>
                 <div className="zl-hero-checks">
@@ -3791,6 +3792,7 @@ export const COMPARISON_ROUTES = Object.freeze({
 function PublicPage({ screen, openApp, goHome, navigateLegal }) {
   if (["/free-trial", "/signup", "/beta"].includes(screen)) return <FreeTrial supabase={supabase} beta={screen === "/beta"} />;
   if (screen === "/demo") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Demo onHome={goHome} onLaunch={openApp} onPricing={()=>navigateLegal("/pricing")}/></>;
+  if (screen === "/interactive-demo") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><InteractiveDemo /></>;
   if (screen === "/pricing") return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Pricing onHome={goHome} onLaunch={openApp}/></>;
   if (["/terms", "/privacy", "/accessibility"].includes(screen)) return <ZapDocsLegal path={screen} onNavigate={navigateLegal} />;
   if (Object.hasOwn(library, screen)) return <><Header onLaunch={openApp} onHome={goHome} onPricing={()=>navigateLegal("/pricing")} onDemo={()=>navigateLegal("/demo")} /><Library path={screen} key={screen}/></>;
@@ -3845,7 +3847,7 @@ function PublicPage({ screen, openApp, goHome, navigateLegal }) {
 
 function screenFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (["/free-trial", "/signup", "/beta", "/demo", "/pricing"].includes(path)) return path;
+  if (["/free-trial", "/signup", "/beta", "/demo", "/pricing", "/interactive-demo"].includes(path)) return path;
   if (Object.hasOwn(library,path)) return path;
   if (path === "/app") return "app";
   if (path === "/admin") return "admin";
